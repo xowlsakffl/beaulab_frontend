@@ -2,9 +2,9 @@
 
 뷰랩은 성형·시술 병원 중개와 뷰티·라이프스타일 업체 추천을 분리해 운영하는 뷰랩 플랫폼의 프론트엔드 모노레포입니다. 병원 영역은 성형외과/피부과의 시술·수술 정보, 의료진, 가격, 이벤트, 상담, 예약, 후기 흐름을 다루고, 뷰티 영역은 미용실, 필라테스, 피부샵, 네일샵 등 비의료 뷰티 업체의 추천, 정보 탐색, 예약, 후기 흐름을 다룹니다.
 
-현재 실제 운영 중심 앱은 `apps/staff-web` 관리자 웹입니다. `apps/user-web`은 추후 사용자 서비스 앱과 같은 기능을 제공할 웹 버전이며, 현재는 인증, 채팅, 알림과 Reverb 기반 실시간 통신을 우선 구현했습니다. 공통 HTTP, 인증, 타입, 관리자 UI는 `packages/*` 워크스페이스 패키지로 분리합니다.
+현재 실제 운영 중심 앱은 `apps/staff-web` 관리자 웹입니다. `apps/hospital-web`은 병의원 계정 초대 검증과 계정 생성을 담당하고, `apps/user-web`은 사용자 서비스 웹의 인증, 채팅, 알림과 Reverb 기반 실시간 통신을 우선 구현했습니다. 공통 HTTP, 인증, 타입, 관리자 UI는 `packages/*` 워크스페이스 패키지로 분리합니다.
 
-이 저장소는 뷰랩 플랫폼의 내부 운영자 관리자 화면, 사용자 서비스 웹, 공통 UI 시스템, Actor별 세션/권한 처리와 API client를 담당합니다. 현재 프론트 코드 기준으로 실제 앱은 `apps/staff-web`와 `apps/user-web`이며, Hospital/Beauty 파트너 관리자 웹은 확장 예정 범위로 별도 앱이 아직 구현되어 있지 않습니다.
+이 저장소는 뷰랩 플랫폼의 내부 운영자 관리자 화면, 병의원 계정 생성 화면, 사용자 서비스 웹, 공통 UI 시스템, Actor별 세션/권한 처리와 API client를 담당합니다. Beauty 파트너 관리자 웹은 확장 예정 범위입니다.
 
 ## 문서
 
@@ -53,6 +53,10 @@
   - 채팅방별 알림 on/off 처리
   - 사용자 알림함, 미읽음 수, 단건/전체 읽음 처리
   - Laravel Reverb private channel 기반 실시간 메시지/읽음/알림 이벤트 수신
+- Hospital Web
+  - 병의원 계정 생성 초대 링크 검증
+  - 휴대폰 본인확인 증표를 사용한 병의원 계정 생성
+  - 만료/유효하지 않은 링크와 요청 제한 공통 오류 화면
 - 공통 프론트엔드 인프라
   - pnpm workspace + Turborepo 기반 모노레포
   - Next.js App Router 기반 앱 구성
@@ -64,14 +68,16 @@
 
 ## 앱 구조
 
-| App          | 경로                | 상태      | 역할                                           |
-| ------------ | ------------------- | --------- | ---------------------------------------------- |
-| Staff Web    | `apps/staff-web`    | 운영 중심 | 내부 운영자 관리자 웹                          |
+| App          | 경로                | 상태      | 역할                                            |
+| ------------ | ------------------- | --------- | ----------------------------------------------- |
+| Staff Web    | `apps/staff-web`    | 운영 중심 | 내부 운영자 관리자 웹                           |
 | User Web     | `apps/user-web`     | 개발 중   | 사용자 서비스 앱과 같은 기능을 제공하는 웹 버전 |
-| Hospital Web | `apps/hospital-web` | 구현 예정 | 병원 파트너 관리자 웹                          |
-| Beauty Web   | `apps/beauty-web`   | 구현 예정 | 뷰티 파트너 관리자 웹                          |
+| Hospital Web | `apps/hospital-web` | 일부 구현 | 병의원 계정 생성과 향후 병원 파트너 관리자 웹   |
+| Beauty Web   | `apps/beauty-web`   | 구현 예정 | 뷰티 파트너 관리자 웹                           |
 
 `apps/staff-web`는 관리자 제품 로직을 소유합니다. 메뉴, 권한, 라우트, 병원/뷰티 도메인 토글, 목록/상세/등록/수정 흐름은 이 앱 안에 둡니다.
+
+`apps/hospital-web`는 병의원 Actor의 프론트엔드입니다. 현재는 초대 링크 검증과 계정 생성 화면만 구현되어 있으며, 휴대폰 본인확인 결과를 임의로 생성하지 않고 검증된 일회용 증표만 API에 전달합니다.
 
 `apps/user-web`는 사용자 서비스 앱과 동일한 기능을 웹에서 제공하기 위한 애플리케이션입니다. 현재는 인증, 채팅, 알림과 Reverb 기반 실시간 통신 영역부터 구현했으며, Staff 관리자 shell이나 `ui-admin` 스타일을 공유하지 않습니다.
 
@@ -99,7 +105,7 @@
 | Beauty Admin       | `beauty-*` placeholder pages                                                                      | 현재 프론트에는 뷰티 도메인 메뉴/placeholder 화면만 있고, 뷰티 CRUD 전용 화면은 구현되어 있지 않음              |
 | Common Admin       | `notices`, `users`, `hashtags`, `profile`                                                         | 현재 구현된 공통 운영 화면                                                                                      |
 | Common Placeholder | `faqs`, `inquiries`, `categories`, `content`, `statistics`, `settings`                            | 메뉴와 placeholder만 존재하는 공통 운영 예정 화면                                                               |
-| User Service Web   | `apps/user-web`                                                                                   | 사용자 인증과 유저 간 채팅, 읽음, 알림, Reverb 기반 실시간 통신                                                |
+| User Service Web   | `apps/user-web`                                                                                   | 사용자 인증과 유저 간 채팅, 읽음, 알림, Reverb 기반 실시간 통신                                                 |
 | Shared UI          | `packages/ui-admin`                                                                               | 제품 비의존 관리자 UI 컴포넌트와 layout                                                                         |
 | Shared Runtime     | `packages/api-client`, `packages/auth`, `packages/types`                                          | API 요청, token/session storage, 공통 타입                                                                      |
 
