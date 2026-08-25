@@ -2,28 +2,28 @@
 
 뷰랩은 성형·시술 병원 중개와 뷰티·라이프스타일 업체 추천을 분리해 운영하는 뷰랩 플랫폼의 프론트엔드 모노레포입니다. 병원 영역은 성형외과/피부과의 시술·수술 정보, 의료진, 가격, 이벤트, 상담, 예약, 후기 흐름을 다루고, 뷰티 영역은 미용실, 필라테스, 피부샵, 네일샵 등 비의료 뷰티 업체의 추천, 정보 탐색, 예약, 후기 흐름을 다룹니다.
 
-현재 실제 운영 중심 앱은 `apps/staff-web` 관리자 웹입니다. 현재 `apps/user-web`은 앱 사용자 간 1:1 채팅과 Reverb 실시간 이벤트를 브라우저에서 수동 검증하기 위한 기능만 있습니다. 공통 HTTP, 인증, 타입, 관리자 UI는 `packages/*` 워크스페이스 패키지로 분리합니다.
+현재 실제 운영 중심 앱은 `apps/staff-web` 관리자 웹입니다. `apps/user-web`은 추후 사용자 서비스 앱과 같은 기능을 제공할 웹 버전이며, 현재는 인증, 채팅, 알림과 Reverb 기반 실시간 통신을 우선 구현했습니다. 공통 HTTP, 인증, 타입, 관리자 UI는 `packages/*` 워크스페이스 패키지로 분리합니다.
 
-이 저장소는 뷰랩 플랫폼의 관리자 화면, 공통 UI 시스템, Actor별 세션/권한 처리, API client, 채팅 테스트 화면을 담당합니다. 현재 프론트 코드 기준으로 실제 앱은 `apps/staff-web`와 `apps/user-web`뿐이며, Hospital/Beauty 파트너 웹은 별도 앱으로 구현되어 있지 않습니다.
+이 저장소는 뷰랩 플랫폼의 내부 운영자 관리자 화면, 사용자 서비스 웹, 공통 UI 시스템, Actor별 세션/권한 처리와 API client를 담당합니다. 현재 프론트 코드 기준으로 실제 앱은 `apps/staff-web`와 `apps/user-web`이며, Hospital/Beauty 파트너 관리자 웹은 확장 예정 범위로 별도 앱이 아직 구현되어 있지 않습니다.
 
 ## 문서
 
-프론트엔드 구조와 구현 규칙은 [doc/README.md](/root/beaulab_frontend/doc/README.md)를 기준으로 관리합니다.
+프론트엔드 구조와 구현 규칙은 [doc/README.md](doc/README.md)를 기준으로 관리합니다.
 
 주요 문서:
 
-- [architecture.md](/root/beaulab_frontend/doc/architecture.md)
-- [staff-web-rules.md](/root/beaulab_frontend/doc/staff-web-rules.md)
-- [api.md](/root/beaulab_frontend/doc/api.md)
-- [routing.md](/root/beaulab_frontend/doc/routing.md)
-- [list-pages.md](/root/beaulab_frontend/doc/list-pages.md)
-- [forms.md](/root/beaulab_frontend/doc/forms.md)
-- [media.md](/root/beaulab_frontend/doc/media.md)
-- [ui-components.md](/root/beaulab_frontend/doc/ui-components.md)
-- [status-badges.md](/root/beaulab_frontend/doc/status-badges.md)
-- [domain-pages.md](/root/beaulab_frontend/doc/domain-pages.md)
-- [performance.md](/root/beaulab_frontend/doc/performance.md)
-- [development.md](/root/beaulab_frontend/doc/development.md)
+- [architecture.md](doc/architecture.md)
+- [staff-web-rules.md](doc/staff-web-rules.md)
+- [api.md](doc/api.md)
+- [routing.md](doc/routing.md)
+- [list-pages.md](doc/list-pages.md)
+- [forms.md](doc/forms.md)
+- [media.md](doc/media.md)
+- [ui-components.md](doc/ui-components.md)
+- [status-badges.md](doc/status-badges.md)
+- [domain-pages.md](doc/domain-pages.md)
+- [performance.md](doc/performance.md)
+- [development.md](doc/development.md)
 
 ## 서비스 범위
 
@@ -45,14 +45,14 @@
   - 해시태그 관리
   - 메뉴/placeholder만 있는 영역: 뷰티 대시보드, 뷰티샵/전문가, 충전금, 광고/상품/캘린더, FAQ, 1:1 문의, 카테고리, 배너/팝업/상단 타이틀, 통계, 유해성 단어, 닉네임, 직원 설정
 - User Web
-  - 일반 사용자 로그인 테스트
+  - 일반 사용자 로그인과 세션 처리
   - 유저 간 1:1 채팅방 목록 조회
   - 첫 메시지 기반 채팅방 생성
-  - 텍스트/이미지/파일 메시지 전송 테스트
+  - 텍스트/이미지/파일 메시지 전송
   - 메시지 목록 조회와 읽음 처리
-  - 채팅방별 알림 on/off 확인
-  - 사용자 알림함, 미읽음 수, 단건/전체 읽음 처리 확인
-  - Laravel Reverb private channel 기반 실시간 메시지/읽음/알림 이벤트 확인
+  - 채팅방별 알림 on/off 처리
+  - 사용자 알림함, 미읽음 수, 단건/전체 읽음 처리
+  - Laravel Reverb private channel 기반 실시간 메시지/읽음/알림 이벤트 수신
 - 공통 프론트엔드 인프라
   - pnpm workspace + Turborepo 기반 모노레포
   - Next.js App Router 기반 앱 구성
@@ -64,14 +64,16 @@
 
 ## 앱 구조
 
-| App       | 경로             | 상태      | 역할                              |
-| --------- | ---------------- | --------- | --------------------------------- |
-| Staff Web | `apps/staff-web` | 운영 중심 | 내부 운영자 관리자 웹             |
-| User Web  | `apps/user-web`  | 테스트 앱 | 앱 사용자 채팅/알림 API 수동 검증 |
+| App          | 경로                | 상태      | 역할                                           |
+| ------------ | ------------------- | --------- | ---------------------------------------------- |
+| Staff Web    | `apps/staff-web`    | 운영 중심 | 내부 운영자 관리자 웹                          |
+| User Web     | `apps/user-web`     | 개발 중   | 사용자 서비스 앱과 같은 기능을 제공하는 웹 버전 |
+| Hospital Web | `apps/hospital-web` | 구현 예정 | 병원 파트너 관리자 웹                          |
+| Beauty Web   | `apps/beauty-web`   | 구현 예정 | 뷰티 파트너 관리자 웹                          |
 
 `apps/staff-web`는 관리자 제품 로직을 소유합니다. 메뉴, 권한, 라우트, 병원/뷰티 도메인 토글, 목록/상세/등록/수정 흐름은 이 앱 안에 둡니다.
 
-`apps/user-web`는 실제 사용자 프로덕션 웹이 아니라 채팅 API와 Reverb 이벤트를 브라우저에서 확인하기 위한 임시 검증 앱입니다. Staff 관리자 shell이나 `ui-admin` 스타일을 공유하지 않습니다.
+`apps/user-web`는 사용자 서비스 앱과 동일한 기능을 웹에서 제공하기 위한 애플리케이션입니다. 현재는 인증, 채팅, 알림과 Reverb 기반 실시간 통신 영역부터 구현했으며, Staff 관리자 shell이나 `ui-admin` 스타일을 공유하지 않습니다.
 
 ## 도메인 기반 프론트 설계
 
@@ -97,7 +99,7 @@
 | Beauty Admin       | `beauty-*` placeholder pages                                                                      | 현재 프론트에는 뷰티 도메인 메뉴/placeholder 화면만 있고, 뷰티 CRUD 전용 화면은 구현되어 있지 않음              |
 | Common Admin       | `notices`, `users`, `hashtags`, `profile`                                                         | 현재 구현된 공통 운영 화면                                                                                      |
 | Common Placeholder | `faqs`, `inquiries`, `categories`, `content`, `statistics`, `settings`                            | 메뉴와 placeholder만 존재하는 공통 운영 예정 화면                                                               |
-| Communication Test | `apps/user-web`                                                                                   | 유저 간 채팅, 읽음, 알림, Reverb 이벤트 검증                                                                    |
+| User Service Web   | `apps/user-web`                                                                                   | 사용자 인증과 유저 간 채팅, 읽음, 알림, Reverb 기반 실시간 통신                                                |
 | Shared UI          | `packages/ui-admin`                                                                               | 제품 비의존 관리자 UI 컴포넌트와 layout                                                                         |
 | Shared Runtime     | `packages/api-client`, `packages/auth`, `packages/types`                                          | API 요청, token/session storage, 공통 타입                                                                      |
 
@@ -209,7 +211,7 @@ Page
 
 ### User Web
 
-- 두 사용자 슬롯 기반 로그인 테스트
+- 두 사용자 슬롯 기반 로그인과 세션 처리
 - 앱 사용자 채팅방 목록 조회
 - 첫 메시지 전송으로 채팅방 생성
 - 기존 채팅방 메시지 전송
@@ -345,7 +347,7 @@ beaulab_frontend/
 │   │       ├── talk/
 │   │       └── video/
 │   └── user-web/
-│       └── app/                      # 채팅/Reverb 수동 검증 화면
+│       └── app/                      # 사용자 서비스 웹의 현재 채팅/알림 화면
 ├── packages/
 │   ├── api-client/                   # fetch wrapper, query builder
 │   ├── auth/                         # token/session storage, permission helper
@@ -374,7 +376,7 @@ Staff Web 개발 서버:
 pnpm --filter staff-web dev
 ```
 
-User Web 채팅 테스트 서버:
+User Web 개발 서버:
 
 ```bash
 pnpm --filter user-web dev
@@ -440,14 +442,13 @@ NEXT_PUBLIC_REVERB_SCHEME=http
 
 ## 참고 문서
 
-- [아키텍처 문서](/root/beaulab_frontend/doc/architecture.md)
-- [Staff Web 규칙 문서](/root/beaulab_frontend/doc/staff-web-rules.md)
-- [레포 AGENTS 규칙](/root/beaulab_frontend/AGENTS.md)
+- [아키텍처 문서](doc/architecture.md)
+- [Staff Web 규칙 문서](doc/staff-web-rules.md)
+- [레포 AGENTS 규칙](AGENTS.md)
 
 `README.md`는 사람 기준 진입 문서이고, `AGENTS.md`는 에이전트가 자동으로 읽는 규칙 진입 파일입니다. 구조나 구현 규칙이 바뀌면 `doc/architecture.md`, `doc/staff-web-rules.md`를 먼저 갱신합니다.
 
 ## 관련 저장소
 
 - 프론트엔드 원격 저장소: `https://github.com/beaulab/beaulab_new_frontend.git`
-- 프론트엔드 push 대상: `https://github.com/xowlsakffl/beaulab_frontend.git`
-- 백엔드 저장소: `https://github.com/xowlsakffl/beaulab_backend.git`
+- 백엔드 원격 저장소: `https://github.com/beaulab/beaulab_new_dev.git`
