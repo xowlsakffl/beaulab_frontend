@@ -38,12 +38,14 @@
   - 병원 동영상 관리
   - 병원 이벤트 관리
   - 병원 이벤트 DB, 리얼모델 DB 관리
+  - 이벤트 광고 관리와 광고 현황
+  - 병의원 충전금 현황, 충전금 내역, 병의원별 잔액 관리
   - 병원 토크/댓글, 성형후기/시술후기/댓글, 병의원 평가 관리
   - 신고 콘텐츠 관리(토크, 후기, 평가, 채팅)
   - 공지사항 관리
   - 일반 회원 관리
   - 해시태그 관리
-  - 메뉴/placeholder만 있는 영역: 뷰티 대시보드, 뷰티샵/전문가, 충전금, 광고/상품/캘린더, FAQ, 1:1 문의, 카테고리, 배너/팝업/상단 타이틀, 통계, 유해성 단어, 닉네임, 직원 설정
+  - 메뉴/placeholder만 있는 영역: 뷰티 대시보드, 뷰티샵/전문가, 상품/캘린더, FAQ, 1:1 문의, 배너/팝업/상단 타이틀, 통계, 유해성 단어, 닉네임
 - User Web
   - 일반 사용자 로그인과 세션 처리
   - 유저 간 1:1 채팅방 목록 조회
@@ -103,7 +105,7 @@
 | ------------------ | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | Hospital Admin     | `hospitals`, `doctors`, `videos`, `events`, `customer-db`, `talks`, `reviews`, `reported-content` | 병원, 의료진, 영상, 이벤트, 이벤트 DB/리얼모델 DB, 병원 토크, 성형후기, 시술후기, 병의원 평가, 신고 콘텐츠 운영 |
 | Beauty Admin       | `beauty-*` placeholder pages                                                                      | 현재 프론트에는 뷰티 도메인 메뉴/placeholder 화면만 있고, 뷰티 CRUD 전용 화면은 구현되어 있지 않음              |
-| Common Admin       | `notices`, `users`, `hashtags`, `profile`                                                         | 현재 구현된 공통 운영 화면                                                                                      |
+| Common Admin       | `notices`, `users`, `hashtags`, `wallets`, `staff`, `profile`                                     | 공지, 회원, 해시태그, 충전금, 직원 및 프로필 운영 화면                                                          |
 | Common Placeholder | `faqs`, `inquiries`, `categories`, `content`, `statistics`, `settings`                            | 메뉴와 placeholder만 존재하는 공통 운영 예정 화면                                                               |
 | User Service Web   | `apps/user-web`                                                                                   | 사용자 인증과 유저 간 채팅, 읽음, 알림, Reverb 기반 실시간 통신                                                 |
 | Shared UI          | `packages/ui-admin`                                                                               | 제품 비의존 관리자 UI 컴포넌트와 layout                                                                         |
@@ -406,24 +408,18 @@ pnpm --filter staff-web build
 
 ## 주요 환경변수
 
-| 변수                               | 앱                      | 설명                                              |
-| ---------------------------------- | ----------------------- | ------------------------------------------------- |
-| `NEXT_PUBLIC_API_URL`              | `staff-web`, `user-web` | Laravel API base URL. 예: `http://localhost:8000` |
-| `NEXT_PUBLIC_KAKAO_JAVASCRIPT_KEY` | `staff-web`             | Daum/Kakao 주소 검색 연동용 JavaScript key        |
-| `NEXT_PUBLIC_REVERB_APP_KEY`       | `user-web`              | Laravel Reverb app key                            |
-| `NEXT_PUBLIC_REVERB_HOST`          | `user-web`              | Reverb host                                       |
-| `NEXT_PUBLIC_REVERB_PORT`          | `user-web`              | Reverb port                                       |
-| `NEXT_PUBLIC_REVERB_SCHEME`        | `user-web`              | Reverb scheme (`http`, `https`)                   |
+| 변수                               | 앱          | 설명                                                                       |
+| ---------------------------------- | ----------- | -------------------------------------------------------------------------- |
+| `API_URL`                          | 세 웹앱     | 서버 전용 Laravel origin. 예: `http://127.0.0.1:8000`                      |
+| `NEXT_PUBLIC_API_URL`              | `staff-web` | 상대 미디어 URL의 origin. Next API rewrite의 하위 호환 fallback으로도 사용 |
+| `NEXT_PUBLIC_KAKAO_JAVASCRIPT_KEY` | `staff-web` | Daum/Kakao 주소 검색 연동용 JavaScript key                                 |
 
 예시:
 
 ```env
+API_URL=http://127.0.0.1:8000
 NEXT_PUBLIC_API_URL=http://localhost:8000
 NEXT_PUBLIC_KAKAO_JAVASCRIPT_KEY=
-NEXT_PUBLIC_REVERB_APP_KEY=beaulab-local-key
-NEXT_PUBLIC_REVERB_HOST=127.0.0.1
-NEXT_PUBLIC_REVERB_PORT=8080
-NEXT_PUBLIC_REVERB_SCHEME=http
 ```
 
 ## 확장 예정 범위
