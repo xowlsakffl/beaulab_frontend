@@ -1,27 +1,12 @@
-# Beaulab Frontend Agent Rules
+# 프론트 작업 안내
 
-이 파일은 에이전트 진입점이다. 상세 규칙은 아래 문서를 기준으로 따른다.
+개발 문서 진입점은 [doc/README.md](doc/README.md)입니다. 실행 → 구조 → 화면 개발 → API·인증 → 도메인 주의사항 순으로 필요한 부분을 확인합니다.
 
-- [프론트 문서 인덱스](/root/beaulab_frontend/doc/README.md)
-- [아키텍처 문서](/root/beaulab_frontend/doc/architecture.md)
-- [Staff Web 규칙 문서](/root/beaulab_frontend/doc/staff-web-rules.md)
-- [API 규칙](/root/beaulab_frontend/doc/api.md)
-- [라우팅/권한 규칙](/root/beaulab_frontend/doc/routing.md)
-- [목록 페이지 규칙](/root/beaulab_frontend/doc/list-pages.md)
-- [폼 규칙](/root/beaulab_frontend/doc/forms.md)
-- [미디어 규칙](/root/beaulab_frontend/doc/media.md)
-- [UI 컴포넌트 규칙](/root/beaulab_frontend/doc/ui-components.md)
-- [상태/뱃지 규칙](/root/beaulab_frontend/doc/status-badges.md)
-- [도메인 화면 정리](/root/beaulab_frontend/doc/domain-pages.md)
-- [성능 규칙](/root/beaulab_frontend/doc/performance.md)
-- [개발/검증 규칙](/root/beaulab_frontend/doc/development.md)
-
-## 최소 강제 규칙
-
-- 구조와 구현 규칙의 진실 소스는 `doc/README.md`에 연결된 문서다.
-- `common`은 `apps/staff-web` 관리자 앱 전체 공통을 뜻한다.
-- 도메인 field name, endpoint, DOM target에 묶인 코드는 `common`으로 올리지 않는다.
-- 병의원/의료진 폼은 섹션 단위까지만 컴포넌트를 분리한다.
-- 신규 관리자 route는 fail-closed 기준으로 `route-permissions.ts` 권한 매핑을 먼저 확인한다.
-- 포맷은 Prettier 기준이다. 변경 후 `pnpm format:check`를 확인한다.
-- 구조나 규칙이 바뀌면 관련 문서를 먼저 갱신한다.
+- 현재 코드와 실제 도메인 계약을 기준으로 작업합니다. 문서가 오래됐으면 코드 확인 후 해당 내용만 함께 수정합니다.
+- 앱 간 직접 import, 패키지에서 앱 import, 패키지 `src` 우회 import를 하지 않습니다.
+- staff `common`은 직원 앱 공통입니다. 도메인 필드·endpoint·권한에 묶인 코드는 해당 앱·도메인에 둡니다.
+- 기존 UI·조회·캐시·미디어 패턴을 우선 재사용합니다. 줄 수를 줄이기 위한 과도한 분리나 공통화를 하지 않습니다.
+- 신규 직원 경로는 권한 매핑을 확인합니다. 프론트 권한 UI가 서버 인가를 대신하지 않습니다.
+- 변경 파일만 포맷하고 [검증 기준](doc/development.md#검증)에 따라 검사합니다.
+- 같은 내용을 여러 문서에 복제하거나 작업 기록마다 문서를 추가하지 않습니다.
+- `origin`과 `xowlsakffl`의 README를 합치거나 상대 저장소 소개로 덮어쓰지 않습니다.

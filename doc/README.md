@@ -1,33 +1,91 @@
-# Frontend Documents
+# 프론트 개발 시작하기
 
-작성 기준: 2026-07-27
+코드 확인 기준: 2026-09-11. 처음에는 이 문서와 [구조 안내](architecture.md)를 읽고, 나머지는 맡은 작업에 맞춰 참고하면 됩니다.
 
-이 폴더는 `beaulab_frontend`의 프론트엔드 구조, 구현 규칙, 운영 기준을 관리한다. 문서는 현재 코드와 맞아야 하며, 미래 계획이나 아직 없는 코드는 확정된 정책이 아니면 적지 않는다.
+## 1. 실행 준비
 
-## 문서 목록
+- Node.js: 현재 확인한 환경은 22.22.1이며, 설치된 Next.js의 최소 요구 버전은 20.9.0입니다. 저장소에 Node 버전 고정 파일은 없습니다.
+- pnpm: 루트 `package.json`의 `packageManager` 기준, 현재 10.29.2입니다.
+- 백엔드: Laravel API를 별도 실행해야 합니다. 프론트 개발 서버가 DB·Redis·메일 작업자를 시작하지는 않습니다.
+- Windows에서는 WSL 안의 저장소를 WSL Node/pnpm으로 실행합니다. 같은 `node_modules`를 Windows와 WSL에서 번갈아 설치하지 않습니다.
 
-웹 세션/CSRF/로그아웃 정책: [authentication.md](authentication.md).
+저장소 루트에서 실행합니다.
 
-| 문서                                                                | 목적                                              |
-| ------------------------------------------------------------------- | ------------------------------------------------- |
-| [architecture.md](/root/beaulab_frontend/doc/architecture.md)       | 모노레포, 앱, 패키지, 도메인 경계                 |
-| [staff-web-rules.md](/root/beaulab_frontend/doc/staff-web-rules.md) | `apps/staff-web` 작업 전 공통 규칙                |
-| [development.md](/root/beaulab_frontend/doc/development.md)         | 실행, 포맷, lint, typecheck, build                |
-| [api.md](/root/beaulab_frontend/doc/api.md)                         | API client, 인증 만료, 응답 처리, mutation 후처리 |
-| [routing.md](/root/beaulab_frontend/doc/routing.md)                 | route group, URL prefix, 메뉴, 권한 매핑          |
-| [list-pages.md](/root/beaulab_frontend/doc/list-pages.md)           | 목록 화면 상태, 필터, summary, fetch lifecycle    |
-| [forms.md](/root/beaulab_frontend/doc/forms.md)                     | 등록/수정 폼, validation, payload, submit 흐름    |
-| [media.md](/root/beaulab_frontend/doc/media.md)                     | 이미지/파일 표시, 검증, object URL, 기본 이미지   |
-| [ui-components.md](/root/beaulab_frontend/doc/ui-components.md)     | 공통 UI 컴포넌트 사용 기준                        |
-| [status-badges.md](/root/beaulab_frontend/doc/status-badges.md)     | 상태값 문구와 뱃지 색상                           |
-| [domain-pages.md](/root/beaulab_frontend/doc/domain-pages.md)       | 도메인별 화면/컴포넌트/API 책임                   |
-| [performance.md](/root/beaulab_frontend/doc/performance.md)         | 프론트 성능 기준과 금지 패턴                      |
-| [todo.md](/root/beaulab_frontend/doc/todo.md)                       | 보류/후속 작업                                    |
+```bash
+pnpm install --frozen-lockfile
+```
 
-## 갱신 원칙
+로그인용 개발 계정은 담당자에게 받습니다. 문서에 공용 비밀번호나 운영 계정을 기록하지 않습니다.
 
-- 구조가 바뀌면 `architecture.md`와 관련 세부 문서를 같이 고친다.
-- 메뉴/route/권한이 바뀌면 `routing.md`를 먼저 확인한다.
-- 목록, 폼, 미디어, 상태 UI를 고치면 해당 주제 문서를 갱신한다.
-- 문서에 없는 규칙을 새로 만들면 코드 적용 전에 문서에 먼저 남긴다.
-- 문서와 코드가 충돌하면 현재 코드를 기준으로 문서를 정리하고, 코드가 잘못된 경우 별도 작업으로 수정한다.
+## 2. 환경변수
+
+작업할 앱의 `.env.local`에 아래 값을 설정합니다. 현재 저장소에는 복사할 `.env.example`이 없습니다.
+
+```dotenv
+API_URL=http://127.0.0.1:8000
+```
+
+| 변수                            | 위치      | 용도                                                           |
+| ------------------------------- | --------- | -------------------------------------------------------------- |
+| `API_URL`                       | 각 웹앱   | Next 서버가 연결할 Laravel 주소. 끝에 `/api/v1`을 붙이지 않음  |
+| `NEXT_PUBLIC_API_URL`           | staff-web | 상대 미디어 경로의 공개 주소. 로컬 예: `http://localhost:8000` |
+| `NEXT_PUBLIC_KAKAO_MAP_APP_KEY` | staff-web | 주소의 좌표 변환에 사용하는 Kakao JavaScript 키                |
+
+`NEXT_PUBLIC_*` 값은 브라우저에 공개됩니다. 비밀 키를 넣지 않습니다. `NEXT_PUBLIC_API_URL`은 API rewrite의 이전 설정 호환용으로도 쓰이지만, 새 설정에서는 서버용 `API_URL`을 명시합니다. 설정을 바꾸면 해당 Next 서버를 다시 시작합니다.
+
+주소 좌표 변환 키는 기존 `NEXT_PUBLIC_KAKAO_JAVASCRIPT_KEY`도 fallback으로 읽습니다. 단순 주소 검색과 좌표 변환은 별도 연동입니다.
+
+브라우저의 API 요청 주소는 웹과 같은 출처의 `/api/v1/staff`, `/api/v1/hospital`, `/api/v1/user`입니다. 컴포넌트에서 백엔드 호스트를 직접 호출하지 않습니다.
+
+병의원 가입·재설정 메일을 확인할 때는 **백엔드 설정**도 필요합니다.
+
+```dotenv
+HOSPITAL_ACCOUNT_INVITATION_URL=http://localhost:3002/account/create
+PASSWORD_RESET_HOSPITAL_URL=http://localhost:3002/password/reset
+```
+
+메일 발송 설정과 큐 작업자는 백엔드 담당자에게 확인합니다. 발송 접수 성공과 실제 메일 도착은 다릅니다.
+
+## 3. 필요한 웹만 실행
+
+각 명령은 별도 터미널에서 실행합니다.
+
+```bash
+pnpm --filter staff-web dev
+pnpm --filter hospital-web dev
+pnpm --filter user-web dev
+```
+
+| 앱           | 접속                        | 첫 확인                               |
+| ------------ | --------------------------- | ------------------------------------- |
+| staff-web    | http://localhost:3000/login | 로그인 후 권한이 있는 메뉴 접근       |
+| hospital-web | http://localhost:3002/login | 로그인 또는 발송받은 초대 링크로 가입 |
+| user-web     | http://localhost:3001       | 기본 로그인·계정 화면                 |
+
+`pnpm dev`는 세 웹을 모두 실행합니다. 보통은 맡은 앱만 켜면 됩니다. 공통 패키지는 workspace 소스로 연결되므로 별도 서버나 npm 배포 없이 변경 사항이 반영됩니다.
+
+초대·재설정 링크는 서버에서 발급한 전체 URL을 사용합니다. 임의 문자열이나 DB에 저장된 토큰 해시로 접근하면 유효하지 않습니다.
+
+## 4. 첫 작업 순서
+
+1. [구조 안내](architecture.md)에서 담당 앱과 도메인 폴더를 찾습니다.
+2. 비슷한 기존 화면의 Client, `components`, `hooks`, `lib`를 함께 읽습니다.
+3. [화면 개발 규칙](development.md)에 따라 공통 UI와 조회 흐름을 재사용합니다.
+4. 새 API·화면이면 [API와 인증](api.md)의 권한·캐시 처리도 확인합니다.
+5. 작업 후 포맷·lint·타입 검사와 실제 화면 확인을 합니다. [검증 기준](development.md#검증) 참고.
+
+병의원 관리자 개발자는 [Hospital Web 시작점](architecture.md#hospital-web-시작점)에서 시작합니다. 직원 관리자 화면을 앱째 복사하지 않습니다.
+
+## 자주 막히는 부분
+
+| 증상                              | 먼저 확인할 것                                                        |
+| --------------------------------- | --------------------------------------------------------------------- |
+| 로그인 `Failed to fetch` 또는 502 | Laravel 실행 여부, Next 서버의 `API_URL`, 실제 포트                   |
+| 새 창에서 세션이 안 이어짐        | 같은 앱·같은 호스트인지 확인. `localhost`와 `127.0.0.1`을 섞지 않기   |
+| 419 오류                          | CSRF 오류 코드인지 링크 만료인지 구분. 쿠키와 백엔드 허용 Origin 확인 |
+| 새 메뉴가 안 보이거나 403         | 사용자 permission과 staff `route-permissions.ts` 매핑 확인            |
+| 초대·재설정 메일이 안 옴          | 백엔드 메일 설정, 큐 실패 로그, 로컬 메일 수신 도구 확인              |
+| 이미지만 안 보임                  | API 응답 미디어 URL과 `NEXT_PUBLIC_API_URL` 확인                      |
+| 첫 방문만 느림                    | Next 개발 서버 최초 컴파일과 API 응답 시간을 분리해 확인              |
+
+백엔드의 웹 허용 Origin·세션 설정은 `config/web_auth.php`, 초대와 재설정은 `config/hospital_account_invitation.php`, `config/password_reset.php`가 기준입니다. 개발 포트를 바꾸면 백엔드 허용 Origin과 메일 링크도 함께 확인합니다.
