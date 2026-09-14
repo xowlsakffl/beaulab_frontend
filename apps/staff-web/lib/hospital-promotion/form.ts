@@ -44,6 +44,22 @@ export const PROMOTION_BANNER_RULE = {
 export const PROMOTION_BANNER_ACCEPT = "image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp";
 export const PROMOTION_BANNER_HELPER_TEXT = "PNG, JPG, JPEG, WEBP / 10MB";
 
+export function createPromotionFormFromQuery(
+  params: Pick<URLSearchParams, "get">,
+  canStatus: boolean,
+): PromotionFormValues {
+  const position = promotionPositionOption(params.get("side") ?? "", params.get("slot") ?? "");
+  const status = canStatus
+    ? PROMOTION_STATUS_OPTIONS.find((option) => option.value === params.get("status"))?.value
+    : undefined;
+  return {
+    ...INITIAL_PROMOTION_FORM,
+    side: position?.side ?? "",
+    slot: position?.slot ?? "",
+    status: status ?? INITIAL_PROMOTION_FORM.status,
+  };
+}
+
 export function validatePromotionBanner(file: File): string | null {
   if (!isAllowedImageFileType(file, PROMOTION_BANNER_RULE)) return "PNG, JPG, JPEG, WEBP 이미지를 선택해 주세요.";
   if (file.size === 0) return "비어 있는 파일은 등록할 수 없습니다.";

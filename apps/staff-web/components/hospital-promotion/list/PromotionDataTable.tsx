@@ -1,4 +1,5 @@
-import { DataTable, StatusValueBadge, type DataTableColumn, type DataTableMeta } from "@beaulab/ui-admin";
+import Link from "next/link";
+import { DataTable, SquarePlus, StatusValueBadge, type DataTableColumn, type DataTableMeta } from "@beaulab/ui-admin";
 import { ownerVisibilityStatusColor } from "@/lib/common/status-labels";
 import { formatLocalDateTime } from "@/lib/common/date-time";
 import { promotionPeriod } from "@/lib/hospital-promotion/list";
@@ -11,6 +12,7 @@ type Props = {
   description?: string;
   rows: Row[];
   onOpenDetail: (promotion: HospitalPromotion) => void;
+  getCreateHref?: (slot: number) => string;
   ended?: boolean;
   upcoming?: boolean;
   meta?: DataTableMeta | null;
@@ -33,6 +35,7 @@ export function PromotionDataTable({
   description,
   rows,
   onOpenDetail,
+  getCreateHref,
   ended,
   upcoming,
   meta,
@@ -200,11 +203,23 @@ export function PromotionDataTable({
           !row.promotion ? "bg-gray-50/60" : "",
         ].join(" ")
       }
-      getRowPlaceholder={(row) =>
-        row.promotion ? null : (
+      getRowPlaceholder={(row) => {
+        if (row.promotion) return null;
+        if (!row.filtered_out && getCreateHref)
+          return (
+            <Link
+              href={getCreateHref(row.slot)}
+              aria-label={`${title} ${row.slot} 프로모션 등록`}
+              className="inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium text-brand-500 transition-colors hover:bg-brand-50 hover:text-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+            >
+              <SquarePlus className="size-4 shrink-0" aria-hidden="true" />
+              <span className="underline decoration-brand-300 underline-offset-4">미등록</span>
+            </Link>
+          );
+        return (
           <span className="text-sm font-medium text-gray-500">{row.filtered_out ? "검색 조건 불일치" : "미등록"}</span>
-        )
-      }
+        );
+      }}
       emptyText="조건에 맞는 프로모션이 없습니다."
       meta={meta}
       onGoPage={onGoPage}

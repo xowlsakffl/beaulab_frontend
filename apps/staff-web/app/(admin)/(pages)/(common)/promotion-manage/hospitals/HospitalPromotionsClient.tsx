@@ -1,12 +1,14 @@
 "use client";
 
 import React from "react";
+import { hasPermission } from "@beaulab/auth";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Button, SpinnerBlock } from "@beaulab/ui-admin";
 import { PromotionFilterPanel } from "@/components/hospital-promotion/list/PromotionFilterPanel";
 import { PromotionDataTable, promotionRows } from "@/components/hospital-promotion/list/PromotionDataTable";
 import { useSyncCurrentPageQuery } from "@/hooks/common/useSyncCurrentPageQuery";
 import { useHospitalPromotionList } from "@/hooks/hospital-promotion/useHospitalPromotionList";
+import { getSession } from "@/lib/common/auth/session";
 import {
   EMPTY_PROMOTION_FILTERS,
   parsePromotionListQuery,
@@ -14,7 +16,7 @@ import {
   promotionListSearch,
   type PromotionFilters,
 } from "@/lib/hospital-promotion/list";
-import { PROMOTION_PATH, type HospitalPromotion } from "@/lib/hospital-promotion/types";
+import { PROMOTION_PATH, PROMOTION_PERMISSIONS, type HospitalPromotion } from "@/lib/hospital-promotion/types";
 
 const TABS = [
   { value: "active", label: "진행중·진행예정" },
@@ -25,6 +27,7 @@ export default function HospitalPromotionsClient() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const canCreate = hasPermission(getSession()?.auth, PROMOTION_PERMISSIONS.create);
   const [query, setQuery] = React.useState(() => parsePromotionListQuery(new URLSearchParams(searchParams.toString())));
   const [filters, setFilters] = React.useState<PromotionFilters>(() => promotionFilters(query));
   const [highlightedId] = React.useState(() => Number(searchParams.get("highlight")) || null);
@@ -112,6 +115,19 @@ export default function HospitalPromotionsClient() {
                   description="진행중"
                   rows={section.current.map((slot) => ({ ...slot, id: `${side}-${slot.slot}` }))}
                   onOpenDetail={openDetail}
+                  getCreateHref={
+                    canCreate
+                      ? (slot) => {
+                          const params = new URLSearchParams({
+                            side: side === "left" ? "LEFT" : "RIGHT",
+                            slot: String(slot),
+                            status: "ACTIVE",
+                            returnTo,
+                          });
+                          return `${PROMOTION_PATH}/new?${params.toString()}`;
+                        }
+                      : undefined
+                  }
                   highlightedId={highlightedId}
                 />
               </section>

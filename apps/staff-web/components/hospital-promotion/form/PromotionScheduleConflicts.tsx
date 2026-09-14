@@ -7,7 +7,7 @@ import { PROMOTION_PATH, type PromotionAvailability } from "@/lib/hospital-promo
 export function PromotionScheduleConflicts({ availability }: { availability: PromotionAvailability }) {
   return (
     <div role="alert" className="mt-3 min-w-0 text-xs leading-relaxed">
-      <p className="flex items-start gap-1.5 font-medium text-error-600">
+      <p className="flex items-start gap-1.5 font-medium text-error-500">
         <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
         같은 게시위치에 겹치는 일정이 있습니다.
       </p>

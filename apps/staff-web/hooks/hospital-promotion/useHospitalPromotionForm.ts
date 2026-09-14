@@ -14,9 +14,9 @@ import { fetchPromotionAvailability, saveHospitalPromotion } from "@/lib/hospita
 import { getPromotionProgress, promotionTodayKst } from "@/lib/hospital-promotion/detail";
 import {
   buildPromotionFormData,
+  createPromotionFormFromQuery,
   extractPromotionFieldErrors,
   extractPromotionAvailability,
-  INITIAL_PROMOTION_FORM,
   mapPromotionDetailToForm,
   PROMOTION_CONFLICT_MESSAGE,
   PROMOTION_FIELD_FOCUS_ORDER,
@@ -44,7 +44,10 @@ export function useHospitalPromotionForm(detail?: HospitalPromotionDetail) {
   const canEdit = hasPermission(auth, detail ? PROMOTION_PERMISSIONS.update : PROMOTION_PERMISSIONS.create);
   const canStatus = hasPermission(auth, PROMOTION_PERMISSIONS.status);
   const scheduleLocked = detail?.status === "ACTIVE" && !canStatus;
-  const initial = React.useMemo(() => (detail ? mapPromotionDetailToForm(detail) : INITIAL_PROMOTION_FORM), [detail]);
+  const initial = React.useMemo(
+    () => (detail ? mapPromotionDetailToForm(detail) : createPromotionFormFromQuery(searchParams, canStatus)),
+    [canStatus, detail, searchParams],
+  );
   const [form, setForm] = React.useState<PromotionFormValues>(initial);
   const [banner, setBanner] = React.useState<File | null>(null);
   const [errors, setErrors] = React.useState<PromotionFormErrors>({});
