@@ -5,11 +5,11 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { isApiSuccess } from "@beaulab/types";
 import { Button, SpinnerBlock, useGlobalAlert } from "@beaulab/ui-admin";
 
+import { useEventAdEventOptions } from "@/hooks/hospital-event-ad/useEventAdEventOptions";
 import { LoadErrorState } from "@/components/common/LoadErrorState";
 import { api } from "@/lib/common/api";
 import { usePageHeaderExtra } from "@/lib/common/routing/page-header-extra";
 import type { DoctorHospitalOption } from "@/lib/doctor/form";
-import { type HospitalEventApiItem } from "@/lib/hospital-event/list";
 import { formatEventAdLocalDate, type EventAdApiItem } from "@/lib/hospital-event-ad/list";
 import {
   EVENT_AD_CREATE_FORM_ID,
@@ -48,11 +48,10 @@ export default function EventAdEditPageClient() {
   const [readyState, setReadyState] = React.useState<EditReadyState | null>(null);
   const [form, setForm] = React.useState<EventAdCreateFormValues>(INITIAL_EVENT_AD_CREATE_FORM);
   const [errors, setErrors] = React.useState<EventAdCreateFormErrors>({});
-  const [eventOptions, setEventOptions] = React.useState<EventAdHospitalEventOption[]>([]);
+  const [selectedEvent, setSelectedEvent] = React.useState<EventAdHospitalEventOption | null>(null);
+  const events = useEventAdEventOptions(form.hospital_id);
   const [isLoading, setIsLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
-  const [isLoadingEvents, setIsLoadingEvents] = React.useState(false);
-  const [eventLoadError, setEventLoadError] = React.useState<string | null>(null);
   const [adImageFile, setAdImageFile] = React.useState<File | null>(null);
   const [isFreeAd, setIsFreeAd] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -108,7 +107,7 @@ export default function EventAdEditPageClient() {
         hospital_business_number: "",
         hospital_event_id: selectableHospitalEventId(detail),
       });
-      setEventOptions(normalizeInitialEventOptions(detail));
+      setSelectedEvent(normalizeInitialEventOptions(detail)[0] ?? null);
       setIsFreeAd(Number(detail.cost ?? 0) === 0);
       setAdImageFile(null);
       setErrors({});
@@ -122,59 +121,6 @@ export default function EventAdEditPageClient() {
   React.useEffect(() => {
     void fetchDetail();
   }, [fetchDetail]);
-
-  const fetchEvents = React.useCallback(
-    async (hospitalId: number | null) => {
-      if (!hospitalId) {
-        setEventOptions([]);
-        setEventLoadError(null);
-        return;
-      }
-
-      setIsLoadingEvents(true);
-      setEventLoadError(null);
-
-      try {
-        const response = await api.get<HospitalEventApiItem[]>("/hospital-events", {
-          hospital_id: hospitalId,
-          allow_status: "APPROVED",
-          admin_status: "NORMAL",
-          sort: "id",
-          direction: "desc",
-          per_page: 50,
-        });
-
-        if (!isApiSuccess(response)) {
-          setEventLoadError(response.error.message || "이벤트 목록을 불러오지 못했습니다.");
-          return;
-        }
-
-        const selectableOptions = response.data.filter(isSelectableEventForAd).map(normalizeEventOptionForAd);
-
-        setEventOptions(mergeEventOptions(selectableOptions, readyState?.detail ?? null));
-        setForm((prev) => {
-          if (!prev.hospital_event_id) return prev;
-
-          const hasSelectableEvent =
-            selectableOptions.some((event) => event.id === prev.hospital_event_id) ||
-            normalizeInitialEventOptions(readyState?.detail ?? null).some(
-              (event) => event.id === prev.hospital_event_id,
-            );
-
-          return hasSelectableEvent ? prev : { ...prev, hospital_event_id: null };
-        });
-      } catch {
-        setEventLoadError("이벤트 목록을 불러오는 중 오류가 발생했습니다.");
-      } finally {
-        setIsLoadingEvents(false);
-      }
-    },
-    [readyState?.detail],
-  );
-
-  React.useEffect(() => {
-    void fetchEvents(form.hospital_id);
-  }, [fetchEvents, form.hospital_id]);
 
   const setField = React.useCallback(
     <K extends keyof EventAdCreateFormValues>(key: K, value: EventAdCreateFormValues[K]) => {
@@ -307,16 +253,22 @@ export default function EventAdEditPageClient() {
       selectedPlacement={readyState.selectedPlacement}
       selectedCategory={readyState.selectedCategory}
       selectedWeek={readyState.selectedWeek}
-      eventOptions={eventOptions}
-      isLoadingEvents={isLoadingEvents}
-      eventLoadError={eventLoadError}
+      eventOptions={events.options}
+      selectedEvent={selectedEvent}
+      eventMeta={events.meta}
+      onEventPageChange={events.setPage}
+      onSelectEvent={(event) => {
+        setSelectedEvent(event);
+        setField("hospital_event_id", event.id);
+      }}
+      isLoadingEvents={events.isLoading}
+      eventLoadError={events.error}
       adImageFile={adImageFile}
       existingAdImage={readyState.detail.ad_image ?? null}
       isFreeAd={isFreeAd}
       isHospitalEditable={false}
       onSubmit={handleSubmit}
       onBack={() => router.push(detailPath)}
-      onSetField={setField}
       onSelectHospital={handleSelectHospital}
       onClearHospital={handleClearHospital}
       onSetAdImageFile={(file) => {
@@ -386,34 +338,4 @@ function selectableHospitalEventId(detail: EventAdApiItem): number | null {
 
 function isSelectableHospitalEvent(detail: EventAdApiItem | null): boolean {
   return detail?.hospital_event?.allow_status === "APPROVED" && detail.hospital_event.admin_status === "NORMAL";
-}
-
-function normalizeEventOptionForAd(event: HospitalEventApiItem): EventAdHospitalEventOption {
-  return {
-    id: event.id,
-    name: event.name?.trim() || `이벤트 #${event.id}`,
-    thumbnail_image: event.thumbnail_image ?? null,
-    created_at: event.created_at ?? null,
-    event_price: Number(event.event_price ?? 0),
-  };
-}
-
-function isSelectableEventForAd(event: HospitalEventApiItem): boolean {
-  return event.allow_status === "APPROVED" && event.admin_status === "NORMAL";
-}
-
-function mergeEventOptions(options: EventAdHospitalEventOption[], detail: EventAdApiItem | null) {
-  const map = new Map<number, EventAdHospitalEventOption>();
-
-  for (const option of options) {
-    map.set(option.id, option);
-  }
-
-  for (const option of normalizeInitialEventOptions(detail)) {
-    if (!map.has(option.id)) {
-      map.set(option.id, option);
-    }
-  }
-
-  return Array.from(map.values());
 }

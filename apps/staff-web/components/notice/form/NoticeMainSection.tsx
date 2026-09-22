@@ -5,6 +5,7 @@ import { NoticeFormField } from "./NoticeFormField";
 import type { NoticeFormErrors, NoticeFormValues } from "@/lib/notice/form";
 
 type NoticeMainSectionProps = {
+  disabled?: boolean;
   form: NoticeFormValues;
   errors: NoticeFormErrors;
   onFieldChange: <K extends keyof NoticeFormValues>(key: K, value: NoticeFormValues[K]) => void;
@@ -13,6 +14,7 @@ type NoticeMainSectionProps = {
 };
 
 export function NoticeMainSection({
+  disabled = false,
   form,
   errors,
   onFieldChange,
@@ -34,6 +36,7 @@ export function NoticeMainSection({
       </NoticeFormField>
       <NoticeFormField label="내용" htmlFor="notice-content" target="content" required error={errors.content}>
         <RichTextEditor
+          disabled={disabled}
           id="notice-content"
           name="content"
           value={form.content}

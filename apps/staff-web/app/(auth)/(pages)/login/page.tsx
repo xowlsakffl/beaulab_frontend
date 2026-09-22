@@ -1,3 +1,4 @@
+import { safeLoginPath } from "@/lib/common/navigation/safe-login-path";
 import LoginPageClient from "./LoginPageClient";
 
 type LoginPageProps = {
@@ -8,8 +9,7 @@ type LoginPageProps = {
 
 export default async function SignInPage({ searchParams }: LoginPageProps) {
   const resolvedSearchParams = await searchParams;
-  const nextPath =
-    typeof resolvedSearchParams.next === "string" ? resolvedSearchParams.next : "/hospital-dashboard/dashboard";
+  const nextPath = safeLoginPath(resolvedSearchParams.next);
 
   return <LoginPageClient nextPath={nextPath} />;
 }

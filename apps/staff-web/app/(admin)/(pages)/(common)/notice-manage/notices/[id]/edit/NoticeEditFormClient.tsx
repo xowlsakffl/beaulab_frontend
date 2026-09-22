@@ -36,12 +36,10 @@ export default function NoticeEditFormClient() {
   const { showAlert } = useGlobalAlert();
   const { focusFirstErrorField } = useNoticeFieldFocus();
   const canUpdateStatus = hasPermission(getSession()?.auth, STAFF_STATUS_PERMISSIONS.notice);
-  const { uploadImage, cleanupRemovedTempImages, cleanupAllTempImages, clearTrackedTempImages } =
-    useNoticeEditorTempImages();
+  const { uploadImage, isUploading, beginSave, finishSave } = useNoticeEditorTempImages();
 
   const rawNoticeId = Array.isArray(params.id) ? params.id[0] : params.id;
   const noticeId = Number(rawNoticeId);
-  const shouldCleanupOnUnmountRef = React.useRef(true);
 
   const [form, setForm] = React.useState<NoticeFormValues>(INITIAL_NOTICE_FORM);
   const [attachments, setAttachments] = React.useState<File[]>([]);
@@ -49,14 +47,6 @@ export default function NoticeEditFormClient() {
   const [errors, setErrors] = React.useState<NoticeFormErrors>({});
   const { detail, isLoading, loadError } = useNoticeDetail(noticeId);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
-
-  React.useEffect(() => {
-    return () => {
-      if (shouldCleanupOnUnmountRef.current) {
-        void cleanupAllTempImages();
-      }
-    };
-  }, [cleanupAllTempImages]);
 
   const detailPath = React.useMemo(() => {
     if (!Number.isSafeInteger(noticeId) || noticeId <= 0) return "/notice-manage/notices";
@@ -96,9 +86,8 @@ export default function NoticeEditFormClient() {
   const handleContentChange = React.useCallback(
     (value: string) => {
       setField("content", value);
-      void cleanupRemovedTempImages(value);
     },
-    [cleanupRemovedTempImages, setField],
+    [setField],
   );
 
   const validate = React.useCallback(() => {
@@ -116,7 +105,7 @@ export default function NoticeEditFormClient() {
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isSubmitting || !validate()) return;
+    if (isSubmitting || isUploading || !validate()) return;
     if (!Number.isSafeInteger(noticeId) || noticeId <= 0) return;
 
     const formData = buildUpdateNoticeFormData({
@@ -126,11 +115,14 @@ export default function NoticeEditFormClient() {
       includeStatus: canUpdateStatus,
     });
 
+    if (!beginSave(form.content)) return;
     setIsSubmitting(true);
+    let outcome: "saved" | "rejected" | "uncertain" = "uncertain";
 
     try {
       const response = await api.post<NoticeDetailResponse>(`/notices/${noticeId}`, formData);
       if (!isApiSuccess(response)) {
+        if (/VALIDATION|FORBIDDEN|UNAUTHORIZED|CONFLICT|CSRF/.test(response.error.code)) outcome = "rejected";
         const nextErrors = extractNoticeFieldErrors(response.error.details);
         if (Object.keys(nextErrors).length > 0) {
           setErrors(nextErrors);
@@ -145,8 +137,7 @@ export default function NoticeEditFormClient() {
         return;
       }
 
-      shouldCleanupOnUnmountRef.current = false;
-      clearTrackedTempImages();
+      outcome = "saved";
 
       showAlert({
         variant: "success",
@@ -161,6 +152,7 @@ export default function NoticeEditFormClient() {
         message: "공지사항 수정 중 오류가 발생했습니다.",
       });
     } finally {
+      finishSave(outcome);
       setIsSubmitting(false);
     }
   };
@@ -171,12 +163,12 @@ export default function NoticeEditFormClient() {
         <Button size="sm" variant="outline" disabled={isSubmitting} onClick={() => router.push(detailPath)}>
           취소
         </Button>
-        <Button type="submit" form="notice-edit-form" size="sm" variant="brand" disabled={isSubmitting}>
+        <Button type="submit" form="notice-edit-form" size="sm" variant="brand" disabled={isSubmitting || isUploading}>
           {isSubmitting ? "저장 중..." : "저장"}
         </Button>
       </div>
     ),
-    [detailPath, isSubmitting, router],
+    [detailPath, isSubmitting, isUploading, router],
   );
   usePageHeaderExtra(isLoading || loadError ? null : headerActions);
 
@@ -194,31 +186,34 @@ export default function NoticeEditFormClient() {
       onSubmit={handleSubmit}
       className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start"
     >
-      <div className="min-w-0">
-        <NoticeMainSection
-          form={form}
-          errors={errors}
-          onFieldChange={setField}
-          onContentChange={handleContentChange}
-          onUploadEditorImage={(file) => uploadImage(file, noticeId)}
-        />
-      </div>
+      <fieldset disabled={isSubmitting} className="contents">
+        <div className="min-w-0">
+          <NoticeMainSection
+            disabled={isSubmitting}
+            form={form}
+            errors={errors}
+            onFieldChange={setField}
+            onContentChange={handleContentChange}
+            onUploadEditorImage={(file) => uploadImage(file, noticeId)}
+          />
+        </div>
 
-      <NoticeSettingsSection form={form} errors={errors} onFieldChange={setField} canUpdateStatus={canUpdateStatus}>
-        <NoticeAttachmentSection
-          attachments={attachments}
-          existingAttachments={existingAttachments}
-          errors={errors}
-          onAttachmentsChange={(files) => {
-            setAttachments(files);
-            clearError("attachments");
-          }}
-          onExistingAttachmentsChange={(nextAttachments) => {
-            setExistingAttachments(nextAttachments);
-            clearError("attachments");
-          }}
-        />
-      </NoticeSettingsSection>
+        <NoticeSettingsSection form={form} errors={errors} onFieldChange={setField} canUpdateStatus={canUpdateStatus}>
+          <NoticeAttachmentSection
+            attachments={attachments}
+            existingAttachments={existingAttachments}
+            errors={errors}
+            onAttachmentsChange={(files) => {
+              setAttachments(files);
+              clearError("attachments");
+            }}
+            onExistingAttachmentsChange={(nextAttachments) => {
+              setExistingAttachments(nextAttachments);
+              clearError("attachments");
+            }}
+          />
+        </NoticeSettingsSection>
+      </fieldset>
     </form>
   );
 }

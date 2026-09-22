@@ -1,5 +1,5 @@
 "use client";
-import React, { useRef, useEffect } from "react";
+import React, { useRef, useEffect, useId, useLayoutEffect } from "react";
 import { twMerge } from "tailwind-merge";
 
 interface ModalProps {
@@ -9,12 +9,33 @@ interface ModalProps {
   children: React.ReactNode;
   showCloseButton?: boolean; // New prop to control close button visibility
   isFullscreen?: boolean; // Default to false for backwards compatibility
+  "aria-label"?: string;
+  "aria-labelledby"?: string;
+  "aria-describedby"?: string;
 }
 
 type ModalSectionProps = {
   children: React.ReactNode;
   className?: string;
 };
+
+const openModals: HTMLDivElement[] = [];
+let previousBodyOverflow = "";
+
+function focusableElements(panel: HTMLElement) {
+  return Array.from(
+    panel.querySelectorAll<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex], [contenteditable="true"]',
+    ),
+  ).filter(
+    (element) =>
+      element.tabIndex >= 0 &&
+      !element.matches(":disabled") &&
+      !element.closest("[inert]") &&
+      element.getClientRects().length > 0 &&
+      getComputedStyle(element).visibility !== "hidden",
+  );
+}
 
 export const Modal: React.FC<ModalProps> = ({
   isOpen,
@@ -23,36 +44,94 @@ export const Modal: React.FC<ModalProps> = ({
   className,
   showCloseButton = true, // Default to true for backwards compatibility
   isFullscreen = false,
+  "aria-label": ariaLabel = "대화상자",
+  "aria-labelledby": ariaLabelledBy,
+  "aria-describedby": ariaDescribedBy,
 }) => {
   const modalRef = useRef<HTMLDivElement>(null);
 
+  const closeRef = useRef(onClose);
+  useLayoutEffect(() => {
+    closeRef.current = onClose;
+  }, [onClose]);
+
   useEffect(() => {
-    const handleEscape = (event: KeyboardEvent) => {
+    if (!isOpen || !modalRef.current) return;
+    const panel = modalRef.current;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (!openModals.length) {
+      previousBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+    }
+    const childIndex = openModals.findIndex((open) => panel.contains(open));
+    if (childIndex === -1) openModals.push(panel);
+    else openModals.splice(childIndex, 0, panel);
+    const isTop = () => openModals.at(-1) === panel;
+    const focusFirst = () => (focusableElements(panel)[0] ?? panel).focus({ preventScroll: true });
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!isTop() || event.defaultPrevented) return;
       if (event.key === "Escape") {
-        onClose();
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        closeRef.current();
+      } else if (event.key === "Tab") {
+        const items = focusableElements(panel);
+        const first = items[0];
+        const last = items.at(-1);
+        const active = document.activeElement;
+        if (
+          !first ||
+          (event.shiftKey && (active === first || active === panel || !panel.contains(active))) ||
+          (!event.shiftKey && (active === last || active === panel || !panel.contains(active)))
+        ) {
+          event.preventDefault();
+          (event.shiftKey ? (last ?? panel) : (first ?? panel)).focus();
+        }
       }
     };
-
-    if (isOpen) {
-      document.addEventListener("keydown", handleEscape);
-    }
-
-    return () => {
-      document.removeEventListener("keydown", handleEscape);
+    const onFocusIn = (event: FocusEvent) => {
+      if (isTop() && !panel.contains(event.target as Node)) focusFirst();
     };
-  }, [isOpen, onClose]);
-
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "unset";
-    }
-
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("focusin", onFocusIn);
+    if (isTop() && !panel.contains(document.activeElement)) focusFirst();
     return () => {
-      document.body.style.overflow = "unset";
+      const wasTop = isTop();
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("focusin", onFocusIn);
+      const index = openModals.indexOf(panel);
+      if (index !== -1) openModals.splice(index, 1);
+      if (!openModals.length) document.body.style.overflow = previousBodyOverflow;
+      if (wasTop) {
+        const parent = openModals.at(-1);
+        if (previousFocus?.isConnected && (!parent || parent.contains(previousFocus)))
+          previousFocus.focus({ preventScroll: true });
+        else if (parent) (focusableElements(parent)[0] ?? parent).focus({ preventScroll: true });
+      }
     };
   }, [isOpen]);
+
+  useEffect(() => {
+    const panel = modalRef.current;
+    if (!isOpen || !panel) return;
+    const associate = () => {
+      for (const [attribute, selector, explicit] of [
+        ["aria-labelledby", "[data-modal-title]", ariaLabelledBy],
+        ["aria-describedby", "[data-modal-description]", ariaDescribedBy],
+      ] as const) {
+        const element = Array.from(panel.querySelectorAll<HTMLElement>(selector)).find(
+          (item) => item.closest('[role="dialog"]') === panel,
+        );
+        const id = explicit || element?.id;
+        if (id) panel.setAttribute(attribute, id);
+        else panel.removeAttribute(attribute);
+      }
+    };
+    associate();
+    const observer = new MutationObserver(associate);
+    observer.observe(panel, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [isOpen, ariaLabelledBy, ariaDescribedBy]);
 
   if (!isOpen) return null;
 
@@ -63,9 +142,21 @@ export const Modal: React.FC<ModalProps> = ({
       {!isFullscreen && (
         <div className="fixed inset-0 h-full w-full bg-gray-900/20 backdrop-blur-[10px]" onClick={onClose}></div>
       )}
-      <div ref={modalRef} className={`${contentClasses} ${className}`} onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={ariaLabel}
+        aria-labelledby={ariaLabelledBy}
+        aria-describedby={ariaDescribedBy}
+        tabIndex={-1}
+        className={`${contentClasses} ${className}`}
+        onClick={(e) => e.stopPropagation()}
+      >
         {showCloseButton && (
           <button
+            type="button"
+            aria-label="닫기"
             onClick={onClose}
             className="absolute top-3 right-3 z-999 flex h-9.5 w-9.5 items-center justify-center rounded-full bg-gray-100 text-gray-400 transition-colors hover:bg-gray-200 hover:text-gray-700 sm:top-6 sm:right-6 sm:h-11 sm:w-11"
           >
@@ -96,11 +187,21 @@ export const ModalHeader: React.FC<ModalSectionProps> = ({ children, className =
 };
 
 export const ModalTitle: React.FC<ModalSectionProps> = ({ children, className = "" }) => {
-  return <h3 className={`text-xl font-semibold text-gray-800 ${className}`}>{children}</h3>;
+  const id = useId();
+  return (
+    <h3 id={id} data-modal-title className={`text-xl font-semibold text-gray-800 ${className}`}>
+      {children}
+    </h3>
+  );
 };
 
 export const ModalDescription: React.FC<ModalSectionProps> = ({ children, className = "" }) => {
-  return <p className={`mt-1 text-sm text-gray-500 ${className}`}>{children}</p>;
+  const id = useId();
+  return (
+    <p id={id} data-modal-description className={`mt-1 text-sm text-gray-500 ${className}`}>
+      {children}
+    </p>
+  );
 };
 
 export const ModalBody: React.FC<ModalSectionProps> = ({ children, className = "" }) => {

@@ -2,94 +2,83 @@
 
 import React from "react";
 import { isApiSuccess } from "@beaulab/types";
-
 import { api } from "@/lib/common/api";
 import { extractTempNoticeEditorImageUrls } from "@/lib/notice/form";
 
-type NoticeEditorImageUploadResponse = {
-  url?: string | null;
-  is_temporary?: boolean;
-};
+type UploadResponse = { url?: string | null; is_temporary?: boolean };
 
 export function useNoticeEditorTempImages() {
-  const trackedTempUrlsRef = React.useRef<string[]>([]);
+  const owned = React.useRef(new Set<string>());
+  const mounted = React.useRef(false);
+  const pendingSave = React.useRef<Set<string> | null>(null);
+  const uncertainSave = React.useRef(new Set<string>());
+  const uploading = React.useRef(0);
+  const [isUploading, setIsUploading] = React.useState(false);
 
-  const cleanupUrls = React.useCallback(async (urls: string[]) => {
-    if (urls.length === 0) return;
-
-    const response = await api.raw<{ deleted_count: number }>("/notices/editor-images", {
-      method: "DELETE",
-      body: { urls },
-    });
-
-    if (!isApiSuccess(response)) {
-      throw new Error(response.error.message || "에디터 임시 이미지 정리에 실패했습니다.");
+  const cleanup = React.useCallback(async (urls: string[]) => {
+    const targets = urls.filter((url) => owned.current.has(url) && !uncertainSave.current.has(url));
+    if (!targets.length) return;
+    try {
+      const response = await api.raw("/notices/editor-images", { method: "DELETE", body: { urls: targets } });
+      if (isApiSuccess(response)) targets.forEach((url) => owned.current.delete(url));
+    } catch {
+      // Failed cleanup remains tracked; server expiry handles abandoned temporary files.
     }
   }, []);
 
-  const uploadImage = React.useCallback(async (file: File, noticeId?: number | null) => {
-    const formData = new FormData();
-    formData.append("image", file);
-    if (noticeId && Number.isFinite(noticeId) && noticeId > 0) {
-      formData.append("notice_id", String(noticeId));
-    }
+  React.useEffect(() => {
+    const tracked = owned.current;
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      // Navigation does not prove that an in-flight save was rejected.
+      void cleanup([...tracked].filter((url) => !pendingSave.current?.has(url)));
+    };
+  }, [cleanup]);
 
-    const response = await api.post<NoticeEditorImageUploadResponse>("/notices/editor-images", formData);
-    if (!isApiSuccess(response)) {
-      throw new Error(response.error.message || "에디터 이미지 업로드에 실패했습니다.");
-    }
-
-    const url = response.data.url?.trim();
-    if (!url) {
-      throw new Error("에디터 이미지 업로드 URL이 비어 있습니다.");
-    }
-
-    if (response.data.is_temporary) {
-      trackedTempUrlsRef.current = Array.from(new Set([...trackedTempUrlsRef.current, url]));
-    }
-
-    return { url };
-  }, []);
-
-  const cleanupRemovedTempImages = React.useCallback(
-    async (content: string) => {
-      const currentUrls = new Set(extractTempNoticeEditorImageUrls(content));
-      const removedUrls = trackedTempUrlsRef.current.filter((url) => !currentUrls.has(url));
-
-      if (removedUrls.length === 0) return;
-
-      trackedTempUrlsRef.current = trackedTempUrlsRef.current.filter((url) => currentUrls.has(url));
-
+  const uploadImage = React.useCallback(
+    async (file: File, noticeId?: number | null) => {
+      if (!mounted.current || pendingSave.current) throw new Error("현재 이미지를 업로드할 수 없습니다.");
+      uploading.current += 1;
+      setIsUploading(true);
       try {
-        await cleanupUrls(removedUrls);
-      } catch {
-        trackedTempUrlsRef.current = Array.from(new Set([...trackedTempUrlsRef.current, ...removedUrls]));
+        const formData = new FormData();
+        formData.append("image", file);
+        if (noticeId && Number.isSafeInteger(noticeId) && noticeId > 0) formData.append("notice_id", String(noticeId));
+        const response = await api.post<UploadResponse>("/notices/editor-images", formData);
+        if (!isApiSuccess(response)) throw new Error(response.error.message || "에디터 이미지 업로드에 실패했습니다.");
+        const url = response.data.url?.trim();
+        if (!url) throw new Error("에디터 이미지 업로드 URL이 비어 있습니다.");
+        if (response.data.is_temporary) owned.current.add(url);
+        if (!mounted.current) {
+          if (response.data.is_temporary) await cleanup([url]);
+          throw new Error("이미지 편집이 종료되었습니다.");
+        }
+        return { url };
+      } finally {
+        uploading.current -= 1;
+        if (mounted.current) setIsUploading(uploading.current > 0);
       }
     },
-    [cleanupUrls],
+    [cleanup],
   );
 
-  const cleanupAllTempImages = React.useCallback(async () => {
-    const urls = [...trackedTempUrlsRef.current];
-    if (urls.length === 0) return;
-
-    trackedTempUrlsRef.current = [];
-
-    try {
-      await cleanupUrls(urls);
-    } catch {
-      trackedTempUrlsRef.current = urls;
-    }
-  }, [cleanupUrls]);
-
-  const clearTrackedTempImages = React.useCallback(() => {
-    trackedTempUrlsRef.current = [];
+  const beginSave = React.useCallback((content: string) => {
+    if (!mounted.current || uploading.current > 0 || pendingSave.current) return false;
+    pendingSave.current = new Set(extractTempNoticeEditorImageUrls(content));
+    return true;
   }, []);
 
-  return {
-    uploadImage,
-    cleanupRemovedTempImages,
-    cleanupAllTempImages,
-    clearTrackedTempImages,
-  };
+  const finishSave = React.useCallback(
+    (outcome: "saved" | "rejected" | "uncertain") => {
+      if (outcome === "uncertain") pendingSave.current?.forEach((url) => uncertainSave.current.add(url));
+      if (outcome === "saved") pendingSave.current?.forEach((url) => owned.current.delete(url));
+      pendingSave.current = null;
+      // Removed images are retained during editing so undo can restore them.
+      if (outcome === "saved" || !mounted.current) void cleanup([...owned.current]);
+    },
+    [cleanup],
+  );
+
+  return { uploadImage, isUploading, beginSave, finishSave };
 }

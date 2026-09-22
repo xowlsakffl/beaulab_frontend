@@ -113,9 +113,12 @@ pnpm --filter staff-web typecheck
 ```bash
 pnpm lint
 pnpm typecheck
+pnpm test
 pnpm build
 pnpm format:check
 ```
+
+회귀 테스트는 staff-web의 Vitest/JSDOM에서 실행합니다(Node.js 22.13 이상). 로그인 복귀 경로, 공지 이미지 수명, 광고 이벤트 페이지 조회, 공통 모달의 초점 처리를 검증하며 실제 API·발송·환불을 호출하지 않습니다. 브라우저 레이아웃·실제 API 연동 검증은 별도로 수행합니다.
 
 문서만 바꾼 경우에는 `pnpm exec prettier --check README.md AGENTS.md doc`와 내부 링크 확인이면 됩니다.
 

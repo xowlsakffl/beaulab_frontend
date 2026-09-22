@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Button, SpinnerBlock, useGlobalAlert } from "@beaulab/ui-admin";
 import { isApiSuccess } from "@beaulab/types";
 
+import { useEventAdEventOptions } from "@/hooks/hospital-event-ad/useEventAdEventOptions";
 import { LoadErrorState } from "@/components/common/LoadErrorState";
 import { EventAdDateStep } from "@/components/hospital-event-ad/form/EventAdDateStep";
 import { EventAdFormStep } from "@/components/hospital-event-ad/form/EventAdFormStep";
@@ -16,7 +17,6 @@ import { CATEGORY_DOMAINS } from "@/lib/common/category";
 import { fetchCategorySelectorItems } from "@/lib/common/category-selector";
 import { usePageHeaderExtra } from "@/lib/common/routing/page-header-extra";
 import type { DoctorHospitalOption } from "@/lib/doctor/form";
-import { type HospitalEventApiItem } from "@/lib/hospital-event/list";
 import { type EventAdApiItem } from "@/lib/hospital-event-ad/list";
 import {
   EVENT_AD_CREATE_FORM_ID,
@@ -25,10 +25,8 @@ import {
   INITIAL_EVENT_AD_CREATE_FORM,
   buildEventAdCreateFormData,
   extractEventAdCreateFieldErrors,
-  isSelectableEventAdHospitalEvent,
   monthKey,
   normalizeEventAdCategoryOptions,
-  normalizeEventAdHospitalEventOption,
   normalizeEventAdPlacementOptions,
   startOfMonth,
   validateEventAdCreateForm,
@@ -72,9 +70,8 @@ export default function EventAdsCreateFormClient() {
   const [availabilityError, setAvailabilityError] = React.useState<string | null>(null);
   const [form, setForm] = React.useState<EventAdCreateFormValues>(INITIAL_EVENT_AD_CREATE_FORM);
   const [errors, setErrors] = React.useState<EventAdCreateFormErrors>({});
-  const [eventOptions, setEventOptions] = React.useState<EventAdHospitalEventOption[]>([]);
-  const [isLoadingEvents, setIsLoadingEvents] = React.useState(false);
-  const [eventLoadError, setEventLoadError] = React.useState<string | null>(null);
+  const [selectedEvent, setSelectedEvent] = React.useState<EventAdHospitalEventOption | null>(null);
+  const events = useEventAdEventOptions(form.hospital_id, step === "form");
   const [adImageFile, setAdImageFile] = React.useState<File | null>(null);
   const [isFreeAd, setIsFreeAd] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -234,47 +231,6 @@ export default function EventAdsCreateFormClient() {
     void fetchAvailability();
   }, [fetchAvailability, step]);
 
-  const fetchEvents = React.useCallback(async (hospitalId: number | null) => {
-    if (!hospitalId) {
-      setEventOptions([]);
-      setEventLoadError(null);
-      return;
-    }
-
-    setIsLoadingEvents(true);
-    setEventLoadError(null);
-
-    try {
-      const response = await api.get<HospitalEventApiItem[]>("/hospital-events", {
-        hospital_id: hospitalId,
-        allow_status: "APPROVED",
-        admin_status: "NORMAL",
-        sort: "id",
-        direction: "desc",
-        per_page: 50,
-      });
-
-      if (!isApiSuccess(response)) {
-        setEventOptions([]);
-        setEventLoadError(response.error.message || "이벤트 목록을 불러오지 못했습니다.");
-        return;
-      }
-
-      setEventOptions(response.data.filter(isSelectableEventAdHospitalEvent).map(normalizeEventAdHospitalEventOption));
-    } catch {
-      setEventOptions([]);
-      setEventLoadError("이벤트 목록을 불러오는 중 오류가 발생했습니다.");
-    } finally {
-      setIsLoadingEvents(false);
-    }
-  }, []);
-
-  React.useEffect(() => {
-    if (step !== "form") return;
-
-    void fetchEvents(form.hospital_id);
-  }, [fetchEvents, form.hospital_id, step]);
-
   const setField = React.useCallback(
     <K extends keyof EventAdCreateFormValues>(key: K, value: EventAdCreateFormValues[K]) => {
       setForm((prev) => ({ ...prev, [key]: value }));
@@ -303,7 +259,7 @@ export default function EventAdsCreateFormClient() {
       delete next.hospital_event_id;
       return next;
     });
-    setEventOptions([]);
+    setSelectedEvent(null);
   }, []);
 
   const handleClearHospital = React.useCallback(() => {
@@ -314,7 +270,7 @@ export default function EventAdsCreateFormClient() {
       hospital_business_number: "",
       hospital_event_id: null,
     }));
-    setEventOptions([]);
+    setSelectedEvent(null);
   }, []);
 
   const handleSelectWeek = React.useCallback((week: EventAdAvailabilityWeek) => {
@@ -440,14 +396,20 @@ export default function EventAdsCreateFormClient() {
             selectedPlacement={selectedPlacement}
             selectedCategory={selectedCategory}
             selectedWeek={selectedWeek}
-            eventOptions={eventOptions}
-            isLoadingEvents={isLoadingEvents}
-            eventLoadError={eventLoadError}
+            eventOptions={events.options}
+            selectedEvent={selectedEvent}
+            eventMeta={events.meta}
+            onEventPageChange={events.setPage}
+            onSelectEvent={(event) => {
+              setSelectedEvent(event);
+              setField("hospital_event_id", event.id);
+            }}
+            isLoadingEvents={events.isLoading}
+            eventLoadError={events.error}
             adImageFile={adImageFile}
             isFreeAd={isFreeAd}
             onSubmit={handleSubmit}
             onBack={() => setStep("date")}
-            onSetField={setField}
             onSelectHospital={handleSelectHospital}
             onClearHospital={handleClearHospital}
             onSetAdImageFile={(file) => {

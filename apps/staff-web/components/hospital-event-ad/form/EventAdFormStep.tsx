@@ -1,7 +1,18 @@
 "use client";
 
 import React from "react";
-import { ArrowLeft, Button, Card, ChevronDown, FormCheckbox, InputField, Label, SpinnerBlock } from "@beaulab/ui-admin";
+import {
+  Pagination,
+  type DataTableMeta,
+  ArrowLeft,
+  Button,
+  Card,
+  ChevronDown,
+  FormCheckbox,
+  InputField,
+  Label,
+  SpinnerBlock,
+} from "@beaulab/ui-admin";
 
 import { useObjectUrl } from "@beaulab/ui-admin/hooks";
 import { useDoctorHospitalOptions } from "@/hooks/doctor/useDoctorHospitalOptions";
@@ -26,6 +37,10 @@ export function EventAdFormStep({
   selectedCategory,
   selectedWeek,
   eventOptions,
+  selectedEvent,
+  eventMeta,
+  onEventPageChange,
+  onSelectEvent,
   isLoadingEvents,
   eventLoadError,
   adImageFile,
@@ -34,7 +49,6 @@ export function EventAdFormStep({
   isHospitalEditable = true,
   onSubmit,
   onBack,
-  onSetField,
   onSelectHospital,
   onClearHospital,
   onSetAdImageFile,
@@ -47,6 +61,10 @@ export function EventAdFormStep({
   selectedCategory: EventAdCategoryOption | null;
   selectedWeek: EventAdAvailabilityWeek;
   eventOptions: EventAdHospitalEventOption[];
+  selectedEvent: EventAdHospitalEventOption | null;
+  eventMeta: DataTableMeta | null;
+  onEventPageChange: (page: number) => void;
+  onSelectEvent: (event: EventAdHospitalEventOption) => void;
   isLoadingEvents: boolean;
   eventLoadError: string | null;
   adImageFile: File | null;
@@ -55,7 +73,6 @@ export function EventAdFormStep({
   isHospitalEditable?: boolean;
   onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
   onBack: () => void;
-  onSetField: <K extends keyof EventAdCreateFormValues>(key: K, value: EventAdCreateFormValues[K]) => void;
   onSelectHospital: (hospital: DoctorHospitalOption) => void;
   onClearHospital: () => void;
   onSetAdImageFile: (file: File | null) => void;
@@ -117,11 +134,14 @@ export function EventAdFormStep({
             )}
 
             <EventSearchRow
-              selectedEvent={eventOptions.find((event) => event.id === form.hospital_event_id) ?? null}
+              selectedEvent={selectedEvent}
+              meta={eventMeta}
+              onPageChange={onEventPageChange}
               eventOptions={eventOptions}
-              disabled={!form.hospital_id || isLoadingEvents}
+              disabled={!form.hospital_id}
               isLoading={isLoadingEvents}
-              error={errors.hospital_event_id || eventLoadError || undefined}
+              error={errors.hospital_event_id}
+              loadError={eventLoadError}
               placeholder={
                 !form.hospital_id
                   ? "병의원을 먼저 선택해 주세요."
@@ -129,7 +149,7 @@ export function EventAdFormStep({
                     ? "이벤트 불러오는 중"
                     : "이벤트를 선택해 주세요."
               }
-              onSelectEvent={(event) => onSetField("hospital_event_id", event.id)}
+              onSelectEvent={onSelectEvent}
             />
 
             <AdImageFileRow
@@ -254,19 +274,25 @@ function AdImageFileRow({
 }
 
 function EventSearchRow({
+  meta,
+  onPageChange,
   selectedEvent,
   eventOptions,
   disabled,
   isLoading,
   error,
+  loadError,
   placeholder,
   onSelectEvent,
 }: {
+  meta: DataTableMeta | null;
+  onPageChange: (page: number) => void;
   selectedEvent: EventAdHospitalEventOption | null;
   eventOptions: EventAdHospitalEventOption[];
   disabled: boolean;
   isLoading: boolean;
   error?: string;
+  loadError: string | null;
   placeholder: string;
   onSelectEvent: (event: EventAdHospitalEventOption) => void;
 }) {
@@ -287,7 +313,7 @@ function EventSearchRow({
   }, [isOpen]);
 
   return (
-    <FormRow label="이벤트" required error={error}>
+    <FormRow label="이벤트" required error={error || loadError || undefined}>
       <div ref={containerRef} className="relative">
         <button
           type="button"
@@ -314,11 +340,15 @@ function EventSearchRow({
               <div className="py-5">
                 <SpinnerBlock className="min-h-0" spinnerClassName="size-5" label="이벤트 불러오는 중" />
               </div>
+            ) : loadError ? (
+              <p role="alert" className="px-3 py-4 text-sm text-error-500">
+                {loadError}
+              </p>
             ) : eventOptions.length === 0 ? (
               <p className="px-3 py-4 text-sm text-gray-500">선택 가능한 이벤트가 없습니다.</p>
             ) : (
               <div className="space-y-1">
-                {eventOptions.slice(0, 10).map((event) => (
+                {eventOptions.map((event) => (
                   <EventOptionButton
                     key={event.id}
                     event={event}
@@ -331,6 +361,16 @@ function EventSearchRow({
                 ))}
               </div>
             )}
+            {meta && meta.last_page > 1 ? (
+              <div className="flex justify-center pt-3">
+                <Pagination
+                  currentPage={meta.current_page}
+                  totalPages={meta.last_page}
+                  onPageChange={onPageChange}
+                  disabled={isLoading}
+                />
+              </div>
+            ) : null}
           </Card>
         ) : null}
       </div>

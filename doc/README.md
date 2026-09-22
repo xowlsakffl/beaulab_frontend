@@ -31,7 +31,7 @@ API_URL=http://127.0.0.1:8000
 | `NEXT_PUBLIC_API_URL`           | staff-web | 상대 미디어 경로의 공개 주소. 로컬 예: `http://localhost:8000` |
 | `NEXT_PUBLIC_KAKAO_MAP_APP_KEY` | staff-web | 주소의 좌표 변환에 사용하는 Kakao JavaScript 키                |
 
-`NEXT_PUBLIC_*` 값은 브라우저에 공개됩니다. 비밀 키를 넣지 않습니다. `NEXT_PUBLIC_API_URL`은 API rewrite의 이전 설정 호환용으로도 쓰이지만, 새 설정에서는 서버용 `API_URL`을 명시합니다. 설정을 바꾸면 해당 Next 서버를 다시 시작합니다.
+`NEXT_PUBLIC_*` 값은 브라우저에 공개됩니다. 비밀 키를 넣지 않습니다. `NEXT_PUBLIC_API_URL`은 API rewrite의 이전 설정 호환용으로도 쓰이지만, 새 설정에서는 서버용 `API_URL`을 명시합니다. 설정을 바꾸면 해당 Next 서버를 다시 시작합니다. Turbo build는 `API_URL`을 작업 환경변수와 캐시 키에 포함하고, 각 앱의 `.env*` 파일도 캐시 입력에 포함합니다.
 
 주소 좌표 변환 키는 기존 `NEXT_PUBLIC_KAKAO_JAVASCRIPT_KEY`도 fallback으로 읽습니다. 단순 주소 검색과 좌표 변환은 별도 연동입니다.
 
