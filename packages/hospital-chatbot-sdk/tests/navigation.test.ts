@@ -1,0 +1,304 @@
+import { afterEach, describe, expect, it } from "vitest";
+
+import {
+  createHospitalChatbot,
+  type HospitalChatbotAvailability,
+  type HospitalChatbotConsultation,
+  type HospitalChatbotInstance,
+  type HospitalChatbotQna,
+} from "../src/index";
+
+const QNAS: HospitalChatbotQna[] = [
+  { id: 1, category: "병원회원", question: "가입은 어떻게 하나요?", answer: "가입 답변", sort_order: 1 },
+  { id: 2, category: "병원회원", question: "탈퇴는 어떻게 하나요?", answer: "탈퇴 답변", sort_order: 2 },
+  { id: 3, category: "충전금", question: "충전금은 어디서 보나요?", answer: "충전금 답변", sort_order: 3 },
+];
+
+const OPEN: HospitalChatbotAvailability = {
+  timezone: "Asia/Seoul",
+  checked_at: "2026-09-24T10:00:00+09:00",
+  is_available: true,
+  reason: "OPEN",
+  message: null,
+  next_open_at: null,
+};
+
+function shadow(): ShadowRoot {
+  const host = document.querySelector("[data-beaulab-hospital-chatbot]");
+  if (!host?.shadowRoot) throw new Error("SDK host is not mounted");
+  return host.shadowRoot;
+}
+
+function bodyText(): string {
+  return shadow().querySelector(".body")?.textContent ?? "";
+}
+
+function buttons(selector: string): HTMLButtonElement[] {
+  return [...shadow().querySelectorAll<HTMLButtonElement>(selector)];
+}
+
+function buttonWith(selector: string, label: string): HTMLButtonElement {
+  const found = buttons(selector).find((button) => button.textContent?.includes(label));
+  if (!found) throw new Error(`"${label}" 버튼을 찾지 못했다. 현재 화면: ${bodyText()}`);
+  return found;
+}
+
+/** 상담 어댑터까지 붙인 인스턴스를 띄우고, 첫 로딩이 끝날 때까지 기다린다. */
+async function mount(
+  overrides: Partial<Parameters<typeof createHospitalChatbot>[0]> = {},
+): Promise<HospitalChatbotInstance> {
+  const chatbot = createHospitalChatbot({
+    loadQnas: async () => QNAS,
+    loadAvailability: async () => OPEN,
+    loadActiveConsultation: async () => null,
+    initiallyOpen: true,
+    ...overrides,
+  });
+
+  chatbot.mount();
+  // loadQnas → loadAvailability → syncConsultation 이 순서대로 풀리도록 몇 틱 넘긴다.
+  for (let tick = 0; tick < 6; tick++) await Promise.resolve();
+
+  return chatbot;
+}
+
+function waitingConsultation(): HospitalChatbotConsultation {
+  return {
+    id: 42,
+    status: "WAITING",
+    requested_at: new Date().toISOString(),
+    connected_at: null,
+    ended_at: null,
+    canceled_at: null,
+    close_reason: null,
+    assigned_staff_name: null,
+    last_message_sequence: 0,
+  };
+}
+
+let instance: HospitalChatbotInstance | null = null;
+
+afterEach(() => {
+  instance?.destroy();
+  instance = null;
+});
+
+describe("질문 탐색", () => {
+  it("분류 목록을 먼저 보여주고 질문은 감춘다", async () => {
+    instance = await mount();
+
+    expect(bodyText()).toContain("병원회원");
+    expect(bodyText()).toContain("충전금");
+    expect(bodyText()).not.toContain("가입은 어떻게 하나요?");
+
+    // 분류 옆에 문항 수가 붙는다.
+    const counts = [...shadow().querySelectorAll(".category-count")].map((node) => node.textContent);
+    expect(counts).toEqual(["2", "1"]);
+  });
+
+  it("분류를 고르면 그 분류의 질문만 나온다", async () => {
+    instance = await mount();
+
+    buttonWith(".category", "병원회원").click();
+
+    expect(bodyText()).toContain("가입은 어떻게 하나요?");
+    expect(bodyText()).toContain("탈퇴는 어떻게 하나요?");
+    // 다른 분류의 질문은 섞이지 않는다.
+    expect(bodyText()).not.toContain("충전금은 어디서 보나요?");
+    expect(shadow().querySelector(".crumb-title")?.textContent).toBe("병원회원");
+  });
+
+  it("되돌아가기로 분류 목록에 복귀한다", async () => {
+    instance = await mount();
+
+    buttonWith(".category", "병원회원").click();
+    shadow().querySelector<HTMLButtonElement>(".crumb-back")?.click();
+
+    expect(bodyText()).toContain("충전금");
+    expect(bodyText()).not.toContain("가입은 어떻게 하나요?");
+  });
+
+  it("답변을 닫으면 처음이 아니라 보고 있던 분류로 돌아간다", async () => {
+    instance = await mount();
+
+    buttonWith(".category", "병원회원").click();
+    buttonWith(".question", "가입은 어떻게 하나요?").click();
+    expect(bodyText()).toContain("가입 답변");
+
+    buttonWith(".back", "다른 질문 보기").click();
+
+    // 분류 목록이 아니라 병원회원 질문 목록이어야 한다.
+    expect(bodyText()).toContain("탈퇴는 어떻게 하나요?");
+    expect(shadow().querySelector(".crumb-title")?.textContent).toBe("병원회원");
+  });
+});
+
+describe("상담원 연결 버튼", () => {
+  it("요청 어댑터가 없으면 아예 노출하지 않는다", async () => {
+    instance = await mount();
+
+    expect(buttons(".connect-cta")).toHaveLength(0);
+  });
+
+  it("분류 목록·질문 목록·답변 화면 모두에 있다", async () => {
+    instance = await mount({ requestConsultation: async () => waitingConsultation() });
+
+    expect(buttons(".connect-cta")).toHaveLength(1);
+
+    buttonWith(".category", "병원회원").click();
+    expect(buttons(".connect-cta")).toHaveLength(1);
+
+    buttonWith(".question", "가입은 어떻게 하나요?").click();
+    expect(buttons(".connect-cta")).toHaveLength(1);
+  });
+
+  it("누르면 상담을 요청하고 대기 화면으로 넘어간다", async () => {
+    let requested = 0;
+
+    instance = await mount({
+      requestConsultation: async () => {
+        requested += 1;
+        return waitingConsultation();
+      },
+      cancelConsultation: async () => null,
+    });
+
+    buttonWith(".connect-cta", "상담원 연결").click();
+    for (let tick = 0; tick < 6; tick++) await Promise.resolve();
+
+    expect(requested).toBe(1);
+    expect(bodyText()).toContain("상담원을 연결하고 있습니다");
+    // 대기 중에는 입력창이 보이되 비활성이다(PRD D-06).
+    expect(shadow().querySelector<HTMLInputElement>(".composer input")?.disabled).toBe(true);
+  });
+
+  it("연결 불가 시간이면 잠기고 사유를 함께 보여준다", async () => {
+    instance = await mount({
+      loadAvailability: async () => ({
+        ...OPEN,
+        is_available: false,
+        reason: "FORCE_CLOSED",
+        message: "상담원 연결 시간이 아닙니다.",
+      }),
+      requestConsultation: async () => {
+        throw new Error("연결 불가 시간에는 요청이 나가면 안 된다");
+      },
+    });
+
+    expect(buttonWith(".connect-cta", "상담원 연결").disabled).toBe(true);
+    expect(bodyText()).toContain("상담원 연결 시간이 아닙니다.");
+  });
+
+  it("요청이 실패하면 사유를 화면에 보여준다", async () => {
+    instance = await mount({
+      requestConsultation: async () => {
+        throw new Error("지금은 상담원 연결이 어렵습니다.");
+      },
+    });
+
+    buttonWith(".connect-cta", "상담원 연결").click();
+    for (let tick = 0; tick < 6; tick++) await Promise.resolve();
+
+    expect(shadow().querySelector(".alert")?.textContent).toBe("지금은 상담원 연결이 어렵습니다.");
+  });
+});
+
+describe("상담원이 종료했을 때", () => {
+  it("폴링이 종료를 감지하면 종료 화면으로 바뀐다", async () => {
+    let active: HospitalChatbotConsultation | null = {
+      ...waitingConsultation(),
+      status: "CONNECTED",
+      connected_at: new Date().toISOString(),
+      assigned_staff_name: "김상담",
+    };
+
+    instance = await mount({
+      loadActiveConsultation: async () => active,
+      requestConsultation: async () => waitingConsultation(),
+    });
+
+    expect(bodyText()).toContain("김상담 상담원과 연결되었습니다");
+
+    // 상담원이 종료하면 활성 상담 조회는 null을 준다.
+    active = null;
+    await (instance as unknown as { syncConsultation: () => Promise<void> }).syncConsultation?.();
+    for (let tick = 0; tick < 6; tick++) await Promise.resolve();
+
+    expect(bodyText()).toContain("상담이 종료되었습니다");
+
+    // 종료 화면에서는 질문 목록으로만 보낸다. 새 상담은 거기서 시작한다.
+    buttonWith(".connect-cta", "질문 목록으로 이동").click();
+
+    expect(bodyText()).toContain("병원회원");
+    expect(buttonWith(".connect-cta", "상담원 연결").disabled).toBe(false);
+  });
+
+  it("대기 만료도 같은 종료 화면으로 보낸다", async () => {
+    let active: HospitalChatbotConsultation | null = waitingConsultation();
+
+    instance = await mount({
+      loadActiveConsultation: async () => active,
+      requestConsultation: async () => waitingConsultation(),
+    });
+
+    expect(bodyText()).toContain("상담원을 연결하고 있습니다");
+
+    // 30분이 지나면 서버가 취소하고 활성 상담 조회는 null을 준다.
+    active = null;
+    await (instance as unknown as { syncConsultation: () => Promise<void> }).syncConsultation?.();
+    for (let tick = 0; tick < 6; tick++) await Promise.resolve();
+
+    expect(bodyText()).toContain("상담 요청이 종료되었습니다");
+    buttonWith(".connect-cta", "질문 목록으로 이동").click();
+    expect(bodyText()).toContain("병원회원");
+  });
+});
+
+describe("사용자가 직접 끝낼 때", () => {
+  it("대기 중에는 요청 취소, 연결 후에는 상담 종료를 보여준다", async () => {
+    let active: HospitalChatbotConsultation | null = waitingConsultation();
+    const closed: string[] = [];
+
+    instance = await mount({
+      loadActiveConsultation: async () => active,
+      requestConsultation: async () => waitingConsultation(),
+      cancelConsultation: async () => {
+        closed.push("cancel");
+        return null;
+      },
+      endConsultation: async () => {
+        closed.push("end");
+        return null;
+      },
+    });
+
+    expect(buttonWith(".cancel", "요청 취소")).toBeTruthy();
+
+    // 상담원이 연결하면 같은 자리 버튼이 종료로 바뀐다.
+    active = { ...waitingConsultation(), status: "CONNECTED", connected_at: new Date().toISOString() };
+    await (instance as unknown as { syncConsultation: () => Promise<void> }).syncConsultation?.();
+    for (let tick = 0; tick < 6; tick++) await Promise.resolve();
+
+    const end = buttonWith(".cancel", "상담 종료");
+    active = null;
+    end.click();
+    for (let tick = 0; tick < 6; tick++) await Promise.resolve();
+
+    // 취소가 아니라 종료 어댑터가 불려야 서버에 남는 사유가 갈린다.
+    expect(closed).toEqual(["end"]);
+    expect(bodyText()).toContain("상담이 종료되었습니다");
+  });
+
+  it("종료 어댑터가 없으면 버튼을 감춘다", async () => {
+    instance = await mount({
+      loadActiveConsultation: async () => ({
+        ...waitingConsultation(),
+        status: "CONNECTED",
+        connected_at: new Date().toISOString(),
+      }),
+      cancelConsultation: async () => null,
+    });
+
+    expect(buttons(".cancel")).toHaveLength(0);
+  });
+});

@@ -46,6 +46,7 @@ export type HospitalChatbotEvent =
   | { type: "availability-loaded"; isAvailable: boolean; reason: HospitalChatbotAvailabilityReason }
   | { type: "consultation-requested"; consultationId: number }
   | { type: "consultation-canceled"; consultationId: number }
+  | { type: "consultation-ended"; consultationId: number }
   | { type: "consultation-status-changed"; consultationId: number; status: HospitalChatbotConsultationStatus }
   /**
    * 상담이 끝났다. 활성 상담 조회는 종료·취소를 구분해 주지 않으므로 사유는 싣지 않는다.
@@ -70,6 +71,14 @@ export type HospitalChatbotConfig = {
     consultationId: number;
     signal: AbortSignal;
   }) => Promise<HospitalChatbotConsultation | null>;
+  /**
+   * 상담 중 사용자 종료. 없으면 종료 버튼을 감춘다.
+   * 취소와 종료는 서버에 서로 다른 사유로 남으므로 어댑터도 나눠 받는다(PRD D-09).
+   */
+  endConsultation?: (context: {
+    consultationId: number;
+    signal: AbortSignal;
+  }) => Promise<HospitalChatbotConsultation | null>;
   title?: string;
   greeting?: string;
   mountTarget?: HTMLElement;
@@ -84,7 +93,7 @@ export type HospitalChatbotInstance = {
   destroy: () => void;
 };
 
-type ViewState = "loading" | "questions" | "answer" | "error" | "waiting" | "connected" | "closed";
+type ViewState = "loading" | "categories" | "questions" | "answer" | "error" | "waiting" | "connected" | "closed";
 
 /** 실시간 구독은 Phase 4에서 붙인다. 그때까지는 상담이 열려 있는 동안만 짧게 폴링한다. */
 const CONSULTATION_POLL_INTERVAL_MS = 5000;
@@ -136,9 +145,18 @@ const SDK_STYLES = `
   .spinner { width: 26px; height: 26px; margin: 0 auto; border: 3px solid #e7ddfa; border-top-color: var(--beaulab-accent); border-radius: 50%; animation: spin .8s linear infinite; }
   .retry { min-height: 38px; border: 0; border-radius: 999px; padding: 0 18px; background: linear-gradient(135deg, var(--beaulab-gradient-start), var(--beaulab-gradient-end)); color: #fff; font-weight: 700; font-size: 12px; }
   .empty { margin: 0; padding: 26px 18px; border: 1px dashed #ddd0f4; border-radius: 13px; background: rgba(255,255,255,.7); text-align: center; color: var(--beaulab-muted); font-size: 13px; line-height: 1.6; }
-  .connect { min-height: 34px; flex: none; border: 0; border-radius: 999px; padding: 0 14px; background: linear-gradient(135deg, var(--beaulab-gradient-start), var(--beaulab-gradient-end)); color: #fff; font-weight: 700; font-size: 12px; }
-  .connect:disabled { background: #cfc6e4; cursor: not-allowed; }
-  .connect:focus-visible, .cancel:focus-visible { outline: 3px solid #c9a6ff; outline-offset: 3px; }
+  .category { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 600; }
+  .category-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .category-count { flex: none; min-width: 22px; padding: 2px 7px; border-radius: 999px; background: #f1eafd; color: var(--beaulab-accent); font-size: 11px; font-weight: 700; text-align: center; }
+  .crumb { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
+  .crumb-back { width: 28px; height: 28px; flex: none; border: 1px solid #e3d9f7; border-radius: 9px; background: var(--beaulab-surface); color: var(--beaulab-accent); font-size: 17px; line-height: 1; }
+  .crumb-back:hover { background: #f5efff; }
+  .crumb-back:focus-visible { outline: 3px solid #c9a6ff; outline-offset: 3px; }
+  .crumb-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 700; color: #3d3459; }
+  .connect-row { margin-top: 18px; }
+  .connect-cta { min-height: 42px; flex: 1 1 auto; border: 0; border-radius: 999px; padding: 0 18px; background: linear-gradient(135deg, var(--beaulab-gradient-start), var(--beaulab-gradient-end)); color: #fff; font-weight: 700; font-size: 13px; }
+  .connect-cta:disabled { background: #cfc6e4; cursor: not-allowed; }
+  .connect-cta:focus-visible, .cancel:focus-visible { outline: 3px solid #c9a6ff; outline-offset: 3px; }
   .notice { margin: 0 0 14px; padding: 13px 15px; border-radius: 13px; background: var(--beaulab-surface); border: 1px solid var(--beaulab-line); font-size: 13px; line-height: 1.65; color: #4a4360; }
   .notice strong { color: var(--beaulab-accent); }
   .waiting-dots { display: inline-flex; gap: 4px; vertical-align: middle; margin-left: 6px; }
@@ -184,12 +202,12 @@ class HospitalChatbot implements HospitalChatbotInstance {
   private abortController: AbortController | null = null;
   private qnas: HospitalChatbotQna[] = [];
   private selectedQnaId: number | null = null;
+  private selectedCategory: string | null = null;
   private state: ViewState = "loading";
   private isOpen = false;
   private hasLoaded = false;
   private availability: HospitalChatbotAvailability | null = null;
   private footerStatus: HTMLElement | null = null;
-  private footerAction: HTMLButtonElement | null = null;
   private errorMessage: string | null = null;
   private lastFocused: Element | null = null;
   private consultation: HospitalChatbotConsultation | null = null;
@@ -266,10 +284,10 @@ class HospitalChatbot implements HospitalChatbotInstance {
     this.launcher = null;
     this.qnas = [];
     this.selectedQnaId = null;
+    this.selectedCategory = null;
     this.hasLoaded = false;
     this.availability = null;
     this.footerStatus = null;
-    this.footerAction = null;
     this.errorMessage = null;
     this.lastFocused = null;
     this.consultation = null;
@@ -323,12 +341,7 @@ class HospitalChatbot implements HospitalChatbotInstance {
     const footer = document.createElement("div");
     footer.className = "footer";
     this.footerStatus = document.createElement("span");
-    this.footerAction = document.createElement("button");
-    this.footerAction.type = "button";
-    this.footerAction.className = "connect";
-    this.footerAction.textContent = "상담원 연결";
-    this.footerAction.addEventListener("click", () => void this.requestConsultation());
-    footer.append(this.footerStatus, this.footerAction);
+    footer.append(this.footerStatus);
     this.renderFooter();
     this.panel.append(footer);
 
@@ -373,8 +386,6 @@ class HospitalChatbot implements HospitalChatbotInstance {
   private renderFooter(): void {
     if (!this.footerStatus) return;
 
-    this.renderFooterAction();
-
     if (this.consultation && isActiveConsultation(this.consultation)) {
       this.footerStatus.textContent =
         this.consultation.status === "WAITING" ? "상담원을 기다리는 중입니다." : "상담원과 연결되었습니다.";
@@ -392,20 +403,6 @@ class HospitalChatbot implements HospitalChatbotInstance {
     this.footerStatus.textContent = this.availability.is_available
       ? "지금 상담원 연결이 가능합니다."
       : (this.availability.message ?? "상담원 연결 시간이 아닙니다.");
-  }
-
-  /** 연결 버튼은 요청 어댑터가 있고, 진행 중인 상담이 없으며, 지금 연결 가능할 때만 보인다. */
-  private renderFooterAction(): void {
-    if (!this.footerAction) return;
-
-    const canRequest =
-      Boolean(this.config.requestConsultation) &&
-      !(this.consultation && isActiveConsultation(this.consultation)) &&
-      this.availability?.is_available === true;
-
-    this.footerAction.hidden = !canRequest;
-    this.footerAction.disabled = this.consultationPending;
-    this.footerAction.textContent = this.consultationPending ? "연결 요청 중..." : "상담원 연결";
   }
 
   private async loadAvailability(signal: AbortSignal): Promise<void> {
@@ -489,7 +486,7 @@ class HospitalChatbot implements HospitalChatbotInstance {
       this.state = "closed";
       this.config.onEvent?.({ type: "consultation-closed", consultationId: previous.id });
     } else if (this.state === "waiting" || this.state === "connected") {
-      this.state = "questions";
+      this.state = "categories";
     }
 
     this.render();
@@ -555,10 +552,14 @@ class HospitalChatbot implements HospitalChatbotInstance {
     }
   }
 
-  private async cancelConsultation(): Promise<void> {
-    const cancel = this.config.cancelConsultation;
+  /**
+   * 대기 중 취소와 상담 중 종료를 한 경로로 처리한다.
+   * 어느 쪽이든 서버가 최종 상태를 돌려주고, 사유 코드는 서버가 남긴다.
+   */
+  private async closeConsultation(intent: "cancel" | "end"): Promise<void> {
+    const close = intent === "cancel" ? this.config.cancelConsultation : this.config.endConsultation;
     const consultation = this.consultation;
-    if (!cancel || !consultation || this.consultationPending) return;
+    if (!close || !consultation || this.consultationPending) return;
 
     this.consultationPending = true;
     this.consultationError = null;
@@ -569,16 +570,21 @@ class HospitalChatbot implements HospitalChatbotInstance {
     this.actionController = controller;
 
     try {
-      const next = await cancel({ consultationId: consultation.id, signal: controller.signal });
+      const next = await close({ consultationId: consultation.id, signal: controller.signal });
       if (controller.signal.aborted || this.actionController !== controller) return;
-      this.config.onEvent?.({ type: "consultation-canceled", consultationId: consultation.id });
+      this.config.onEvent?.({
+        type: intent === "cancel" ? "consultation-canceled" : "consultation-ended",
+        consultationId: consultation.id,
+      });
       this.applyConsultation(next);
     } catch (error) {
       if (controller.signal.aborted) return;
-      const message = error instanceof Error && error.message ? error.message : "상담 요청을 취소하지 못했습니다.";
+      const fallback =
+        intent === "cancel" ? "상담 요청을 취소하지 못했습니다." : "상담을 종료하지 못했습니다.";
+      const message = error instanceof Error && error.message ? error.message : fallback;
       this.consultationError = message;
       this.config.onEvent?.({ type: "error", message });
-      // 취소 직전에 상담원이 연결했을 수 있다. 서버 상태를 다시 읽어 화면을 맞춘다.
+      // 누르기 직전에 상담원이 연결했거나 먼저 종료했을 수 있다. 서버 상태를 다시 읽어 화면을 맞춘다.
       void this.syncConsultation();
       this.render();
     } finally {
@@ -601,7 +607,7 @@ class HospitalChatbot implements HospitalChatbotInstance {
       const qnas = await this.config.loadQnas({ signal: controller.signal });
       if (controller.signal.aborted || this.abortController !== controller) return;
       this.qnas = [...qnas].sort((left, right) => left.sort_order - right.sort_order || left.id - right.id);
-      this.state = "questions";
+      this.state = "categories";
       this.hasLoaded = true;
       this.errorMessage = null;
       this.config.onEvent?.({ type: "qnas-loaded", count: this.qnas.length });
@@ -634,7 +640,7 @@ class HospitalChatbot implements HospitalChatbotInstance {
     if (this.state === "error") {
       const center = this.element("div", "center");
       center.append(this.text(`${this.errorMessage ?? "Q&A를 불러오지 못했습니다."}\n잠시 후 다시 시도해 주세요.`));
-      const retry = this.element("button", "retry") as HTMLButtonElement;
+      const retry = this.element("button", "connect-cta") as HTMLButtonElement;
       retry.type = "button";
       retry.textContent = "다시 시도";
       retry.addEventListener("click", () => void this.loadQnas());
@@ -653,10 +659,15 @@ class HospitalChatbot implements HospitalChatbotInstance {
       return;
     }
 
+    if (this.state === "categories") {
+      this.renderCategories();
+      return;
+    }
+
     if (this.state === "answer") {
       const selected = this.qnas.find((item) => item.id === this.selectedQnaId);
       if (!selected) {
-        this.state = "questions";
+        this.state = "categories";
         this.render();
         return;
       }
@@ -670,61 +681,190 @@ class HospitalChatbot implements HospitalChatbotInstance {
       back.textContent = "다른 질문 보기";
       back.addEventListener("click", () => {
         this.selectedQnaId = null;
-        this.state = "questions";
+        // 보고 있던 분류로 돌아간다. 처음으로 튕기면 다시 찾아 들어가야 한다.
+        this.state = this.selectedCategory === null ? "categories" : "questions";
         this.render();
       });
       const actions = this.element("div", "actions");
       actions.append(back);
+      this.appendConnectAction(actions);
       this.body.append(question, answer, actions);
+      this.appendConnectHint();
       return;
     }
 
-    // 연결 요청이 실패하면 활성 상담이 없어 이 화면으로 돌아온다.
-    // 여기서 안내하지 않으면 사용자는 버튼을 눌렀는데 아무 일도 없었다고 느낀다.
-    if (this.consultationError) {
-      const error = this.element("p", "alert");
-      error.setAttribute("role", "alert");
-      error.textContent = this.consultationError;
-      this.body.append(error);
+    this.appendConsultationError();
+
+    // 여기는 2depth. 고른 분류의 질문만 보여준다.
+    const category = this.selectedCategory;
+    const items = category === null ? [] : this.grouped().get(category);
+
+    if (category === null || items === undefined || items.length === 0) {
+      // 분류가 사라졌거나 비었으면 1depth로 되돌린다.
+      this.selectedCategory = null;
+      this.state = "categories";
+      this.render();
+      return;
     }
+
+    this.body.append(this.backRow(category));
+
+    const list = this.element("div", "questions");
+    items.forEach((qna) => {
+      const button = this.element("button", "question") as HTMLButtonElement;
+      button.type = "button";
+      button.textContent = qna.question;
+      button.addEventListener("click", () => {
+        this.selectedQnaId = qna.id;
+        this.state = "answer";
+        this.config.onEvent?.({ type: "question-selected", qnaId: qna.id });
+        this.render();
+      });
+      list.append(button);
+    });
+    this.body.append(list);
+
+    const actions = this.element("div", "actions connect-row");
+    this.appendConnectAction(actions);
+    if (actions.childElementCount > 0) this.body.append(actions);
+    this.appendConnectHint();
+  }
+
+  /** 1depth. 분류만 보여주고 고르면 질문 목록으로 들어간다. */
+  private renderCategories(): void {
+    if (!this.body) return;
+
+    this.appendConsultationError();
 
     const intro = this.element("p", "intro");
     intro.textContent = this.config.greeting ?? "안녕하세요. 궁금한 항목을 선택하면 바로 안내해 드릴게요.";
     this.body.append(intro);
 
-    if (this.qnas.length === 0) {
+    const groups = this.grouped();
+
+    if (groups.size === 0) {
       const empty = this.element("p", "empty");
       empty.textContent = "현재 등록된 질문이 없습니다.";
       this.body.append(empty);
+
+      // 볼 질문이 없을수록 사람에게 연결할 길이 필요하다(PRD SDK-S02 Empty State).
+      const emptyActions = this.element("div", "actions connect-row");
+      this.appendConnectAction(emptyActions);
+      if (emptyActions.childElementCount > 0) this.body.append(emptyActions);
+      this.appendConnectHint();
       return;
     }
 
-    const categories = new Map<string, HospitalChatbotQna[]>();
+    const heading = this.element("h3", "section-title");
+    heading.textContent = "무엇을 도와드릴까요?";
+    this.body.append(heading);
+
+    const list = this.element("div", "questions");
+    groups.forEach((items, category) => {
+      const button = this.element("button", "question category") as HTMLButtonElement;
+      button.type = "button";
+
+      const label = this.element("span", "category-label");
+      label.textContent = category;
+      const count = this.element("span", "category-count");
+      count.textContent = `${items.length}`;
+      button.append(label, count);
+
+      button.addEventListener("click", () => {
+        this.selectedCategory = category;
+        this.state = "questions";
+        this.render();
+      });
+      list.append(button);
+    });
+    this.body.append(list);
+
+    const actions = this.element("div", "actions connect-row");
+    this.appendConnectAction(actions);
+    if (actions.childElementCount > 0) this.body.append(actions);
+    this.appendConnectHint();
+  }
+
+  /**
+   * 연결 요청이 실패하면 활성 상담이 없어 Q&A 화면으로 돌아온다.
+   * 여기서 안내하지 않으면 사용자는 버튼을 눌렀는데 아무 일도 없었다고 느낀다.
+   */
+  private appendConsultationError(): void {
+    if (!this.body || !this.consultationError) return;
+
+    const error = this.element("p", "alert");
+    error.setAttribute("role", "alert");
+    error.textContent = this.consultationError;
+    this.body.append(error);
+  }
+
+  /**
+   * 분류별로 묶는다. Q&A는 이미 sort_order로 정렬되어 있으므로
+   * 삽입 순서가 곧 표시 순서가 된다.
+   */
+  private grouped(): Map<string, HospitalChatbotQna[]> {
+    const groups = new Map<string, HospitalChatbotQna[]>();
+
     for (const qna of this.qnas) {
       const category = qna.category || "기타";
-      const group = categories.get(category);
+      const group = groups.get(category);
       if (group) group.push(qna);
-      else categories.set(category, [qna]);
+      else groups.set(category, [qna]);
     }
 
-    categories.forEach((items, category) => {
-      const heading = this.element("h3", "section-title");
-      heading.textContent = category;
-      const list = this.element("div", "questions");
-      items.forEach((qna) => {
-        const button = this.element("button", "question") as HTMLButtonElement;
-        button.type = "button";
-        button.textContent = qna.question;
-        button.addEventListener("click", () => {
-          this.selectedQnaId = qna.id;
-          this.state = "answer";
-          this.config.onEvent?.({ type: "question-selected", qnaId: qna.id });
-          this.render();
-        });
-        list.append(button);
-      });
-      this.body?.append(heading, list);
+    return groups;
+  }
+
+  /** 2depth 상단의 현재 분류 표시와 되돌아가기. */
+  private backRow(category: string): HTMLElement {
+    const row = this.element("div", "crumb");
+
+    const back = this.element("button", "crumb-back") as HTMLButtonElement;
+    back.type = "button";
+    back.setAttribute("aria-label", "분류 목록으로 돌아가기");
+    back.textContent = "\u2039";
+    back.addEventListener("click", () => {
+      this.selectedCategory = null;
+      this.state = "categories";
+      this.render();
     });
+
+    const title = this.element("span", "crumb-title");
+    title.textContent = category;
+
+    row.append(back, title);
+    return row;
+  }
+
+  /**
+   * `상담원 연결` 버튼을 붙인다.
+   *
+   * 요청 어댑터가 없으면(Q&A 전용 구성) 아무것도 붙이지 않는다.
+   * 진행 중인 상담이 있으면 그 화면이 따로 뜨므로 여기서는 필요 없다.
+   */
+  private appendConnectAction(container: HTMLElement): void {
+    if (!this.config.requestConsultation) return;
+    if (this.consultation && isActiveConsultation(this.consultation)) return;
+
+    const connect = this.element("button", "connect-cta") as HTMLButtonElement;
+    connect.type = "button";
+    connect.disabled = this.consultationPending || this.availability?.is_available !== true;
+    connect.textContent = this.consultationPending ? "연결 요청 중..." : "상담원 연결";
+    connect.addEventListener("click", () => void this.requestConsultation());
+    container.append(connect);
+  }
+
+  /** 버튼이 잠겨 있으면 왜 잠겼는지 알려준다. */
+  private appendConnectHint(): void {
+    if (!this.body || !this.config.requestConsultation) return;
+    if (this.consultation && isActiveConsultation(this.consultation)) return;
+    if (this.availability?.is_available === true) return;
+
+    const hint = this.element("p", "composer-hint");
+    hint.textContent = this.availability
+      ? (this.availability.message ?? "지금은 상담원 연결 시간이 아닙니다.")
+      : "상담 가능 시간을 확인하고 있습니다.";
+    this.body.append(hint);
   }
 
   /**
@@ -776,13 +916,23 @@ class HospitalChatbot implements HospitalChatbotInstance {
     input.setAttribute("aria-label", "상담 메시지 입력");
     composer.append(input);
 
-    if (waiting && this.config.cancelConsultation) {
-      const cancel = this.element("button", "cancel") as HTMLButtonElement;
-      cancel.type = "button";
-      cancel.disabled = this.consultationPending;
-      cancel.textContent = this.consultationPending ? "취소 중..." : "요청 취소";
-      cancel.addEventListener("click", () => void this.cancelConsultation());
-      composer.append(cancel);
+    // 대기 중에는 요청 취소, 연결 후에는 상담 종료. 서버에 남는 사유도 서로 다르다.
+    const intent = waiting ? "cancel" : "end";
+    const adapter = waiting ? this.config.cancelConsultation : this.config.endConsultation;
+
+    if (adapter) {
+      const close = this.element("button", "cancel") as HTMLButtonElement;
+      close.type = "button";
+      close.disabled = this.consultationPending;
+      close.textContent = this.consultationPending
+        ? waiting
+          ? "취소 중..."
+          : "종료 중..."
+        : waiting
+          ? "요청 취소"
+          : "상담 종료";
+      close.addEventListener("click", () => void this.closeConsultation(intent));
+      composer.append(close);
     }
 
     this.body.append(composer);
@@ -816,37 +966,22 @@ class HospitalChatbot implements HospitalChatbotInstance {
       this.body.append(error);
     }
 
-    const actions = this.element("div", "actions");
-
-    if (this.config.requestConsultation) {
-      const retry = this.element("button", "retry") as HTMLButtonElement;
-      retry.type = "button";
-      retry.disabled = this.consultationPending || this.availability?.is_available !== true;
-      retry.textContent = this.consultationPending ? "연결 요청 중..." : "대화 다시 시도하기";
-      retry.addEventListener("click", () => void this.requestConsultation());
-      actions.append(retry);
-    }
-
-    const back = this.element("button", "back") as HTMLButtonElement;
+    // 여기서는 질문 목록으로만 보낸다. 새 상담은 거기 있는 `상담원 연결`로 시작한다.
+    const back = this.element("button", "connect-cta") as HTMLButtonElement;
     back.type = "button";
-    back.textContent = "질문 목록으로";
+    back.textContent = "질문 목록으로 이동";
     back.addEventListener("click", () => {
       this.closedNotice = null;
       this.consultationError = null;
-      this.state = "questions";
+      this.selectedCategory = null;
+      this.state = "categories";
       this.render();
       this.renderFooter();
     });
+
+    const actions = this.element("div", "actions");
     actions.append(back);
-
     this.body.append(actions);
-
-    // 지금 연결이 불가능하면 왜 재시도 버튼이 잠겨 있는지 알려준다.
-    if (this.config.requestConsultation && this.availability?.is_available !== true) {
-      const hint = this.element("p", "composer-hint");
-      hint.textContent = this.availability?.message ?? "지금은 상담원 연결 시간이 아닙니다.";
-      this.body.append(hint);
-    }
   }
 
   /** 경과 시간만 갈아 끼운다. 매초 전체를 다시 그리면 포커스가 날아간다. */

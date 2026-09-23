@@ -91,6 +91,20 @@ export function HospitalChatbotSdkMount() {
 
         return response.data.consultation;
       },
+      endConsultation: async ({ consultationId, signal }) => {
+        const response = await hospitalApi.post<ConsultationEnvelope>(
+          `/hospital-chatbot/consultations/${consultationId}/end`,
+          {},
+          undefined,
+          { signal },
+        );
+
+        if (!isApiSuccess(response)) {
+          throw new Error(response.error.message || "상담을 종료하지 못했습니다.");
+        }
+
+        return response.data.consultation;
+      },
     });
 
     chatbot.mount();
