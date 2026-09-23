@@ -6,8 +6,13 @@ import {
   canClaim,
   canEnd,
   closeReasonLabel,
+  formatMessageTime,
   formatWaitingDuration,
+  lastSequenceOf,
+  mergeMessages,
   normalizeHospitalChatbotConsultation,
+  normalizeHospitalChatbotMessage,
+  randomClientMessageId,
   type HospitalChatbotConsultationApiItem,
 } from "@/lib/hospital-chatbot/consultations";
 
@@ -96,3 +101,65 @@ describe("hospital chatbot consultations", () => {
   });
 });
 
+
+describe("상담 메시지", () => {
+  const base = {
+    id: 1,
+    consultation_id: 7,
+    sender_name: "김상담",
+    client_message_id: null,
+    message_type: "TEXT",
+    created_at: "2026-09-24T10:01:10+09:00",
+  } as const;
+
+  it("상담원 화면에서는 AGENT가 내 쪽이다", () => {
+    const mine = normalizeHospitalChatbotMessage({ ...base, sequence: 1, sender_type: "AGENT", content: "네" });
+    const theirs = normalizeHospitalChatbotMessage({
+      ...base,
+      sequence: 2,
+      sender_type: "HOSPITAL_USER",
+      content: "문의합니다",
+    });
+
+    expect(mine.mine).toBe(true);
+    expect(theirs.mine).toBe(false);
+  });
+
+  it("순번으로 중복을 거르고 정렬해 합친다", () => {
+    const first = normalizeHospitalChatbotMessage({ ...base, sequence: 1, sender_type: "AGENT", content: "하나" });
+    const second = normalizeHospitalChatbotMessage({ ...base, sequence: 2, sender_type: "AGENT", content: "둘" });
+    const third = normalizeHospitalChatbotMessage({ ...base, sequence: 3, sender_type: "AGENT", content: "셋" });
+
+    // 실시간과 재조회가 같은 메시지를 줘도 한 번만 남아야 한다.
+    const merged = mergeMessages([second, first], [first, third]);
+
+    expect(merged.map((message) => message.sequence)).toEqual([1, 2, 3]);
+    expect(lastSequenceOf(merged)).toBe(3);
+  });
+
+  it("메시지가 없으면 마지막 순번은 0이다", () => {
+    expect(lastSequenceOf([])).toBe(0);
+  });
+
+  it("시각을 파싱할 수 없으면 라벨을 비운다", () => {
+    expect(formatMessageTime(null)).toBe("");
+    expect(formatMessageTime("not-a-date")).toBe("");
+    expect(formatMessageTime("2026-09-24T10:05:00+09:00")).not.toBe("");
+  });
+});
+
+describe("randomClientMessageId", () => {
+  it("crypto.randomUUID가 없어도 키를 만든다", () => {
+    // LAN 주소처럼 secure context가 아닌 곳에서는 randomUUID가 없다.
+    const original = globalThis.crypto;
+    Object.defineProperty(globalThis, "crypto", { value: undefined, configurable: true });
+
+    try {
+      const id = randomClientMessageId();
+      expect(id).not.toBe("");
+      expect(randomClientMessageId()).not.toBe(id);
+    } finally {
+      Object.defineProperty(globalThis, "crypto", { value: original, configurable: true });
+    }
+  });
+});

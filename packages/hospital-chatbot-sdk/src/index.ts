@@ -37,6 +37,27 @@ export type HospitalChatbotConsultation = {
   last_message_sequence: number;
 };
 
+export type HospitalChatbotMessageSender = "HOSPITAL_USER" | "AGENT" | "SYSTEM";
+
+export type HospitalChatbotMessage = {
+  id: number;
+  consultation_id: number;
+  sequence: number;
+  sender_type: HospitalChatbotMessageSender;
+  sender_name: string | null;
+  client_message_id: string | null;
+  message_type: string;
+  content: string;
+  created_at: string | null;
+};
+
+/** 아직 서버 응답을 받지 못한 내 메시지. 화면에만 존재한다. */
+type PendingMessage = {
+  clientMessageId: string;
+  content: string;
+  failed: boolean;
+};
+
 export type HospitalChatbotEvent =
   | { type: "opened" }
   | { type: "closed" }
@@ -47,6 +68,8 @@ export type HospitalChatbotEvent =
   | { type: "consultation-requested"; consultationId: number }
   | { type: "consultation-canceled"; consultationId: number }
   | { type: "consultation-ended"; consultationId: number }
+  | { type: "message-sent"; consultationId: number; sequence: number }
+  | { type: "message-received"; consultationId: number; sequence: number }
   | { type: "consultation-status-changed"; consultationId: number; status: HospitalChatbotConsultationStatus }
   /**
    * 상담이 끝났다. 활성 상담 조회는 종료·취소를 구분해 주지 않으므로 사유는 싣지 않는다.
@@ -79,6 +102,30 @@ export type HospitalChatbotConfig = {
     consultationId: number;
     signal: AbortSignal;
   }) => Promise<HospitalChatbotConsultation | null>;
+  /** 상담 메시지 조회. afterSequence 뒤의 것만 받아 재접속 후 빠진 구간을 메운다. */
+  loadMessages?: (context: {
+    consultationId: number;
+    afterSequence: number | null;
+    signal: AbortSignal;
+  }) => Promise<{ items: HospitalChatbotMessage[]; lastSequence: number }>;
+  /** 메시지 전송. 같은 clientMessageId로 재시도해도 서버가 한 건만 남긴다. */
+  sendMessage?: (context: {
+    consultationId: number;
+    content: string;
+    clientMessageId: string;
+    signal: AbortSignal;
+  }) => Promise<HospitalChatbotMessage>;
+  /**
+   * 실시간 구독. 해제 함수를 돌려줘야 한다.
+   *
+   * SDK는 전송 수단을 모른다. Echo든 폴링이든 호스트가 정한다.
+   * 주지 않으면 폴링만으로 동작하고 메시지는 전송·재조회 시점에만 갱신된다.
+   */
+  subscribeConsultation?: (context: {
+    consultationId: number;
+    onMessage: (message: HospitalChatbotMessage) => void;
+    onConsultationChanged: (consultation: HospitalChatbotConsultation) => void;
+  }) => () => void;
   title?: string;
   greeting?: string;
   mountTarget?: HTMLElement;
@@ -97,6 +144,22 @@ type ViewState = "loading" | "categories" | "questions" | "answer" | "error" | "
 
 /** 실시간 구독은 Phase 4에서 붙인다. 그때까지는 상담이 열려 있는 동안만 짧게 폴링한다. */
 const CONSULTATION_POLL_INTERVAL_MS = 5000;
+
+/** PRD D-17. 백엔드 검증과 같은 값이어야 한다. */
+export const MAX_MESSAGE_LENGTH = 2000;
+
+/**
+ * 재시도 중복을 막는 키. 암호학적 강도는 필요 없다.
+ *
+ * crypto.randomUUID는 secure context에서만 존재한다. LAN 주소로 열면 없으므로
+ * 폴백이 필요하다. 상담원 화면도 같은 키가 필요해 함께 내보낸다.
+ */
+export function randomClientMessageId(): string {
+  const cryptoApi = typeof globalThis !== "undefined" ? globalThis.crypto : undefined;
+  if (cryptoApi && typeof cryptoApi.randomUUID === "function") return cryptoApi.randomUUID();
+
+  return `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 const SDK_STYLES = `
   :host {
@@ -118,7 +181,7 @@ const SDK_STYLES = `
   .launcher:hover { filter: brightness(1.06); transform: translateY(-2px); }
   .launcher:focus-visible, .close:focus-visible, .back:focus-visible, .question:focus-visible, .retry:focus-visible { outline: 3px solid #c9a6ff; outline-offset: 3px; }
   .launcher svg { width: 26px; height: 26px; }
-  .panel { position: absolute; right: 0; bottom: 70px; width: min(340px, calc(100vw - 32px)); height: min(600px, calc(100vh - 112px)); overflow: hidden; border: 1px solid var(--beaulab-line); border-radius: 18px; background: var(--beaulab-canvas); box-shadow: 0 24px 64px rgba(53, 27, 92, .22); display: none; grid-template-rows: auto 1fr auto; }
+  .panel { position: absolute; right: 0; bottom: 70px; width: min(340px, calc(100vw - 32px)); height: min(600px, calc(100vh - 112px)); overflow: hidden; border: 1px solid var(--beaulab-line); border-radius: 18px; background: var(--beaulab-canvas); box-shadow: 0 24px 64px rgba(53, 27, 92, .22); display: none; grid-template-rows: auto 1fr auto auto; }
   .panel[data-open="true"] { display: grid; }
   .panel:focus { outline: none; }
   .header { min-height: 60px; padding: 14px 16px; background: linear-gradient(90deg, var(--beaulab-gradient-start), var(--beaulab-gradient-end)); color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -153,6 +216,27 @@ const SDK_STYLES = `
   .crumb-back:hover { background: #f5efff; }
   .crumb-back:focus-visible { outline: 3px solid #c9a6ff; outline-offset: 3px; }
   .crumb-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 700; color: #3d3459; }
+  .qna-context { margin: 0 0 14px; padding: 12px 14px; border: 1px solid #e3d9f7; border-left: 3px solid var(--beaulab-accent); border-radius: 4px 12px 12px 4px; background: #faf7ff; }
+  .qna-context-label { display: block; margin-bottom: 6px; color: var(--beaulab-accent); font-size: 10.5px; font-weight: 700; }
+  .qna-context-question { margin: 0 0 6px; font-size: 12.5px; font-weight: 700; color: #3d3459; line-height: 1.5; }
+  .qna-context-answer { margin: 0; font-size: 12px; line-height: 1.6; color: #6b6383; white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .log { display: flex; flex-direction: column; gap: 8px; margin: 0 0 14px; }
+  .log-empty { margin: 0; padding: 20px 0; text-align: center; color: var(--beaulab-muted); font-size: 12px; }
+  .bubble { max-width: 86%; display: flex; flex-direction: column; gap: 3px; padding: 10px 13px; font-size: 13px; line-height: 1.55; }
+  .bubble-name { font-size: 11px; font-weight: 700; color: var(--beaulab-accent); }
+  .bubble-text { margin: 0; white-space: pre-wrap; word-break: break-word; }
+  .bubble-time { font-size: 10px; color: var(--beaulab-muted); align-self: flex-end; }
+  .bubble.mine { margin-left: auto; border-radius: 14px 4px 14px 14px; background: linear-gradient(135deg, var(--beaulab-gradient-start), var(--beaulab-gradient-end)); color: #fff; }
+  .bubble.mine .bubble-time { color: rgba(255, 255, 255, .78); }
+  .bubble.mine.pending { opacity: .62; }
+  .bubble.theirs { margin-right: auto; border-radius: 4px 14px 14px 14px; background: var(--beaulab-surface); border: 1px solid var(--beaulab-line); color: #423a5c; }
+  .bubble.failed { background: #fdf4f5; border: 1px solid #f0d2d6; color: #8f3742; }
+  .bubble.failed .bubble-text { color: #8f3742; }
+  .bubble-retry { align-self: flex-end; border: 0; background: transparent; padding: 0; color: #a4404b; font-size: 11px; font-weight: 700; text-decoration: underline; }
+  .send { min-height: 38px; flex: none; border: 0; border-radius: 999px; padding: 0 16px; background: linear-gradient(135deg, var(--beaulab-gradient-start), var(--beaulab-gradient-end)); color: #fff; font-weight: 700; font-size: 12px; }
+  .send:disabled { background: #cfc6e4; cursor: not-allowed; }
+  .send:focus-visible { outline: 3px solid #c9a6ff; outline-offset: 3px; }
+  .composer input:not(:disabled) { background: var(--beaulab-surface); color: var(--beaulab-text); }
   .connect-row { margin-top: 18px; }
   .connect-cta { min-height: 42px; flex: 1 1 auto; border: 0; border-radius: 999px; padding: 0 18px; background: linear-gradient(135deg, var(--beaulab-gradient-start), var(--beaulab-gradient-end)); color: #fff; font-weight: 700; font-size: 13px; }
   .connect-cta:disabled { background: #cfc6e4; cursor: not-allowed; }
@@ -166,10 +250,12 @@ const SDK_STYLES = `
   .elapsed { margin: 0 0 14px; text-align: center; color: var(--beaulab-muted); font-size: 12px; line-height: 1.5; }
   .cancel { min-height: 34px; border: 1px solid #e6d4d4; border-radius: 999px; padding: 0 14px; color: #a4404b; background: var(--beaulab-surface); font-size: 12px; font-weight: 600; }
   .cancel:hover { background: #fdf4f5; }
-  .composer { margin-top: 14px; display: flex; gap: 8px; align-items: center; }
+  .composer-dock { padding: 12px 16px 0; background: var(--beaulab-canvas); border-top: 1px solid var(--beaulab-line); }
+  .composer-dock:empty { display: none; }
+  .composer { display: flex; gap: 8px; align-items: center; }
   .composer input { flex: 1; min-width: 0; min-height: 38px; border: 1px solid var(--beaulab-line); border-radius: 999px; padding: 0 14px; background: #f3f0f9; color: var(--beaulab-muted); font-size: 13px; }
   .composer input:disabled { cursor: not-allowed; }
-  .composer-hint { margin: 8px 2px 0; color: var(--beaulab-muted); font-size: 11px; line-height: 1.5; }
+  .composer-hint { margin: 8px 2px 10px; color: var(--beaulab-muted); font-size: 11px; line-height: 1.5; }
   .alert { margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid #f0d2d6; background: #fdf4f5; color: #8f3742; font-size: 13px; line-height: 1.6; }
   @keyframes pulse { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -198,11 +284,14 @@ class HospitalChatbot implements HospitalChatbotInstance {
   private shadow: ShadowRoot | null = null;
   private panel: HTMLElement | null = null;
   private body: HTMLElement | null = null;
+  private composerDock: HTMLElement | null = null;
   private launcher: HTMLButtonElement | null = null;
   private abortController: AbortController | null = null;
   private qnas: HospitalChatbotQna[] = [];
   private selectedQnaId: number | null = null;
   private selectedCategory: string | null = null;
+  /** 상담을 요청할 때 보고 있던 질문. 대화 맨 위에 맥락으로 남긴다. */
+  private contextQnaId: number | null = null;
   private state: ViewState = "loading";
   private isOpen = false;
   private hasLoaded = false;
@@ -217,6 +306,14 @@ class HospitalChatbot implements HospitalChatbotInstance {
   /** 연결 요청·취소처럼 사용자가 시작한 호출. destroy()가 이것도 끊어야 한다. */
   private actionController: AbortController | null = null;
   private closedNotice: string | null = null;
+  private messages: HospitalChatbotMessage[] = [];
+  private pendingMessages: PendingMessage[] = [];
+  private lastSequence = 0;
+  private draft = "";
+  private messagesController: AbortController | null = null;
+  /** 메시지 전송. destroy()가 끊을 수 있도록 인스턴스에 둔다. */
+  private sendController: AbortController | null = null;
+  private unsubscribe: (() => void) | null = null;
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private elapsedTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -274,6 +371,11 @@ class HospitalChatbot implements HospitalChatbotInstance {
     this.consultationController = null;
     this.actionController?.abort();
     this.actionController = null;
+    this.messagesController?.abort();
+    this.messagesController = null;
+    this.sendController?.abort();
+    this.sendController = null;
+    this.stopRealtime();
     this.stopConsultationTimers();
     this.host?.removeEventListener("keydown", this.handleKeyDown);
     this.host?.remove();
@@ -281,10 +383,12 @@ class HospitalChatbot implements HospitalChatbotInstance {
     this.shadow = null;
     this.panel = null;
     this.body = null;
+    this.composerDock = null;
     this.launcher = null;
     this.qnas = [];
     this.selectedQnaId = null;
     this.selectedCategory = null;
+    this.contextQnaId = null;
     this.hasLoaded = false;
     this.availability = null;
     this.footerStatus = null;
@@ -294,6 +398,10 @@ class HospitalChatbot implements HospitalChatbotInstance {
     this.consultationPending = false;
     this.consultationError = null;
     this.closedNotice = null;
+    this.messages = [];
+    this.pendingMessages = [];
+    this.lastSequence = 0;
+    this.draft = "";
     this.state = "loading";
   }
 
@@ -336,6 +444,11 @@ class HospitalChatbot implements HospitalChatbotInstance {
     this.body = document.createElement("div");
     this.body.className = "body";
     this.panel.append(this.body);
+
+    // 입력 영역은 body 밖에 둔다. 안에 두면 메시지와 함께 스크롤되어 위로 밀린다.
+    this.composerDock = document.createElement("div");
+    this.composerDock.className = "composer-dock";
+    this.panel.append(this.composerDock);
     this.render();
 
     const footer = document.createElement("div");
@@ -470,17 +583,33 @@ class HospitalChatbot implements HospitalChatbotInstance {
       this.closedNotice = null;
       this.state = next.status === "WAITING" ? "waiting" : "connected";
       this.startConsultationTimers();
+
+      // 대기 중에도 구독한다. 상담 채널이 연결 사실을 바로 실어 오므로
+      // 폴링 주기를 기다리지 않고 전환된다.
+      this.startRealtime(next.id);
+
+      if (next.status === "CONNECTED") {
+        // 연결 직후와 재접속 직후에 대화를 맞춘다.
+        void this.syncMessages(next.id);
+      }
+
       this.render();
       this.renderFooter();
       return;
     }
 
+    this.stopRealtime();
     this.stopConsultationTimers();
 
     // 진행 중이던 상담이 사라졌다. 상담원이 종료했거나 대기 시간이 초과된 것이다.
     // 화면을 말없이 Q&A로 되돌리면 사용자는 무슨 일이 있었는지 알 수 없다.
     const wasActive = previous !== null && isActiveConsultation(previous);
     if (wasActive) {
+      this.messages = [];
+      this.pendingMessages = [];
+      this.lastSequence = 0;
+      this.draft = "";
+      this.contextQnaId = null;
       const closed = next ?? previous;
       this.closedNotice = closedNotice(previousStatus, closed);
       this.state = "closed";
@@ -491,6 +620,145 @@ class HospitalChatbot implements HospitalChatbotInstance {
 
     this.render();
     this.renderFooter();
+  }
+
+  /**
+   * 빠진 메시지를 받아 온다.
+   *
+   * 실시간으로 받은 순번이 내가 아는 것보다 2 이상 앞서면 중간이 비었다는 뜻이다.
+   * 그때도 이 경로로 메운다(PRD 15.6).
+   */
+  private async syncMessages(consultationId: number): Promise<void> {
+    const load = this.config.loadMessages;
+    if (!load) return;
+
+    this.messagesController?.abort();
+    const controller = new AbortController();
+    this.messagesController = controller;
+
+    try {
+      const result = await load({
+        consultationId,
+        afterSequence: this.lastSequence > 0 ? this.lastSequence : null,
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted || this.messagesController !== controller) return;
+
+      result.items.forEach((message) => this.acceptMessage(message, { silent: true }));
+      this.render();
+    } catch {
+      // 조회 실패는 대화를 막지 않는다. 다음 구독 이벤트나 재조회에서 다시 맞춘다.
+    }
+  }
+
+  /**
+   * 받은 메시지를 대화에 넣는다.
+   *
+   * 순번으로 중복을 걸러내므로 실시간과 재조회가 같은 메시지를 줘도 한 번만 남는다.
+   */
+  private acceptMessage(message: HospitalChatbotMessage, options: { silent?: boolean } = {}): void {
+    if (this.messages.some((item) => item.sequence === message.sequence)) return;
+
+    this.messages.push(message);
+    this.messages.sort((left, right) => left.sequence - right.sequence);
+    this.lastSequence = Math.max(this.lastSequence, message.sequence);
+
+    // 낙관적으로 그려 둔 내 메시지는 서버 응답이 오면 치운다.
+    if (message.client_message_id !== null) {
+      this.pendingMessages = this.pendingMessages.filter(
+        (pending) => pending.clientMessageId !== message.client_message_id,
+      );
+    }
+
+    if (!options.silent) {
+      this.config.onEvent?.({
+        type: "message-received",
+        consultationId: message.consultation_id,
+        sequence: message.sequence,
+      });
+    }
+  }
+
+  private startRealtime(consultationId: number): void {
+    const subscribe = this.config.subscribeConsultation;
+    if (!subscribe || this.unsubscribe) return;
+
+    this.unsubscribe = subscribe({
+      consultationId,
+      onMessage: (message) => {
+        // 끊겼다 붙는 사이에 놓친 것이 있으면 먼저 메운다.
+        if (message.sequence > this.lastSequence + 1) {
+          void this.syncMessages(consultationId);
+          return;
+        }
+
+        this.acceptMessage(message);
+        this.render();
+      },
+      onConsultationChanged: (consultation) => this.applyConsultation(consultation),
+    });
+  }
+
+  private stopRealtime(): void {
+    if (this.unsubscribe === null) return;
+
+    try {
+      this.unsubscribe();
+    } catch {
+      // 해제 실패는 무시한다. 어차피 인스턴스를 버리는 중이다.
+    }
+
+    this.unsubscribe = null;
+  }
+
+  private async sendMessage(): Promise<void> {
+    const send = this.config.sendMessage;
+    const consultation = this.consultation;
+    const content = this.draft.trim();
+    if (!send || !consultation || content === "" || content.length > MAX_MESSAGE_LENGTH) return;
+
+    const clientMessageId = randomClientMessageId();
+    this.pendingMessages.push({ clientMessageId, content, failed: false });
+    this.draft = "";
+    this.render();
+
+    const controller = new AbortController();
+    this.sendController = controller;
+
+    try {
+      const message = await send({
+        consultationId: consultation.id,
+        content,
+        clientMessageId,
+        signal: controller.signal,
+      });
+      // destroy() 이후 늦게 도착한 응답은 버린다.
+      if (controller.signal.aborted) return;
+
+      this.acceptMessage(message, { silent: true });
+      this.config.onEvent?.({
+        type: "message-sent",
+        consultationId: message.consultation_id,
+        sequence: message.sequence,
+      });
+    } catch {
+      if (controller.signal.aborted) return;
+      // 실패한 말풍선은 남겨 두고 다시 보낼 수 있게 표시한다. 입력한 내용을 잃지 않는다.
+      const pending = this.pendingMessages.find((item) => item.clientMessageId === clientMessageId);
+      if (pending) pending.failed = true;
+    } finally {
+      if (this.sendController === controller) this.sendController = null;
+      if (!controller.signal.aborted) this.render();
+    }
+  }
+
+  private retryPending(clientMessageId: string): void {
+    const pending = this.pendingMessages.find((item) => item.clientMessageId === clientMessageId);
+    if (!pending) return;
+
+    this.pendingMessages = this.pendingMessages.filter((item) => item.clientMessageId !== clientMessageId);
+    this.draft = pending.content;
+    this.render();
   }
 
   private startConsultationTimers(): void {
@@ -517,6 +785,9 @@ class HospitalChatbot implements HospitalChatbotInstance {
   private async requestConsultation(): Promise<void> {
     const request = this.config.requestConsultation;
     if (!request || this.consultationPending) return;
+
+    // 답변을 보다가 눌렀다면 그 질문이 상담의 출발점이다.
+    if (this.selectedQnaId !== null) this.contextQnaId = this.selectedQnaId;
 
     this.consultationPending = true;
     this.consultationError = null;
@@ -629,6 +900,7 @@ class HospitalChatbot implements HospitalChatbotInstance {
   private render(): void {
     if (!this.body) return;
     this.body.replaceChildren();
+    this.renderComposer();
 
     if (this.state === "loading") {
       const center = this.element("div", "center");
@@ -908,13 +1180,68 @@ class HospitalChatbot implements HospitalChatbotInstance {
       this.body.append(error);
     }
 
+    // 무엇을 묻다가 사람을 불렀는지는 대기 중에도 보여야 한다.
+    this.appendQnaContext();
+
+    // 연결 후에는 대화가 본문의 주인공이다. 입력 영역은 renderComposer가 패널 바닥에 그린다.
+    if (!waiting) {
+      this.appendConversation();
+      // 새 메시지가 보이도록 아래로 붙인다.
+      this.body.scrollTop = this.body.scrollHeight;
+    }
+  }
+
+  /**
+   * 입력 영역을 패널 바닥에 그린다.
+   *
+   * body 안에 두면 메시지와 함께 스크롤되어 대화가 길어질수록 위로 밀린다.
+   * 상담 중이 아닐 때는 비워 두고, 비면 CSS가 영역째 감춘다.
+   */
+  private renderComposer(): void {
+    const dock = this.composerDock;
+    if (!dock) return;
+
+    dock.replaceChildren();
+
+    const consultation = this.consultation;
+    if (!consultation || (this.state !== "waiting" && this.state !== "connected")) return;
+
+    const waiting = consultation.status === "WAITING";
+    const canSend = !waiting && Boolean(this.config.sendMessage);
+
     const composer = this.element("div", "composer");
     const input = document.createElement("input");
     input.type = "text";
-    input.disabled = true;
-    input.placeholder = waiting ? "상담원이 연결되면 입력할 수 있습니다." : "메시지 입력은 곧 제공됩니다.";
+    input.disabled = !canSend;
+    input.value = this.draft;
+    input.maxLength = MAX_MESSAGE_LENGTH;
+    input.placeholder = waiting
+      ? "상담원이 연결되면 입력할 수 있습니다."
+      : canSend
+        ? "메시지를 입력하세요."
+        : "메시지를 보낼 수 없습니다.";
     input.setAttribute("aria-label", "상담 메시지 입력");
+    // 매 글자마다 다시 그리면 포커스가 날아간다. 값만 들고 있는다.
+    input.addEventListener("input", () => {
+      this.draft = input.value;
+      this.updateSendState();
+    });
+    input.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" || event.isComposing) return;
+      event.preventDefault();
+      void this.sendMessage();
+    });
     composer.append(input);
+
+    if (canSend) {
+      const send = this.element("button", "send") as HTMLButtonElement;
+      send.type = "button";
+      send.dataset.role = "send";
+      send.textContent = "전송";
+      send.disabled = this.draft.trim() === "";
+      send.addEventListener("click", () => void this.sendMessage());
+      composer.append(send);
+    }
 
     // 대기 중에는 요청 취소, 연결 후에는 상담 종료. 서버에 남는 사유도 서로 다르다.
     const intent = waiting ? "cancel" : "end";
@@ -935,13 +1262,13 @@ class HospitalChatbot implements HospitalChatbotInstance {
       composer.append(close);
     }
 
-    this.body.append(composer);
+    dock.append(composer);
 
     const hint = this.element("p", "composer-hint");
     hint.textContent = waiting
       ? "대기 중에는 메시지를 보낼 수 없습니다. 창을 닫아도 요청은 유지됩니다."
-      : "대화 기능은 준비 중입니다. 창을 닫아도 상담은 유지됩니다.";
-    this.body.append(hint);
+      : "창을 닫아도 상담은 유지됩니다.";
+    dock.append(hint);
   }
 
   /**
@@ -982,6 +1309,100 @@ class HospitalChatbot implements HospitalChatbotInstance {
     const actions = this.element("div", "actions");
     actions.append(back);
     this.body.append(actions);
+  }
+
+  /** 주고받은 메시지와 아직 전송 중인 내 메시지를 함께 그린다. */
+  private appendConversation(): void {
+    if (!this.body) return;
+
+    const log = this.element("div", "log");
+    log.setAttribute("role", "log");
+    log.setAttribute("aria-live", "polite");
+
+    if (this.messages.length === 0 && this.pendingMessages.length === 0) {
+      const empty = this.element("p", "log-empty");
+      empty.textContent = "대화를 시작해 보세요.";
+      log.append(empty);
+    }
+
+    this.messages.forEach((message) => {
+      const mine = message.sender_type === "HOSPITAL_USER";
+      const bubble = this.element("div", mine ? "bubble mine" : "bubble theirs");
+
+      if (!mine && message.sender_name !== null) {
+        const name = this.element("span", "bubble-name");
+        name.textContent = message.sender_name;
+        bubble.append(name);
+      }
+
+      const text = this.element("p", "bubble-text");
+      text.textContent = message.content;
+      bubble.append(text);
+
+      const time = this.element("span", "bubble-time");
+      time.textContent = formatMessageTime(message.created_at);
+      bubble.append(time);
+
+      log.append(bubble);
+    });
+
+    this.pendingMessages.forEach((pending) => {
+      const bubble = this.element("div", pending.failed ? "bubble mine failed" : "bubble mine pending");
+
+      const text = this.element("p", "bubble-text");
+      text.textContent = pending.content;
+      bubble.append(text);
+
+      if (pending.failed) {
+        const retry = this.element("button", "bubble-retry") as HTMLButtonElement;
+        retry.type = "button";
+        retry.textContent = "전송 실패 · 다시 쓰기";
+        retry.addEventListener("click", () => this.retryPending(pending.clientMessageId));
+        bubble.append(retry);
+      } else {
+        const time = this.element("span", "bubble-time");
+        time.textContent = "보내는 중";
+        bubble.append(time);
+      }
+
+      log.append(bubble);
+    });
+
+    this.body.append(log);
+  }
+
+  /**
+   * 상담을 요청하기 직전에 보던 질문과 답변을 대화 맨 위에 남긴다.
+   *
+   * 사용자는 무엇을 묻다가 사람을 불렀는지 기억하고, 상담원은 그 맥락을 안 상태로 시작한다.
+   */
+  private appendQnaContext(): void {
+    if (!this.body || this.contextQnaId === null) return;
+
+    const qna = this.qnas.find((item) => item.id === this.contextQnaId);
+    if (!qna) return;
+
+    const card = this.element("div", "qna-context");
+
+    const label = this.element("span", "qna-context-label");
+    label.textContent = "이 질문을 보다가 상담을 요청했습니다";
+    card.append(label);
+
+    const question = this.element("p", "qna-context-question");
+    question.textContent = qna.question;
+    card.append(question);
+
+    const answer = this.element("p", "qna-context-answer");
+    answer.textContent = qna.answer;
+    card.append(answer);
+
+    this.body.append(card);
+  }
+
+  /** 전송 버튼만 켜고 끈다. 입력할 때마다 전체를 다시 그리지 않기 위해서다. */
+  private updateSendState(): void {
+    const send = this.composerDock?.querySelector<HTMLButtonElement>('[data-role="send"]');
+    if (send) send.disabled = this.draft.trim() === "";
   }
 
   /** 경과 시간만 갈아 끼운다. 매초 전체를 다시 그리면 포커스가 날아간다. */
@@ -1039,6 +1460,15 @@ export function closedNotice(
   return previousStatus === "WAITING"
     ? "상담 요청이 종료되었습니다. 다시 요청해 주세요."
     : "상담이 종료되었습니다. 이용해 주셔서 감사합니다.";
+}
+
+/** 말풍선 옆에 붙는 시:분. 파싱할 수 없으면 비운다. */
+export function formatMessageTime(value: string | null): string {
+  if (!value) return "";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "";
+
+  return new Intl.DateTimeFormat("ko-KR", { hour: "2-digit", minute: "2-digit" }).format(parsed);
 }
 
 export function isActiveConsultation(consultation: HospitalChatbotConsultation): boolean {

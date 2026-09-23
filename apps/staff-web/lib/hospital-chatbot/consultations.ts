@@ -118,3 +118,69 @@ export function canClaim(row: HospitalChatbotConsultationRow): boolean {
 export function canEnd(row: HospitalChatbotConsultationRow, staffId: number | null): boolean {
   return row.status === "CONNECTED" && staffId !== null && row.assignedStaffId === staffId;
 }
+
+export type HospitalChatbotMessageApiItem = {
+  id: number;
+  consultation_id: number;
+  sequence: number;
+  sender_type: "HOSPITAL_USER" | "AGENT" | "SYSTEM";
+  sender_name: string | null;
+  client_message_id: string | null;
+  message_type: string;
+  content: string;
+  created_at: string | null;
+};
+
+export type HospitalChatbotMessageRow = HospitalChatbotMessageApiItem & {
+  mine: boolean;
+  timeLabel: string;
+};
+
+/** 말풍선 옆 시:분. 파싱할 수 없으면 비운다. */
+export function formatMessageTime(value: string | null): string {
+  if (!value) return "";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "";
+
+  return new Intl.DateTimeFormat("ko-KR", { hour: "2-digit", minute: "2-digit" }).format(parsed);
+}
+
+export function normalizeHospitalChatbotMessage(item: HospitalChatbotMessageApiItem): HospitalChatbotMessageRow {
+  return {
+    ...item,
+    // 상담원 화면이므로 AGENT가 "내" 쪽이다.
+    mine: item.sender_type === "AGENT",
+    timeLabel: formatMessageTime(item.created_at),
+  };
+}
+
+/**
+ * 순번으로 중복을 거르고 정렬해 합친다.
+ * 실시간과 재조회가 같은 메시지를 줘도 한 번만 남는다.
+ */
+export function mergeMessages(
+  current: HospitalChatbotMessageRow[],
+  incoming: HospitalChatbotMessageRow[],
+): HospitalChatbotMessageRow[] {
+  const bySequence = new Map<number, HospitalChatbotMessageRow>();
+  for (const message of [...current, ...incoming]) bySequence.set(message.sequence, message);
+
+  return [...bySequence.values()].sort((left, right) => left.sequence - right.sequence);
+}
+
+export function lastSequenceOf(messages: HospitalChatbotMessageRow[]): number {
+  return messages.length === 0 ? 0 : messages[messages.length - 1].sequence;
+}
+
+/**
+ * 재시도 중복을 막는 키.
+ *
+ * crypto.randomUUID는 secure context에서만 존재한다. LAN 주소로 열면 없으므로
+ * 그대로 부르면 전송이 통째로 실패한다. SDK와 같은 폴백을 둔다.
+ */
+export function randomClientMessageId(): string {
+  const cryptoApi = typeof globalThis !== "undefined" ? globalThis.crypto : undefined;
+  if (cryptoApi && typeof cryptoApi.randomUUID === "function") return cryptoApi.randomUUID();
+
+  return `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}

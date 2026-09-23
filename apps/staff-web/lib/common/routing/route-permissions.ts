@@ -97,6 +97,7 @@ export const ADMIN_ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
   { path: "/promotion-manage/hospitals/new", requiredPermissions: [PROMOTION_PERMISSIONS.create] },
   { path: "/promotion-manage/hospitals/[id]", requiredPermissions: [PROMOTION_PERMISSIONS.show] },
   { path: "/promotion-manage/hospitals/[id]/edit", requiredPermissions: [PROMOTION_PERMISSIONS.update] },
+  { path: "/hospital-chatbot/consultations/[id]", requiredPermissions: ["common.access"] },
   { path: "/user-manage/users/[id]", requiredPermissions: ["beaulab.user.show"] },
   { path: "/hospital-manage/hospitals/[id]", requiredPermissions: ["beaulab.hospital.show"] },
   { path: "/hospital-manage/hospitals/[id]/edit", requiredPermissions: ["beaulab.hospital.update"] },

@@ -1,25 +1,43 @@
 import React from "react";
 import { Button, DataTable, StatusValueBadge, type DataTableColumn, type DataTableMeta } from "@beaulab/ui-admin";
 
-import {
-  canClaim,
-  canEnd,
-  type HospitalChatbotConsultationRow,
-} from "@/lib/hospital-chatbot/consultations";
+import { canClaim, canEnd, type HospitalChatbotConsultationRow } from "@/lib/hospital-chatbot/consultations";
 
-type BuildColumnsOptions = {
+type ActionOptions = {
   currentStaffId: number | null;
   pendingId: number | null;
   onClaim: (row: HospitalChatbotConsultationRow) => void;
   onEnd: (row: HospitalChatbotConsultationRow) => void;
 };
 
-function buildColumns({
-  currentStaffId,
-  pendingId,
-  onClaim,
-  onEnd,
-}: BuildColumnsOptions): DataTableColumn<HospitalChatbotConsultationRow>[] {
+function renderActions(
+  row: HospitalChatbotConsultationRow,
+  { currentStaffId, pendingId, onClaim, onEnd }: ActionOptions,
+) {
+  if (canClaim(row)) {
+    return (
+      <Button type="button" variant="brand" size="sm" disabled={pendingId !== null} onClick={() => onClaim(row)}>
+        {pendingId === row.id ? "연결 중..." : "상담 연결"}
+      </Button>
+    );
+  }
+
+  if (canEnd(row, currentStaffId)) {
+    return (
+      <Button type="button" variant="outline" size="sm" disabled={pendingId !== null} onClick={() => onEnd(row)}>
+        {pendingId === row.id ? "종료 중..." : "상담 종료"}
+      </Button>
+    );
+  }
+
+  if (row.status === "CONNECTED") {
+    return <span className="text-theme-xs text-gray-400">담당 상담원만 종료할 수 있습니다</span>;
+  }
+
+  return <span className="text-theme-xs text-gray-400">-</span>;
+}
+
+function buildColumns(options: ActionOptions): DataTableColumn<HospitalChatbotConsultationRow>[] {
   const headerClass = "px-3 py-3 text-left text-theme-xs font-semibold text-gray-600";
   const cellClass = "px-3 py-4 text-start align-middle";
 
@@ -77,13 +95,7 @@ function buildColumns({
       cellClassName: cellClass,
       render: (row) =>
         row.closeReason ? (
-          <span
-            className={
-              row.closeReason === "대기 시간 초과"
-                ? "font-medium text-error-600"
-                : "text-gray-600"
-            }
-          >
+          <span className={row.closeReason === "대기 시간 초과" ? "font-medium text-error-600" : "text-gray-600"}>
             {row.closeReason}
           </span>
         ) : (
@@ -95,29 +107,12 @@ function buildColumns({
       header: "동작",
       headerClassName: `${headerClass} w-[150px]`,
       cellClassName: `${cellClass} text-right`,
-      render: (row) => {
-        if (canClaim(row)) {
-          return (
-            <Button type="button" variant="brand" size="sm" disabled={pendingId !== null} onClick={() => onClaim(row)}>
-              {pendingId === row.id ? "연결 중..." : "상담 연결"}
-            </Button>
-          );
-        }
-
-        if (canEnd(row, currentStaffId)) {
-          return (
-            <Button type="button" variant="outline" size="sm" disabled={pendingId !== null} onClick={() => onEnd(row)}>
-              {pendingId === row.id ? "종료 중..." : "상담 종료"}
-            </Button>
-          );
-        }
-
-        if (row.status === "CONNECTED") {
-          return <span className="text-theme-xs text-gray-400">담당 상담원만 종료할 수 있습니다</span>;
-        }
-
-        return <span className="text-theme-xs text-gray-400">-</span>;
-      },
+      // 버튼을 눌렀을 때 행 클릭까지 함께 타지 않도록 이벤트를 여기서 끊는다.
+      render: (row) => (
+        <span role="presentation" onClick={(event) => event.stopPropagation()}>
+          {renderActions(row, options)}
+        </span>
+      ),
     },
   ];
 }
@@ -133,6 +128,7 @@ type HospitalChatbotConsultationTableProps = {
   onGoPage: (page: number) => void;
   onClaim: (row: HospitalChatbotConsultationRow) => void;
   onEnd: (row: HospitalChatbotConsultationRow) => void;
+  onRowClick: (row: HospitalChatbotConsultationRow) => void;
 };
 
 export function HospitalChatbotConsultationTable({
@@ -140,6 +136,7 @@ export function HospitalChatbotConsultationTable({
   pendingId,
   onClaim,
   onEnd,
+  onRowClick,
   ...props
 }: HospitalChatbotConsultationTableProps) {
   const columns = React.useMemo(
@@ -153,7 +150,8 @@ export function HospitalChatbotConsultationTable({
       tableClassName="w-full min-w-[1090px] table-fixed"
       columns={columns}
       getRowKey={(row) => row.id}
-      getRowClassName={(row) => (row.status === "WAITING" ? "bg-amber-50/50" : undefined)}
+      onRowClick={onRowClick}
+      getRowClassName={(row) => (row.status === "WAITING" ? "cursor-pointer bg-amber-50/50" : "cursor-pointer")}
       loadingVariant="spinner"
       loadingLabel="상담 목록 불러오는 중"
       emptyText="조건에 맞는 상담이 없습니다."
