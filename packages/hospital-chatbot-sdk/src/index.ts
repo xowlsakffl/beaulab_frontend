@@ -32,37 +32,52 @@ export type HospitalChatbotInstance = {
 type ViewState = "loading" | "questions" | "answer" | "error";
 
 const SDK_STYLES = `
-  :host { all: initial; color-scheme: light; }
+  :host {
+    all: initial;
+    color-scheme: light;
+    --beaulab-gradient-start: #d6249f;
+    --beaulab-gradient-end: #7c3aed;
+    --beaulab-accent: #7c3aed;
+    --beaulab-surface: #ffffff;
+    --beaulab-canvas: #f7f6fb;
+    --beaulab-text: #2a2340;
+    --beaulab-muted: #7a7490;
+    --beaulab-line: #ebe6f5;
+  }
   *, *::before, *::after { box-sizing: border-box; }
   button { font: inherit; }
-  .root { position: fixed; right: 24px; bottom: 24px; z-index: 2147483000; font-family: "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #172033; }
-  .launcher { width: 58px; height: 58px; border: 0; border-radius: 18px; background: #1f4d8f; color: #fff; display: grid; place-items: center; box-shadow: 0 16px 35px rgba(18, 48, 91, .28); transition: transform .16s ease, background .16s ease; }
-  .launcher:hover { background: #173d73; transform: translateY(-2px); }
-  .launcher:focus-visible, .close:focus-visible, .back:focus-visible, .question:focus-visible, .retry:focus-visible { outline: 3px solid #8bbcff; outline-offset: 3px; }
-  .launcher svg { width: 27px; height: 27px; }
-  .panel { position: absolute; right: 0; bottom: 72px; width: min(390px, calc(100vw - 32px)); height: min(610px, calc(100vh - 112px)); overflow: hidden; border: 1px solid #dce5f1; border-radius: 22px; background: #f5f8fc; box-shadow: 0 24px 64px rgba(20, 37, 63, .24); display: none; grid-template-rows: auto 1fr; }
+  .root { position: fixed; right: 24px; bottom: 24px; z-index: 2147483000; font-family: "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--beaulab-text); }
+  .launcher { width: 56px; height: 56px; border: 0; border-radius: 50%; background: linear-gradient(135deg, var(--beaulab-gradient-start), var(--beaulab-gradient-end)); color: #fff; display: grid; place-items: center; box-shadow: 0 14px 30px rgba(124, 58, 237, .32); transition: transform .16s ease, filter .16s ease; }
+  .launcher:hover { filter: brightness(1.06); transform: translateY(-2px); }
+  .launcher:focus-visible, .close:focus-visible, .back:focus-visible, .question:focus-visible, .retry:focus-visible { outline: 3px solid #c9a6ff; outline-offset: 3px; }
+  .launcher svg { width: 26px; height: 26px; }
+  .panel { position: absolute; right: 0; bottom: 70px; width: min(340px, calc(100vw - 32px)); height: min(600px, calc(100vh - 112px)); overflow: hidden; border: 1px solid var(--beaulab-line); border-radius: 18px; background: var(--beaulab-canvas); box-shadow: 0 24px 64px rgba(53, 27, 92, .22); display: none; grid-template-rows: auto 1fr auto; }
   .panel[data-open="true"] { display: grid; }
-  .header { min-height: 76px; padding: 17px 18px; background: #17355f; color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-  .header-copy { min-width: 0; }
-  .title { margin: 0; font-size: 17px; line-height: 1.35; font-weight: 750; letter-spacing: -.02em; }
-  .subtitle { margin: 4px 0 0; color: #c8d9ef; font-size: 12px; line-height: 1.4; }
-  .close, .back { border: 0; background: transparent; color: inherit; border-radius: 10px; display: grid; place-items: center; }
-  .close { width: 36px; height: 36px; }
-  .close:hover { background: rgba(255, 255, 255, .1); }
-  .body { min-height: 0; overflow-y: auto; padding: 18px; }
-  .intro { margin: 0 0 16px; padding: 15px 16px; border-radius: 6px 16px 16px 16px; background: #fff; box-shadow: 0 5px 18px rgba(31, 57, 92, .07); font-size: 14px; line-height: 1.65; color: #36445b; }
-  .section-title { margin: 20px 2px 9px; color: #66758c; font-size: 12px; line-height: 1.4; font-weight: 700; }
-  .questions { display: grid; gap: 8px; }
-  .question { width: 100%; border: 1px solid #dbe4ef; border-radius: 13px; background: #fff; padding: 13px 14px; color: #24334b; text-align: left; font-size: 13px; line-height: 1.5; box-shadow: 0 2px 7px rgba(31, 57, 92, .035); }
-  .question:hover { border-color: #8fb3e4; background: #fafdff; }
-  .answer-question { margin: 0 0 12px auto; max-width: 86%; border-radius: 15px 5px 15px 15px; background: #1f4d8f; color: #fff; padding: 12px 14px; font-size: 13px; line-height: 1.55; }
-  .answer { margin: 0; white-space: pre-wrap; border-radius: 5px 16px 16px 16px; background: #fff; padding: 15px 16px; color: #33435a; font-size: 14px; line-height: 1.72; box-shadow: 0 5px 18px rgba(31, 57, 92, .07); }
-  .back { margin-top: 14px; min-height: 42px; width: 100%; border: 1px solid #9db7d9; color: #1f4d8f; background: #fff; font-size: 13px; font-weight: 700; }
-  .back:hover { background: #edf4fc; }
-  .center { min-height: 250px; display: grid; place-content: center; gap: 12px; padding: 20px; text-align: center; white-space: pre-line; color: #67758a; font-size: 13px; line-height: 1.6; }
-  .spinner { width: 28px; height: 28px; margin: 0 auto; border: 3px solid #d8e4f3; border-top-color: #1f4d8f; border-radius: 50%; animation: spin .8s linear infinite; }
-  .retry { min-height: 40px; border: 0; border-radius: 10px; padding: 0 18px; background: #1f4d8f; color: #fff; font-weight: 700; }
-  .empty { margin: 0; padding: 28px 18px; border: 1px dashed #c9d6e6; border-radius: 14px; background: rgba(255,255,255,.65); text-align: center; color: #67758a; font-size: 13px; line-height: 1.6; }
+  .panel:focus { outline: none; }
+  .header { min-height: 60px; padding: 14px 16px; background: linear-gradient(90deg, var(--beaulab-gradient-start), var(--beaulab-gradient-end)); color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand-mark { width: 28px; height: 28px; flex: none; border-radius: 9px; background: #fff; display: grid; place-items: center; }
+  .brand-mark svg { width: 17px; height: 17px; color: var(--beaulab-gradient-start); }
+  .title { margin: 0; font-size: 15px; line-height: 1.35; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .close { width: 30px; height: 30px; flex: none; border: 0; background: transparent; color: inherit; border-radius: 9px; display: grid; place-items: center; }
+  .close svg { width: 18px; height: 18px; }
+  .close:hover { background: rgba(255, 255, 255, .16); }
+  .body { min-height: 0; overflow-y: auto; padding: 16px; }
+  .intro { margin: 0 0 14px; padding: 13px 15px; border-radius: 4px 14px 14px 14px; background: var(--beaulab-surface); border: 1px solid var(--beaulab-line); font-size: 13px; line-height: 1.65; color: #4a4360; }
+  .section-title { margin: 18px 2px 8px; color: var(--beaulab-muted); font-size: 11px; line-height: 1.4; font-weight: 700; }
+  .questions { display: flex; flex-direction: column; gap: 8px; }
+  .question { width: 100%; border: 1px solid #e3d9f7; border-radius: 12px; background: var(--beaulab-surface); padding: 12px 14px; color: #3d3459; text-align: left; font-size: 13px; line-height: 1.55; }
+  .question:hover { border-color: var(--beaulab-accent); background: #faf7ff; }
+  .answer-question { margin: 0 0 12px auto; max-width: 86%; border-radius: 14px 4px 14px 14px; background: linear-gradient(135deg, var(--beaulab-gradient-start), var(--beaulab-gradient-end)); color: #fff; padding: 11px 14px; font-size: 13px; line-height: 1.55; }
+  .answer { margin: 0; white-space: pre-wrap; border-radius: 4px 14px 14px 14px; background: var(--beaulab-surface); border: 1px solid var(--beaulab-line); padding: 14px 15px; color: #423a5c; font-size: 13px; line-height: 1.72; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .back { min-height: 34px; border: 1px solid #d9c9f5; border-radius: 999px; padding: 0 14px; color: var(--beaulab-accent); background: var(--beaulab-surface); font-size: 12px; font-weight: 600; }
+  .back:hover { background: #f5efff; }
+  .footer { min-height: 38px; padding: 10px 16px; border-top: 1px solid var(--beaulab-line); background: var(--beaulab-surface); color: var(--beaulab-muted); font-size: 11px; line-height: 1.4; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .center { min-height: 240px; display: grid; place-content: center; gap: 12px; padding: 20px; text-align: center; white-space: pre-line; color: var(--beaulab-muted); font-size: 13px; line-height: 1.6; }
+  .spinner { width: 26px; height: 26px; margin: 0 auto; border: 3px solid #e7ddfa; border-top-color: var(--beaulab-accent); border-radius: 50%; animation: spin .8s linear infinite; }
+  .retry { min-height: 38px; border: 0; border-radius: 999px; padding: 0 18px; background: linear-gradient(135deg, var(--beaulab-gradient-start), var(--beaulab-gradient-end)); color: #fff; font-weight: 700; font-size: 12px; }
+  .empty { margin: 0; padding: 26px 18px; border: 1px dashed #ddd0f4; border-radius: 13px; background: rgba(255,255,255,.7); text-align: center; color: var(--beaulab-muted); font-size: 13px; line-height: 1.6; }
   @keyframes spin { to { transform: rotate(360deg); } }
   @media (max-width: 520px) {
     .root { right: 16px; bottom: 16px; }
@@ -70,6 +85,15 @@ const SDK_STYLES = `
   }
   @media (prefers-reduced-motion: reduce) { .launcher { transition: none; } .spinner { animation-duration: 1.6s; } }
 `;
+
+const BRAND_ICON =
+  '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9.5 3v5.2L4.7 17a2.4 2.4 0 0 0 2.1 3.6h10.4a2.4 2.4 0 0 0 2.1-3.6L14.5 8.2V3M8 3h8M7.7 14h8.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+const CHAT_ICON =
+  '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 9h10M7 13h6m8-1a9 9 0 0 1-13.35 7.88L3 21l1.12-4.65A9 9 0 1 1 21 12Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+const CLOSE_ICON =
+  '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
 class HospitalChatbot implements HospitalChatbotInstance {
   private host: HTMLDivElement | null = null;
@@ -109,7 +133,7 @@ class HospitalChatbot implements HospitalChatbotInstance {
     this.lastFocused = document.activeElement;
     this.isOpen = true;
     this.panel?.setAttribute("data-open", "true");
-    this.launcher?.setAttribute("aria-expanded", "true");
+    this.updateLauncher();
     this.config.onEvent?.({ type: "opened" });
     if (this.hasLoaded) this.panel?.focus();
     else void this.loadQnas();
@@ -118,7 +142,7 @@ class HospitalChatbot implements HospitalChatbotInstance {
   close(): void {
     this.isOpen = false;
     this.panel?.setAttribute("data-open", "false");
-    this.launcher?.setAttribute("aria-expanded", "false");
+    this.updateLauncher();
     this.config.onEvent?.({ type: "closed" });
     if (this.lastFocused instanceof HTMLElement && this.lastFocused.isConnected) this.lastFocused.focus();
     else this.launcher?.focus();
@@ -149,6 +173,18 @@ class HospitalChatbot implements HospitalChatbotInstance {
     this.close();
   };
 
+  private title(): string {
+    return this.config.title ?? "뷰랩스 챗봇";
+  }
+
+  /** 런처는 닫혀 있을 때 대화 아이콘, 열려 있을 때 닫기 아이콘을 보여준다. */
+  private updateLauncher(): void {
+    if (!this.launcher) return;
+    this.launcher.innerHTML = this.isOpen ? CLOSE_ICON : CHAT_ICON;
+    this.launcher.setAttribute("aria-label", this.isOpen ? `${this.title()} 닫기` : `${this.title()} 열기`);
+    this.launcher.setAttribute("aria-expanded", String(this.isOpen));
+  }
+
   private createStyle(): HTMLStyleElement {
     const style = document.createElement("style");
     style.textContent = SDK_STYLES;
@@ -163,7 +199,7 @@ class HospitalChatbot implements HospitalChatbotInstance {
     this.panel.className = "panel";
     this.panel.dataset.open = String(this.isOpen);
     this.panel.setAttribute("role", "dialog");
-    this.panel.setAttribute("aria-label", this.config.title ?? "뷰랩 도움말");
+    this.panel.setAttribute("aria-label", this.title());
     this.panel.tabIndex = -1;
     this.panel.append(this.createHeader());
 
@@ -172,13 +208,17 @@ class HospitalChatbot implements HospitalChatbotInstance {
     this.panel.append(this.body);
     this.render();
 
+    const footer = document.createElement("div");
+    footer.className = "footer";
+    const footerStatus = document.createElement("span");
+    footerStatus.textContent = "24시간 챗봇 상담";
+    footer.append(footerStatus);
+    this.panel.append(footer);
+
     this.launcher = document.createElement("button");
     this.launcher.type = "button";
     this.launcher.className = "launcher";
-    this.launcher.setAttribute("aria-label", "뷰랩 도움말 열기");
-    this.launcher.setAttribute("aria-expanded", String(this.isOpen));
-    this.launcher.innerHTML =
-      '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 9h10M7 13h6m8-1a9 9 0 0 1-13.35 7.88L3 21l1.12-4.65A9 9 0 1 1 21 12Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    this.updateLauncher();
     this.launcher.addEventListener("click", () => {
       if (this.isOpen) this.close();
       else this.open();
@@ -191,23 +231,24 @@ class HospitalChatbot implements HospitalChatbotInstance {
   private createHeader(): HTMLElement {
     const header = document.createElement("header");
     header.className = "header";
-    const copy = document.createElement("div");
-    copy.className = "header-copy";
+
+    const brand = document.createElement("div");
+    brand.className = "brand";
+    const mark = document.createElement("span");
+    mark.className = "brand-mark";
+    mark.innerHTML = BRAND_ICON;
     const title = document.createElement("h2");
     title.className = "title";
-    title.textContent = this.config.title ?? "뷰랩 도움말";
-    const subtitle = document.createElement("p");
-    subtitle.className = "subtitle";
-    subtitle.textContent = "병원 관리 중 궁금한 점을 찾아보세요.";
-    copy.append(title, subtitle);
+    title.textContent = this.title();
+    brand.append(mark, title);
 
     const close = document.createElement("button");
     close.type = "button";
     close.className = "close";
-    close.setAttribute("aria-label", "도움말 닫기");
-    close.textContent = "✕";
+    close.setAttribute("aria-label", `${this.title()} 닫기`);
+    close.innerHTML = CLOSE_ICON;
     close.addEventListener("click", () => this.close());
-    header.append(copy, close);
+    header.append(brand, close);
     return header;
   }
 
@@ -282,7 +323,9 @@ class HospitalChatbot implements HospitalChatbotInstance {
         this.state = "questions";
         this.render();
       });
-      this.body.append(question, answer, back);
+      const actions = this.element("div", "actions");
+      actions.append(back);
+      this.body.append(question, answer, actions);
       return;
     }
 
@@ -292,7 +335,7 @@ class HospitalChatbot implements HospitalChatbotInstance {
 
     if (this.qnas.length === 0) {
       const empty = this.element("p", "empty");
-      empty.textContent = "현재 안내할 Q&A가 없습니다.";
+      empty.textContent = "현재 등록된 질문이 없습니다.";
       this.body.append(empty);
       return;
     }

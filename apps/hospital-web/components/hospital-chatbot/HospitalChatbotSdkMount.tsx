@@ -12,7 +12,6 @@ import { hospitalApi } from "@/lib/common/api";
 export function HospitalChatbotSdkMount() {
   React.useEffect(() => {
     const chatbot = createHospitalChatbot({
-      title: "뷰랩 도움말",
       loadQnas: async ({ signal }) => {
         const response = await hospitalApi.get<HospitalChatbotQna[]>("/hospital-chatbot/qnas", undefined, {
           signal,
