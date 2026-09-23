@@ -46,6 +46,7 @@ export type HospitalChatbotEvent =
   | { type: "availability-loaded"; isAvailable: boolean; reason: HospitalChatbotAvailabilityReason }
   | { type: "consultation-requested"; consultationId: number }
   | { type: "consultation-canceled"; consultationId: number }
+  | { type: "consultation-ended"; consultationId: number }
   | { type: "consultation-status-changed"; consultationId: number; status: HospitalChatbotConsultationStatus }
   /**
    * 상담이 끝났다. 활성 상담 조회는 종료·취소를 구분해 주지 않으므로 사유는 싣지 않는다.
@@ -67,6 +68,14 @@ export type HospitalChatbotConfig = {
   requestConsultation?: (context: { signal: AbortSignal }) => Promise<HospitalChatbotConsultation>;
   /** 대기 중 취소. 없으면 취소 버튼을 감춘다. */
   cancelConsultation?: (context: {
+    consultationId: number;
+    signal: AbortSignal;
+  }) => Promise<HospitalChatbotConsultation | null>;
+  /**
+   * 상담 중 사용자 종료. 없으면 종료 버튼을 감춘다.
+   * 취소와 종료는 서버에 서로 다른 사유로 남으므로 어댑터도 나눠 받는다(PRD D-09).
+   */
+  endConsultation?: (context: {
     consultationId: number;
     signal: AbortSignal;
   }) => Promise<HospitalChatbotConsultation | null>;
@@ -543,10 +552,14 @@ class HospitalChatbot implements HospitalChatbotInstance {
     }
   }
 
-  private async cancelConsultation(): Promise<void> {
-    const cancel = this.config.cancelConsultation;
+  /**
+   * 대기 중 취소와 상담 중 종료를 한 경로로 처리한다.
+   * 어느 쪽이든 서버가 최종 상태를 돌려주고, 사유 코드는 서버가 남긴다.
+   */
+  private async closeConsultation(intent: "cancel" | "end"): Promise<void> {
+    const close = intent === "cancel" ? this.config.cancelConsultation : this.config.endConsultation;
     const consultation = this.consultation;
-    if (!cancel || !consultation || this.consultationPending) return;
+    if (!close || !consultation || this.consultationPending) return;
 
     this.consultationPending = true;
     this.consultationError = null;
@@ -557,16 +570,21 @@ class HospitalChatbot implements HospitalChatbotInstance {
     this.actionController = controller;
 
     try {
-      const next = await cancel({ consultationId: consultation.id, signal: controller.signal });
+      const next = await close({ consultationId: consultation.id, signal: controller.signal });
       if (controller.signal.aborted || this.actionController !== controller) return;
-      this.config.onEvent?.({ type: "consultation-canceled", consultationId: consultation.id });
+      this.config.onEvent?.({
+        type: intent === "cancel" ? "consultation-canceled" : "consultation-ended",
+        consultationId: consultation.id,
+      });
       this.applyConsultation(next);
     } catch (error) {
       if (controller.signal.aborted) return;
-      const message = error instanceof Error && error.message ? error.message : "상담 요청을 취소하지 못했습니다.";
+      const fallback =
+        intent === "cancel" ? "상담 요청을 취소하지 못했습니다." : "상담을 종료하지 못했습니다.";
+      const message = error instanceof Error && error.message ? error.message : fallback;
       this.consultationError = message;
       this.config.onEvent?.({ type: "error", message });
-      // 취소 직전에 상담원이 연결했을 수 있다. 서버 상태를 다시 읽어 화면을 맞춘다.
+      // 누르기 직전에 상담원이 연결했거나 먼저 종료했을 수 있다. 서버 상태를 다시 읽어 화면을 맞춘다.
       void this.syncConsultation();
       this.render();
     } finally {
@@ -898,13 +916,23 @@ class HospitalChatbot implements HospitalChatbotInstance {
     input.setAttribute("aria-label", "상담 메시지 입력");
     composer.append(input);
 
-    if (waiting && this.config.cancelConsultation) {
-      const cancel = this.element("button", "cancel") as HTMLButtonElement;
-      cancel.type = "button";
-      cancel.disabled = this.consultationPending;
-      cancel.textContent = this.consultationPending ? "취소 중..." : "요청 취소";
-      cancel.addEventListener("click", () => void this.cancelConsultation());
-      composer.append(cancel);
+    // 대기 중에는 요청 취소, 연결 후에는 상담 종료. 서버에 남는 사유도 서로 다르다.
+    const intent = waiting ? "cancel" : "end";
+    const adapter = waiting ? this.config.cancelConsultation : this.config.endConsultation;
+
+    if (adapter) {
+      const close = this.element("button", "cancel") as HTMLButtonElement;
+      close.type = "button";
+      close.disabled = this.consultationPending;
+      close.textContent = this.consultationPending
+        ? waiting
+          ? "취소 중..."
+          : "종료 중..."
+        : waiting
+          ? "요청 취소"
+          : "상담 종료";
+      close.addEventListener("click", () => void this.closeConsultation(intent));
+      composer.append(close);
     }
 
     this.body.append(composer);
@@ -938,39 +966,22 @@ class HospitalChatbot implements HospitalChatbotInstance {
       this.body.append(error);
     }
 
-    const actions = this.element("div", "actions");
-
-    if (this.config.requestConsultation) {
-      // 종료된 상담은 다시 열 수 없다. 누르면 항상 새 상담이 만들어진다(PRD D-28, 11.4-4).
-      const restart = this.element("button", "connect-cta") as HTMLButtonElement;
-      restart.type = "button";
-      restart.disabled = this.consultationPending || this.availability?.is_available !== true;
-      restart.textContent = this.consultationPending ? "연결 요청 중..." : "새 채팅 시작";
-      restart.addEventListener("click", () => void this.requestConsultation());
-      actions.append(restart);
-    }
-
-    const back = this.element("button", "back") as HTMLButtonElement;
+    // 여기서는 질문 목록으로만 보낸다. 새 상담은 거기 있는 `상담원 연결`로 시작한다.
+    const back = this.element("button", "connect-cta") as HTMLButtonElement;
     back.type = "button";
-    back.textContent = "질문 목록으로";
+    back.textContent = "질문 목록으로 이동";
     back.addEventListener("click", () => {
       this.closedNotice = null;
       this.consultationError = null;
-      this.state = "categories";
       this.selectedCategory = null;
+      this.state = "categories";
       this.render();
       this.renderFooter();
     });
+
+    const actions = this.element("div", "actions");
     actions.append(back);
-
     this.body.append(actions);
-
-    // 지금 연결이 불가능하면 왜 재시도 버튼이 잠겨 있는지 알려준다.
-    if (this.config.requestConsultation && this.availability?.is_available !== true) {
-      const hint = this.element("p", "composer-hint");
-      hint.textContent = this.availability?.message ?? "지금은 상담원 연결 시간이 아닙니다.";
-      this.body.append(hint);
-    }
   }
 
   /** 경과 시간만 갈아 끼운다. 매초 전체를 다시 그리면 포커스가 날아간다. */

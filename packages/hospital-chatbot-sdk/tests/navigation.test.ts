@@ -225,7 +225,80 @@ describe("상담원이 종료했을 때", () => {
     for (let tick = 0; tick < 6; tick++) await Promise.resolve();
 
     expect(bodyText()).toContain("상담이 종료되었습니다");
-    // 종료 화면에서 바로 새 상담을 시작할 수 있어야 한다.
-    expect(buttonWith(".connect-cta", "새 채팅 시작").disabled).toBe(false);
+
+    // 종료 화면에서는 질문 목록으로만 보낸다. 새 상담은 거기서 시작한다.
+    buttonWith(".connect-cta", "질문 목록으로 이동").click();
+
+    expect(bodyText()).toContain("병원회원");
+    expect(buttonWith(".connect-cta", "상담원 연결").disabled).toBe(false);
+  });
+
+  it("대기 만료도 같은 종료 화면으로 보낸다", async () => {
+    let active: HospitalChatbotConsultation | null = waitingConsultation();
+
+    instance = await mount({
+      loadActiveConsultation: async () => active,
+      requestConsultation: async () => waitingConsultation(),
+    });
+
+    expect(bodyText()).toContain("상담원을 연결하고 있습니다");
+
+    // 30분이 지나면 서버가 취소하고 활성 상담 조회는 null을 준다.
+    active = null;
+    await (instance as unknown as { syncConsultation: () => Promise<void> }).syncConsultation?.();
+    for (let tick = 0; tick < 6; tick++) await Promise.resolve();
+
+    expect(bodyText()).toContain("상담 요청이 종료되었습니다");
+    buttonWith(".connect-cta", "질문 목록으로 이동").click();
+    expect(bodyText()).toContain("병원회원");
+  });
+});
+
+describe("사용자가 직접 끝낼 때", () => {
+  it("대기 중에는 요청 취소, 연결 후에는 상담 종료를 보여준다", async () => {
+    let active: HospitalChatbotConsultation | null = waitingConsultation();
+    const closed: string[] = [];
+
+    instance = await mount({
+      loadActiveConsultation: async () => active,
+      requestConsultation: async () => waitingConsultation(),
+      cancelConsultation: async () => {
+        closed.push("cancel");
+        return null;
+      },
+      endConsultation: async () => {
+        closed.push("end");
+        return null;
+      },
+    });
+
+    expect(buttonWith(".cancel", "요청 취소")).toBeTruthy();
+
+    // 상담원이 연결하면 같은 자리 버튼이 종료로 바뀐다.
+    active = { ...waitingConsultation(), status: "CONNECTED", connected_at: new Date().toISOString() };
+    await (instance as unknown as { syncConsultation: () => Promise<void> }).syncConsultation?.();
+    for (let tick = 0; tick < 6; tick++) await Promise.resolve();
+
+    const end = buttonWith(".cancel", "상담 종료");
+    active = null;
+    end.click();
+    for (let tick = 0; tick < 6; tick++) await Promise.resolve();
+
+    // 취소가 아니라 종료 어댑터가 불려야 서버에 남는 사유가 갈린다.
+    expect(closed).toEqual(["end"]);
+    expect(bodyText()).toContain("상담이 종료되었습니다");
+  });
+
+  it("종료 어댑터가 없으면 버튼을 감춘다", async () => {
+    instance = await mount({
+      loadActiveConsultation: async () => ({
+        ...waitingConsultation(),
+        status: "CONNECTED",
+        connected_at: new Date().toISOString(),
+      }),
+      cancelConsultation: async () => null,
+    });
+
+    expect(buttons(".cancel")).toHaveLength(0);
   });
 });
