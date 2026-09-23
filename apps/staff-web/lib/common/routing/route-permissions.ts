@@ -15,6 +15,7 @@ export const STATIC_ADMIN_ROUTE_PERMISSIONS = {
   "/admin-settings/ad-pricing": ["beaulab.ad_pricing.manage"],
   "/admin-settings/event-display-positions": ["beaulab.hospital_event_ad.show"],
   "/hospital-chatbot/qnas": ["common.access"],
+  "/hospital-chatbot/operating-hours": ["common.access"],
   "/hospital-dashboard/dashboard": ["common.dashboard.show"],
   "/user-manage/users": ["beaulab.user.show"],
   "/user-manage/statistics": ["beaulab.user.show"],
