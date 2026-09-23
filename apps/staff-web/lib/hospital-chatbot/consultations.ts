@@ -1,0 +1,120 @@
+export const HOSPITAL_CHATBOT_CONSULTATION_STATUSES = [
+  { value: "WAITING", label: "대기", color: "warning" },
+  { value: "CONNECTED", label: "상담 중", color: "success" },
+  { value: "ENDED", label: "종료", color: "gray" },
+  { value: "CANCELED", label: "취소", color: "gray" },
+] as const;
+
+export type HospitalChatbotConsultationStatus = (typeof HOSPITAL_CHATBOT_CONSULTATION_STATUSES)[number]["value"];
+
+/** 대기 목록에서 기본으로 보여주는 상태. 기록 조회는 Phase 5에서 다룬다. */
+export const ACTIVE_CONSULTATION_STATUSES: HospitalChatbotConsultationStatus[] = ["WAITING", "CONNECTED"];
+
+export type HospitalChatbotConsultationApiItem = {
+  id: number;
+  status: HospitalChatbotConsultationStatus;
+  hospital: { id: number; name: string | null };
+  requester: { account_hospital_id: number | null; name: string | null };
+  assigned_staff: { id: number | null; name: string | null };
+  requested_at: string | null;
+  connected_at: string | null;
+  ended_at: string | null;
+  canceled_at: string | null;
+  close_reason: string | null;
+  waiting_seconds: number | null;
+  last_message_at: string | null;
+  last_message_sequence: number;
+  source_page_path: string | null;
+};
+
+export type HospitalChatbotConsultationRow = {
+  id: number;
+  status: HospitalChatbotConsultationStatus;
+  statusLabel: string;
+  statusColor: (typeof HOSPITAL_CHATBOT_CONSULTATION_STATUSES)[number]["color"];
+  hospitalName: string;
+  requesterName: string;
+  assignedStaffId: number | null;
+  assignedStaffName: string;
+  requestedAt: string;
+  waitingSeconds: number | null;
+  waitingLabel: string;
+  closeReason: string | null;
+  sourcePagePath: string | null;
+};
+
+const CLOSE_REASON_LABELS: Record<string, string> = {
+  AGENT_COMPLETED: "상담원 종료",
+  USER_CANCELED: "사용자 취소",
+  WAITING_TIMEOUT: "대기 시간 초과",
+};
+
+export function closeReasonLabel(reason: string | null): string | null {
+  if (!reason) return null;
+  return CLOSE_REASON_LABELS[reason] ?? reason;
+}
+
+/** 초를 "3분 12초" 형태로 바꾼다. 한 시간을 넘기면 분 단위까지만 보여준다. */
+export function formatWaitingDuration(seconds: number | null): string {
+  if (seconds === null || !Number.isFinite(seconds) || seconds < 0) return "-";
+
+  const total = Math.floor(seconds);
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+
+  if (hours > 0) return `${hours}시간 ${minutes}분`;
+  if (minutes > 0) return `${minutes}분 ${total % 60}초`;
+  return `${total}초`;
+}
+
+function formatDateTime(value: string | null): string {
+  if (!value) return "-";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "-";
+
+  return new Intl.DateTimeFormat("ko-KR", { dateStyle: "short", timeStyle: "short" }).format(parsed);
+}
+
+export function normalizeHospitalChatbotConsultation(
+  item: HospitalChatbotConsultationApiItem,
+): HospitalChatbotConsultationRow {
+  const status = HOSPITAL_CHATBOT_CONSULTATION_STATUSES.find((entry) => entry.value === item.status);
+
+  return {
+    id: item.id,
+    status: item.status,
+    statusLabel: status?.label ?? item.status,
+    statusColor: status?.color ?? "gray",
+    hospitalName: item.hospital.name?.trim() || `병원 #${item.hospital.id}`,
+    requesterName: item.requester.name?.trim() || "-",
+    assignedStaffId: item.assigned_staff.id,
+    assignedStaffName: item.assigned_staff.name?.trim() || "-",
+    requestedAt: formatDateTime(item.requested_at),
+    waitingSeconds: item.waiting_seconds,
+    waitingLabel: formatWaitingDuration(item.waiting_seconds),
+    closeReason: closeReasonLabel(item.close_reason),
+    sourcePagePath: item.source_page_path,
+  };
+}
+
+export type HospitalChatbotConsultationQuery = {
+  status: HospitalChatbotConsultationStatus[];
+  page: number;
+};
+
+export function buildHospitalChatbotConsultationQuery(query: HospitalChatbotConsultationQuery) {
+  return {
+    status: query.status.join(","),
+    page: query.page,
+  };
+}
+
+/** 대기 중인 상담만 연결 버튼을 노출한다. */
+export function canClaim(row: HospitalChatbotConsultationRow): boolean {
+  return row.status === "WAITING";
+}
+
+/** 담당 상담원만 종료할 수 있다. 백엔드도 같은 규칙으로 거절한다. */
+export function canEnd(row: HospitalChatbotConsultationRow, staffId: number | null): boolean {
+  return row.status === "CONNECTED" && staffId !== null && row.assignedStaffId === staffId;
+}
