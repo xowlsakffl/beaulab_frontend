@@ -9,7 +9,7 @@ import { LoadErrorState } from "@/components/common/LoadErrorState";
 import { HospitalChatbotForceCloseCard } from "@/components/hospital-chatbot/operating-hours/HospitalChatbotForceCloseCard";
 import { HospitalChatbotClosureDatesCard } from "@/components/hospital-chatbot/operating-hours/HospitalChatbotClosureDatesCard";
 import { HospitalChatbotWeeklyScheduleCard } from "@/components/hospital-chatbot/operating-hours/HospitalChatbotWeeklyScheduleCard";
-import { api } from "@/lib/common/api";
+import { api, isApiRequestCanceledError } from "@/lib/common/api";
 import {
   buildHospitalChatbotOperatingHoursPayload,
   emptyHospitalChatbotOperatingHoursForm,
@@ -35,6 +35,10 @@ export default function HospitalChatbotOperatingHoursPageClient() {
     setLoading(true);
     setLoadError(null);
 
+    // 같은 latestKey로 뒤이어 온 요청이 앞선 요청을 끊는다. 끊긴 쪽은 실패가 아니라
+    // 화면의 주인이 바뀐 것이므로 에러로 보여 주면 안 된다(StrictMode의 이중 마운트 포함).
+    let canceled = false;
+
     try {
       const response = await api.get<HospitalChatbotOperatingHoursApi>("/hospital-chatbot/operating-hours", undefined, {
         latestKey: "hospital-chatbot:operating-hours",
@@ -47,10 +51,16 @@ export default function HospitalChatbotOperatingHoursPageClient() {
 
       setForm(normalizeHospitalChatbotOperatingHours(response.data));
       setConfigured(response.data.configured);
-    } catch {
+    } catch (error) {
+      if (isApiRequestCanceledError(error)) {
+        canceled = true;
+        return;
+      }
+
       setLoadError("운영시간 설정을 불러오는 중 오류가 발생했습니다.");
     } finally {
-      setLoading(false);
+      // 끊긴 요청이 로딩을 내리면 새 요청이 끝나기도 전에 빈 화면이 스친다.
+      if (!canceled) setLoading(false);
     }
   }, []);
 
