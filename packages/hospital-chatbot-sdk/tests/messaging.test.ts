@@ -12,7 +12,8 @@ import {
 } from "../src/index";
 
 const QNAS: HospitalChatbotQna[] = [
-  { id: 1, category: "병원회원", question: "가입은?", answer: "가입 답변", sort_order: 1 },
+  { id: 1, folder_id: 10, parent_folder_id: null, folder_name: "병원회원",
+          parent_folder_name: null, parent_folder_name: null, category: "병원회원", question: "가입은?", answer: "가입 답변", sort_order: 1 },
 ];
 
 const OPEN: HospitalChatbotAvailability = {

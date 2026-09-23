@@ -7,6 +7,7 @@ import { useGlobalAlert, type DataTableMeta } from "@beaulab/ui-admin";
 
 import { HospitalChatbotQnaFilters } from "@/components/hospital-chatbot/qna/HospitalChatbotQnaFilters";
 import { HospitalChatbotQnaModal } from "@/components/hospital-chatbot/qna/HospitalChatbotQnaModal";
+import { HospitalChatbotQnaFolderPanel } from "@/components/hospital-chatbot/qna/HospitalChatbotQnaFolderPanel";
 import { HospitalChatbotQnaTable } from "@/components/hospital-chatbot/qna/HospitalChatbotQnaTable";
 import { useListData } from "@/hooks/common/useListData";
 import { useSyncCurrentPageQuery } from "@/hooks/common/useSyncCurrentPageQuery";
@@ -26,6 +27,8 @@ import {
   type HospitalChatbotQnaRow,
   type HospitalChatbotQnaSortField,
   type HospitalChatbotQnaSortState,
+  flattenFolderOptions,
+  type HospitalChatbotQnaFolderNode,
 } from "@/lib/hospital-chatbot/qna";
 
 export default function HospitalChatbotQnasPageClient() {
@@ -36,11 +39,13 @@ export default function HospitalChatbotQnasPageClient() {
     parseHospitalChatbotQnaTableState(new URLSearchParams(searchParams.toString())),
   );
   const [searchInput, setSearchInput] = React.useState(initialState.q);
-  const [categoryInput, setCategoryInput] = React.useState(initialState.category);
+  const [folderId, setFolderId] = React.useState<number | null>(initialState.folderId);
+  const [folderTree, setFolderTree] = React.useState<HospitalChatbotQnaFolderNode[]>([]);
+  const [folderBusy, setFolderBusy] = React.useState(false);
   const [statusInput, setStatusInput] = React.useState(initialState.status);
   const [appliedFilters, setAppliedFilters] = React.useState({
     q: initialState.q,
-    category: initialState.category,
+    folderId: initialState.folderId,
     status: initialState.status,
   });
   const [sortState, setSortState] = React.useState<HospitalChatbotQnaSortState>(initialState.sortState);
@@ -90,6 +95,89 @@ export default function HospitalChatbotQnasPageClient() {
     errorMessage: "Q&A 목록 조회 중 오류가 발생했습니다.",
   });
 
+  const folderOptions = React.useMemo(() => flattenFolderOptions(folderTree), [folderTree]);
+
+  const loadFolders = React.useCallback(async () => {
+    const response = await api.get<HospitalChatbotQnaFolderNode[]>("/hospital-chatbot/qna-folders", undefined, {
+      latestKey: "hospital-chatbot:qna-folders",
+    });
+
+    if (isApiSuccess(response)) setFolderTree(response.data);
+  }, []);
+
+  React.useEffect(() => {
+    void loadFolders();
+  }, [loadFolders]);
+
+  /** 폴더 생성·이름변경·삭제를 한 경로로 처리한다. 응답이 갱신된 트리를 그대로 준다. */
+  const runFolderAction = React.useCallback(
+    async (action: () => Promise<unknown>, failureTitle: string) => {
+      setFolderBusy(true);
+
+      try {
+        const response = (await action()) as { success: boolean; data?: HospitalChatbotQnaFolderNode[]; error?: { message?: string } };
+
+        if (!response.success) {
+          showAlert({
+            variant: "error",
+            title: failureTitle,
+            message: response.error?.message || "요청을 처리하지 못했습니다.",
+          });
+          return;
+        }
+
+        if (response.data) setFolderTree(response.data);
+        // 폴더가 바뀌면 목록의 분류 표시도 달라진다.
+        void fetchList(true);
+      } catch {
+        showAlert({ variant: "error", title: failureTitle, message: "요청을 처리하는 중 오류가 발생했습니다." });
+      } finally {
+        setFolderBusy(false);
+      }
+    },
+    [fetchList, showAlert],
+  );
+
+  const createFolder = React.useCallback(
+    (parentId: number | null) => {
+      const name = window.prompt(parentId === null ? "대분류 이름" : "소분류 이름")?.trim();
+      if (!name) return;
+
+      void runFolderAction(
+        () => api.post("/hospital-chatbot/qna-folders", { name, parent_id: parentId }),
+        "폴더 추가 실패",
+      );
+    },
+    [runFolderAction],
+  );
+
+  const renameFolder = React.useCallback(
+    (folder: HospitalChatbotQnaFolderNode) => {
+      const name = window.prompt("폴더 이름", folder.name)?.trim();
+      if (!name || name === folder.name) return;
+
+      void runFolderAction(
+        () => api.patch(`/hospital-chatbot/qna-folders/${folder.id}`, { name, sort_order: folder.sort_order }),
+        "폴더 이름 변경 실패",
+      );
+    },
+    [runFolderAction],
+  );
+
+  const deleteFolder = React.useCallback(
+    (folder: HospitalChatbotQnaFolderNode) => {
+      if (!window.confirm(`'${folder.name}' 폴더를 삭제할까요?`)) return;
+
+      void runFolderAction(async () => {
+        const response = await api.delete(`/hospital-chatbot/qna-folders/${folder.id}`);
+        if (folderId === folder.id) setFolderId(null);
+        return response;
+      }, "폴더 삭제 실패");
+    },
+    [folderId, runFolderAction],
+  );
+
+
   useSyncCurrentPageQuery({
     pathname,
     queryString,
@@ -97,9 +185,9 @@ export default function HospitalChatbotQnasPageClient() {
     onNavigate: (params) => {
       const next = parseHospitalChatbotQnaTableState(params);
       setSearchInput(next.q);
-      setCategoryInput(next.category);
+      setFolderId(next.folderId);
       setStatusInput(next.status);
-      setAppliedFilters({ q: next.q, category: next.category, status: next.status });
+      setAppliedFilters({ q: next.q, folderId: next.folderId, status: next.status });
       setSortState(next.sortState);
       setPage(next.page);
     },
@@ -113,15 +201,15 @@ export default function HospitalChatbotQnasPageClient() {
 
   const applyFilters = React.useCallback(() => {
     setPage(1);
-    setAppliedFilters({ q: searchInput.trim(), category: categoryInput.trim(), status: statusInput });
-  }, [categoryInput, searchInput, statusInput]);
+    setAppliedFilters({ q: searchInput.trim(), folderId, status: statusInput });
+  }, [folderId, searchInput, statusInput]);
 
   const resetFilters = React.useCallback(() => {
     setSearchInput("");
-    setCategoryInput("");
+    setFolderId(null);
     setStatusInput("");
     setPage(1);
-    setAppliedFilters({ q: "", category: "", status: "" });
+    setAppliedFilters({ q: "", folderId: null, status: "" });
   }, []);
 
   const openCreate = React.useCallback(() => {
@@ -214,16 +302,30 @@ export default function HospitalChatbotQnasPageClient() {
         </div>
         <HospitalChatbotQnaFilters
           searchInput={searchInput}
-          categoryInput={categoryInput}
           statusInput={statusInput}
           onSearchInputChange={setSearchInput}
-          onCategoryInputChange={setCategoryInput}
           onStatusInputChange={setStatusInput}
           onApply={applyFilters}
           onReset={resetFilters}
           onCreate={openCreate}
         />
-        <HospitalChatbotQnaTable
+        <div className="flex items-start gap-4">
+          <HospitalChatbotQnaFolderPanel
+            tree={folderTree}
+            selectedId={folderId}
+            busy={folderBusy}
+            onSelect={(next) => {
+              setFolderId(next);
+              setPage(1);
+              setAppliedFilters((current) => ({ ...current, folderId: next }));
+            }}
+            onCreate={createFolder}
+            onRename={renameFolder}
+            onDelete={deleteFolder}
+          />
+
+          <div className="min-w-0 flex-1">
+            <HospitalChatbotQnaTable
           rows={rows}
           meta={meta}
           loading={loading}
@@ -235,12 +337,15 @@ export default function HospitalChatbotQnasPageClient() {
             setPage(1);
             setSortState((current) => nextHospitalChatbotQnaSort(current, field));
           }}
-          onGoPage={setPage}
-          onRowClick={openEdit}
-        />
+              onGoPage={setPage}
+              onRowClick={openEdit}
+            />
+          </div>
+        </div>
       </div>
 
       <HospitalChatbotQnaModal
+        folderOptions={folderOptions}
         isOpen={mode !== null}
         mode={mode ?? "create"}
         form={form}

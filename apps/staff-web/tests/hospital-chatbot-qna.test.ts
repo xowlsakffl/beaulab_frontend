@@ -19,6 +19,8 @@ describe("hospital chatbot Q&A management", () => {
   it("normalizes API items for the management table", () => {
     const row = normalizeHospitalChatbotQna({
       id: 7,
+      folder_id: 11,
+      folder_name: " 병원회원 ",
       category: "  병원회원 ",
       question: " 비밀번호는 어떻게 변경하나요? ",
       answer: " 계정 메뉴에서 변경해 주세요. ",
@@ -32,7 +34,7 @@ describe("hospital chatbot Q&A management", () => {
 
     expect(row).toMatchObject({
       id: 7,
-      category: "병원회원",
+      folderId: 11,
       question: "비밀번호는 어떻게 변경하나요?",
       answer: "계정 메뉴에서 변경해 주세요.",
       status: "ACTIVE",
@@ -41,10 +43,10 @@ describe("hospital chatbot Q&A management", () => {
   });
 
   it("validates required plain-text fields and a non-negative order", () => {
-    expect(validateHospitalChatbotQnaForm(DEFAULT_HOSPITAL_CHATBOT_QNA_FORM)).toBe("분류를 입력해 주세요.");
+    expect(validateHospitalChatbotQnaForm(DEFAULT_HOSPITAL_CHATBOT_QNA_FORM)).toBe("폴더를 선택해 주세요.");
     expect(
       validateHospitalChatbotQnaForm({
-        category: "병원회원",
+        folderId: 11,
         question: "질문",
         answer: "답변",
         status: "ACTIVE",
@@ -54,14 +56,14 @@ describe("hospital chatbot Q&A management", () => {
 
     expect(
       buildHospitalChatbotQnaPayload({
-        category: " 병원회원 ",
+        folderId: 11,
         question: " 질문 ",
         answer: " 답변 ",
         status: "INACTIVE",
         sortOrder: "12",
       }),
     ).toEqual({
-      category: "병원회원",
+      folder_id: 11,
       question: "질문",
       answer: "답변",
       status: "INACTIVE",
@@ -70,7 +72,7 @@ describe("hospital chatbot Q&A management", () => {
   });
 
   it("rejects an empty or out-of-range display order", () => {
-    const base = { category: "병원회원", question: "질문", answer: "답변", status: "ACTIVE" } as const;
+    const base = { folderId: 11, question: "질문", answer: "답변", status: "ACTIVE" } as const;
 
     expect(validateHospitalChatbotQnaForm({ ...base, sortOrder: "  " })).toBe("노출 순서를 입력해 주세요.");
     expect(validateHospitalChatbotQnaForm({ ...base, sortOrder: String(MAX_HOSPITAL_CHATBOT_QNA_SORT_ORDER + 1) })).toBe(
@@ -93,12 +95,12 @@ describe("hospital chatbot Q&A management", () => {
 
   it("restores filters and creates the matching API query", () => {
     const state = parseHospitalChatbotQnaTableState(
-      new URLSearchParams("q=비밀번호&category=병원회원&status=ACTIVE&page=2&sort=updated_at&direction=desc"),
+      new URLSearchParams("q=비밀번호&folder_id=11&status=ACTIVE&page=2&sort=updated_at&direction=desc"),
     );
 
     expect(buildHospitalChatbotQnaQuery({ ...state, sortState: state.sortState })).toEqual({
       q: "비밀번호",
-      category: "병원회원",
+      folder_id: 11,
       status: "ACTIVE",
       sort: "updated_at",
       direction: "desc",

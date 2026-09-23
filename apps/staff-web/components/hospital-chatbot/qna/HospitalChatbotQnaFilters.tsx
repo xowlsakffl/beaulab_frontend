@@ -4,10 +4,8 @@ import { HOSPITAL_CHATBOT_QNA_STATUSES } from "@/lib/hospital-chatbot/qna";
 
 type HospitalChatbotQnaFiltersProps = {
   searchInput: string;
-  categoryInput: string;
   statusInput: string;
   onSearchInputChange: (value: string) => void;
-  onCategoryInputChange: (value: string) => void;
   onStatusInputChange: (value: string) => void;
   onApply: () => void;
   onReset: () => void;
@@ -16,10 +14,8 @@ type HospitalChatbotQnaFiltersProps = {
 
 export function HospitalChatbotQnaFilters({
   searchInput,
-  categoryInput,
   statusInput,
   onSearchInputChange,
-  onCategoryInputChange,
   onStatusInputChange,
   onApply,
   onReset,
@@ -38,24 +34,6 @@ export function HospitalChatbotQnaFilters({
             maxLength={100}
             placeholder="질문 또는 답변 검색"
             onChange={(event) => onSearchInputChange(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                onApply();
-              }
-            }}
-          />
-        </div>
-        <div>
-          <label className="mb-1.5 block staff-filter-inline-label" htmlFor="chatbot-qna-category">
-            분류
-          </label>
-          <InputField
-            id="chatbot-qna-category"
-            value={categoryInput}
-            maxLength={100}
-            placeholder="예: 병원회원"
-            onChange={(event) => onCategoryInputChange(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
                 event.preventDefault();
