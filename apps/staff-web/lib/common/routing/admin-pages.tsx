@@ -42,17 +42,22 @@ export const ADMIN_PAGE_DEFINITIONS: AdminPageDefinition[] = [
   },
   {
     slug: ["admin-settings", "db-pricing"],
-    title: "DB 단가비율 설정",
+    title: "DB 단가비용 설정",
     group: "운영 관리",
   },
   {
     slug: ["admin-settings", "ad-pricing"],
-    title: "광고비율 설정",
+    title: "광고비용 설정",
     group: "운영 관리",
   },
   {
     slug: ["user-manage", "users"],
-    title: "일반 회원",
+    title: "일반회원",
+    group: "회원",
+  },
+  {
+    slug: ["user-manage", "statistics"],
+    title: "일반회원 현황",
     group: "회원",
   },
   {
@@ -93,6 +98,11 @@ export const ADMIN_PAGE_DEFINITIONS: AdminPageDefinition[] = [
   {
     slug: ["customer-db-manage", "real-models"],
     title: "리얼모델 DB",
+    group: "고객 DB",
+  },
+  {
+    slug: ["customer-db-manage", "consultations"],
+    title: "비대면 상담 DB",
     group: "고객 DB",
   },
   {
@@ -187,7 +197,12 @@ export const ADMIN_PAGE_DEFINITIONS: AdminPageDefinition[] = [
   },
   {
     slug: ["content-manage", "banners"],
-    title: "배너",
+    title: "배너/팝업",
+    group: "이벤트 노출설정",
+  },
+  {
+    slug: ["content-manage", "reviews"],
+    title: "후기",
     group: "이벤트 노출설정",
   },
   {

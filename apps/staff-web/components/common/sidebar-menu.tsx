@@ -3,7 +3,6 @@ import { getStaticRoutePermissions, type StaticAdminRoutePath } from "@/lib/comm
 import type { NavigationBadgeMap } from "@/lib/common/navigation-badges";
 import {
   type SidebarNavItem,
-  BarChart3,
   Bell,
   Database,
   Hospital,
@@ -53,13 +52,6 @@ function routeSubItem(item: { name: string; path: StaticAdminRoutePath }): AppNa
   };
 }
 
-function routeItem(item: { name: string; path: StaticAdminRoutePath; icon: React.ReactNode }): AppNavItem {
-  return {
-    ...item,
-    requiredPermissions: getStaticRoutePermissions(item.path),
-  };
-}
-
 const hospitalDomainMenu: { main: AppNavItem[]; others: AppNavItem[] } = {
   main: [
     {
@@ -85,6 +77,7 @@ const hospitalDomainMenu: { main: AppNavItem[]; others: AppNavItem[] } = {
       name: "고객 DB",
       subItems: [
         routeSubItem({ name: "이벤트 DB", path: "/customer-db-manage/events" }),
+        routeSubItem({ name: "비대면 상담 DB", path: "/customer-db-manage/consultations" }),
         routeSubItem({ name: "리얼모델 DB", path: "/customer-db-manage/real-models" }),
       ],
     },
@@ -131,7 +124,10 @@ const hospitalDomainMenu: { main: AppNavItem[]; others: AppNavItem[] } = {
     {
       icon: <Users className={iconClass} />,
       name: "회원",
-      subItems: [routeSubItem({ name: "일반 회원", path: "/user-manage/users" })],
+      subItems: [
+        routeSubItem({ name: "일반회원", path: "/user-manage/users" }),
+        routeSubItem({ name: "일반회원 현황", path: "/user-manage/statistics" }),
+      ],
     },
     {
       icon: <Bell className={iconClass} />,
@@ -141,34 +137,25 @@ const hospitalDomainMenu: { main: AppNavItem[]; others: AppNavItem[] } = {
     {
       icon: <Tags className={iconClass} />,
       name: "프로모션 상품",
-      subItems: [
-        routeSubItem({ name: "병의원", path: "/promotion-manage/hospitals" }),
-        routeSubItem({ name: "일반회원", path: "/promotion-manage/users" }),
-      ],
+      subItems: [routeSubItem({ name: "병의원", path: "/promotion-manage/hospitals" })],
     },
     {
       icon: <SlidersHorizontal className={iconClass} />,
       name: "이벤트 노출설정",
       subItems: [
-        routeSubItem({ name: "기획전", path: "/content-manage/exhibitions" }),
-        routeSubItem({ name: "배너", path: "/content-manage/banners" }),
-        routeSubItem({ name: "팝업", path: "/content-manage/popups" }),
+        routeSubItem({ name: "배너/팝업", path: "/content-manage/banners" }),
         routeSubItem({ name: "이벤트", path: "/admin-settings/event-display-positions" }),
+        routeSubItem({ name: "후기", path: "/content-manage/reviews" }),
         routeSubItem({ name: "동영상", path: "/content-manage/videos" }),
       ],
     },
-    routeItem({
-      icon: <BarChart3 className={iconClass} />,
-      name: "통계",
-      path: "/statistics-manage/statistics",
-    }),
     {
       icon: <Settings className={iconClass} />,
       name: "운영 관리",
       subItems: [
         routeSubItem({ name: "직원 계정 관리", path: "/admin-settings/staff" }),
-        routeSubItem({ name: "DB 단가비율 설정", path: "/admin-settings/db-pricing" }),
-        routeSubItem({ name: "광고비율 설정", path: "/admin-settings/ad-pricing" }),
+        routeSubItem({ name: "DB 단가비용 설정", path: "/admin-settings/db-pricing" }),
+        routeSubItem({ name: "광고비용 설정", path: "/admin-settings/ad-pricing" }),
       ],
     },
     {
