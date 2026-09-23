@@ -69,27 +69,6 @@ function SelectionCheckbox({
   );
 }
 
-function FeatureBadge({ label }: { label: string }) {
-  return (
-    <span className="inline-flex rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-600">
-      {label}
-    </span>
-  );
-}
-
-function renderBestBadges(row: HospitalReviewRow) {
-  if (!row.isMainFeatured && !row.isSubFeatured) {
-    return "-";
-  }
-
-  return (
-    <div className="flex flex-wrap gap-1">
-      {row.isMainFeatured ? <FeatureBadge label="메인" /> : null}
-      {row.isSubFeatured ? <FeatureBadge label="부위" /> : null}
-    </div>
-  );
-}
-
 function renderCategoryBadges(row: HospitalReviewRow) {
   return <CategoryBadgeList values={[row.categoryName]} title={row.categoryName} />;
 }
@@ -274,13 +253,6 @@ function buildHospitalReviewColumns({
           />
         </span>
       ),
-    },
-    {
-      key: "featured",
-      headerClassName: `${headerBaseClass} lg:w-[58px] xl:w-[4.5%]`,
-      cellClassName: `${cellBaseClass} lg:w-[58px] xl:w-[4.5%]`,
-      header: "베스트",
-      render: renderBestBadges,
     },
     {
       key: "likeCount",

@@ -13,7 +13,6 @@ import {
 } from "@beaulab/ui-admin";
 
 import {
-  HOSPITAL_REVIEW_BEST_OPTIONS,
   HOSPITAL_REVIEW_DATE_PRESET_OPTIONS,
   HOSPITAL_REVIEW_METRIC_OPTIONS,
   HOSPITAL_REVIEW_RATING_OPTIONS,
@@ -42,7 +41,6 @@ type HospitalReviewsFilterPanelProps = {
   onToggleAllRating: () => void;
   onVisibilityChange: (value: string) => void;
   onReportStatusChange: (value: string) => void;
-  onBestChange: (value: string) => void;
   onMetricFieldChange: (value: string) => void;
   onMetricMinChange: (value: string) => void;
   onMetricMaxChange: (value: string) => void;
@@ -76,7 +74,6 @@ export function HospitalReviewsFilterPanel({
   onToggleAllRating,
   onVisibilityChange,
   onReportStatusChange,
-  onBestChange,
   onMetricFieldChange,
   onMetricMinChange,
   onMetricMaxChange,
@@ -199,20 +196,7 @@ export function HospitalReviewsFilterPanel({
             </div>
           </div>
 
-          <div className={`${filterRowClass} xl:col-span-2`}>
-            <span className={inlineLabelClass}>베스트</span>
-            <div className="min-w-0 flex-1">
-              <SingleCheckboxFilterDropdown
-                label="베스트"
-                hideLabel
-                value={draftFilters.best}
-                options={HOSPITAL_REVIEW_BEST_OPTIONS}
-                onChange={onBestChange}
-              />
-            </div>
-          </div>
-
-          <div className={`${filterRowClass} xl:col-span-2`}>
+          <div className={`${filterRowClass} xl:col-span-3`}>
             <span className={inlineLabelClass}>평점</span>
             <CheckboxFilterDropdown
               label="평점"
@@ -228,7 +212,7 @@ export function HospitalReviewsFilterPanel({
             />
           </div>
 
-          <div className={`${filterRowClass} xl:col-span-2`}>
+          <div className={`${filterRowClass} xl:col-span-3`}>
             <span className={inlineLabelClass}>상태</span>
             <div className="min-w-0 flex-1">
               <SingleCheckboxFilterDropdown

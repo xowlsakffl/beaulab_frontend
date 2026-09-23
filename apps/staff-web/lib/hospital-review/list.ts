@@ -94,8 +94,6 @@ export type HospitalReviewApiItem = {
   cost?: number | null;
   rating?: number | null;
   status?: string | null;
-  is_main_featured?: boolean | null;
-  is_sub_featured?: boolean | null;
   like_count?: number | null;
   save_count?: number | null;
   comment_count?: number | null;
@@ -120,8 +118,6 @@ export type HospitalReviewRow = {
   visibilityChangeLocked: boolean;
   reportStatus: string;
   reportStatusLabel: string;
-  isMainFeatured: boolean;
-  isSubFeatured: boolean;
   likeCount: number;
   saveCount: number;
   commentCount: number;
@@ -134,8 +130,6 @@ export type HospitalReviewSortField =
   | "cost"
   | "rating"
   | "status"
-  | "is_main_featured"
-  | "is_sub_featured"
   | "view_count"
   | "comment_count"
   | "like_count"
@@ -159,7 +153,6 @@ export type HospitalReviewFilters = {
   visibilityStatus: string;
   reportStatus: string;
   ratings: string[];
-  best: string;
   metricField: HospitalReviewMetricField;
   metricMin: string;
   metricMax: string;
@@ -176,8 +169,6 @@ export type HospitalReviewsQuery = {
   category_domain: string;
   category_ids?: string;
   ratings?: string;
-  is_main_featured?: "1";
-  is_sub_featured?: "1";
   metric?: HospitalReviewMetricField;
   metric_min?: string;
   metric_max?: string;
@@ -222,7 +213,6 @@ export const DEFAULT_HOSPITAL_REVIEW_FILTERS: HospitalReviewFilters = {
   visibilityStatus: "",
   reportStatus: "",
   ratings: [],
-  best: "",
   metricField: "",
   metricMin: "",
   metricMax: "",
@@ -247,12 +237,6 @@ export const HOSPITAL_REVIEW_RATING_OPTIONS: CheckboxFilterOption[] = [
   { value: "5", label: "5점" },
 ];
 
-export const HOSPITAL_REVIEW_BEST_OPTIONS = [
-  { value: "", label: "전체" },
-  { value: "main", label: "메인" },
-  { value: "sub", label: "부위" },
-];
-
 export const HOSPITAL_REVIEW_METRIC_OPTIONS: { value: HospitalReviewMetricField; label: string }[] = [
   { value: "", label: "선택" },
   { value: "like_count", label: "좋아요수" },
@@ -270,8 +254,6 @@ const HOSPITAL_REVIEW_SORT_FIELDS = new Set<HospitalReviewSortField>([
   "cost",
   "rating",
   "status",
-  "is_main_featured",
-  "is_sub_featured",
   "view_count",
   "comment_count",
   "like_count",
@@ -377,8 +359,6 @@ export function normalizeHospitalReview(item: HospitalReviewApiItem): HospitalRe
     visibilityChangeLocked: isVisibilityLockedByReport(item.report),
     reportStatus: normalizePostManagementStatus(item.report, status),
     reportStatusLabel: formatPostManagementStatusLabel(item.report, status),
-    isMainFeatured: Boolean(item.is_main_featured),
-    isSubFeatured: Boolean(item.is_sub_featured),
     likeCount: Number(item.like_count ?? 0),
     saveCount: Number(item.save_count ?? 0),
     commentCount: Number(item.comment_count ?? 0),
@@ -451,11 +431,6 @@ export function parseHospitalReviewsTableState(searchParams: URLSearchParams) {
     metricParam && HOSPITAL_REVIEW_METRIC_VALUE_SET.has(metricParam as HospitalReviewMetricField)
       ? (metricParam as HospitalReviewMetricField)
       : DEFAULT_HOSPITAL_REVIEW_FILTERS.metricField;
-  const best = parseBooleanParam(searchParams.get("is_main_featured"))
-    ? "main"
-    : parseBooleanParam(searchParams.get("is_sub_featured"))
-      ? "sub"
-      : "";
   const startDate = searchParams.get("start_date") ?? "";
   const endDate = searchParams.get("end_date") ?? "";
   const createdDateState = buildHospitalReviewDateState(startDate, endDate);
@@ -482,7 +457,6 @@ export function parseHospitalReviewsTableState(searchParams: URLSearchParams) {
       visibilityStatus: HOSPITAL_REVIEW_VISIBILITY_VALUE_SET.has(visibilityStatus) ? visibilityStatus : "",
       reportStatus: VISIBLE_REPORT_STATUS_VALUE_SET.has(reportStatus) ? reportStatus : "",
       ratings,
-      best,
       metricField,
       metricMin: normalizeMetricBound(searchParams.get("metric_min")),
       metricMax: normalizeMetricBound(searchParams.get("metric_max")),
@@ -543,9 +517,6 @@ export function buildHospitalReviewsQuery({
   const ratings = uniqueAllowedValues(appliedFilters.ratings, HOSPITAL_REVIEW_RATING_VALUE_SET);
   if (ratings.length > 0) query.ratings = ratings.join(",");
 
-  if (appliedFilters.best === "main") query.is_main_featured = "1";
-  if (appliedFilters.best === "sub") query.is_sub_featured = "1";
-
   if (appliedFilters.startDate) query.start_date = appliedFilters.startDate;
   if (appliedFilters.endDate) query.end_date = appliedFilters.endDate;
 
@@ -570,8 +541,6 @@ export function buildHospitalReviewsQueryString(query: HospitalReviewsQuery) {
   params.set("category_domain", query.category_domain);
   if (query.category_ids) params.set("category_ids", query.category_ids);
   if (query.ratings) params.set("ratings", query.ratings);
-  if (query.is_main_featured) params.set("is_main_featured", query.is_main_featured);
-  if (query.is_sub_featured) params.set("is_sub_featured", query.is_sub_featured);
   if (query.metric) params.set("metric", query.metric);
   if (query.metric_min) params.set("metric_min", query.metric_min);
   if (query.metric_max) params.set("metric_max", query.metric_max);
@@ -599,10 +568,6 @@ function normalizePositiveIdParam(value: string | null) {
   const normalized = (value ?? "").trim();
 
   return /^[1-9]\d*$/.test(normalized) ? normalized : "";
-}
-
-function parseBooleanParam(value: string | null) {
-  return value === "1" || value === "true";
 }
 
 function uniqueAllowedValues(values: string[], allowedSet: Set<string>) {

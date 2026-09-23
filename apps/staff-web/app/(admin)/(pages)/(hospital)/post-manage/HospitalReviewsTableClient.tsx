@@ -497,7 +497,6 @@ export function HospitalReviewsTableClient({ type }: HospitalReviewsTableClientP
           onToggleAllRating={() => toggleAllDraftArrayValues("ratings", HOSPITAL_REVIEW_RATING_OPTIONS)}
           onVisibilityChange={(value) => setDraftFilters((prev) => ({ ...prev, visibilityStatus: value }))}
           onReportStatusChange={(value) => setDraftFilters((prev) => ({ ...prev, reportStatus: value }))}
-          onBestChange={(value) => setDraftFilters((prev) => ({ ...prev, best: value }))}
           onMetricFieldChange={changeMetricField}
           onMetricMinChange={(value) =>
             setDraftFilters((prev) => ({ ...prev, metricMin: normalizeMetricBound(value) }))

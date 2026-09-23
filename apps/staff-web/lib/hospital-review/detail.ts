@@ -93,8 +93,6 @@ export type HospitalReviewDetailResponse = {
   cost?: number | null;
   rating?: number | null;
   status?: string | null;
-  is_main_featured?: boolean | null;
-  is_sub_featured?: boolean | null;
   view_count?: number | null;
   comment_count?: number | null;
   like_count?: number | null;
@@ -178,18 +176,6 @@ export function labelHospitalReviewHistoryChange(history: HospitalReviewOperatio
 
   if (history.field === "warning_status") {
     return labelHospitalReviewWarningHistoryStatus(history);
-  }
-
-  if (history.field === "is_main_featured") {
-    return stringifyHistoryValue(history.after_value) === "true" || stringifyHistoryValue(history.after_value) === "1"
-      ? "메인 베스트"
-      : "메인 베스트 해제";
-  }
-
-  if (history.field === "is_sub_featured") {
-    return stringifyHistoryValue(history.after_value) === "true" || stringifyHistoryValue(history.after_value) === "1"
-      ? "부위 베스트"
-      : "부위 베스트 해제";
   }
 
   return history.action?.trim() || "-";
