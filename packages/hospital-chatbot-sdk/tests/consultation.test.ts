@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  closedNotice,
   elapsedSeconds,
   formatDuration,
   isActiveConsultation,
@@ -58,5 +59,35 @@ describe("formatDuration", () => {
 
   it("clamps negatives instead of rendering a minus sign", () => {
     expect(formatDuration(-10)).toBe("0초");
+  });
+});
+
+describe("closedNotice", () => {
+  it("uses the close reason when the server told us one", () => {
+    expect(closedNotice("WAITING", consultation({ status: "CANCELED", close_reason: "WAITING_TIMEOUT" }))).toBe(
+      "대기 시간이 초과되어 상담 요청이 취소되었습니다. 다시 요청해 주세요.",
+    );
+    expect(closedNotice("CONNECTED", consultation({ status: "ENDED", close_reason: "AGENT_COMPLETED" }))).toBe(
+      "상담이 종료되었습니다. 이용해 주셔서 감사합니다.",
+    );
+    expect(closedNotice("WAITING", consultation({ status: "CANCELED", close_reason: "USER_CANCELED" }))).toBe(
+      "상담 요청을 취소했습니다.",
+    );
+  });
+
+  it("falls back to the previous status when the consultation is simply gone", () => {
+    // 활성 상담 조회는 끝난 상담을 돌려주지 않는다. 사유를 모를 때가 정상이다.
+    expect(closedNotice("WAITING", null)).toBe("상담 요청이 종료되었습니다. 다시 요청해 주세요.");
+    expect(closedNotice("CONNECTED", null)).toBe("상담이 종료되었습니다. 이용해 주셔서 감사합니다.");
+  });
+
+  it("never returns an empty string, even with no context at all", () => {
+    expect(closedNotice(null, null)).not.toBe("");
+  });
+
+  it("ignores a close reason it does not recognize", () => {
+    expect(closedNotice("WAITING", consultation({ status: "CANCELED", close_reason: "SOMETHING_NEW" }))).toBe(
+      "상담 요청이 종료되었습니다. 다시 요청해 주세요.",
+    );
   });
 });

@@ -24,6 +24,8 @@ const STATUS_TABS: { key: string; label: string; statuses: HospitalChatbotConsul
   { key: "active", label: "대기·진행", statuses: ACTIVE_CONSULTATION_STATUSES },
   { key: "waiting", label: "대기만", statuses: ["WAITING"] },
   { key: "connected", label: "진행만", statuses: ["CONNECTED"] },
+  // 대기 시간 초과로 자동 취소된 건을 상담원이 확인할 수 있어야 한다.
+  { key: "closed", label: "종료·취소", statuses: ["ENDED", "CANCELED"] },
 ];
 
 export default function HospitalChatbotConsultationsPageClient() {
@@ -144,11 +146,24 @@ export default function HospitalChatbotConsultationsPageClient() {
 
   const waitingCount = React.useMemo(() => rows.filter((row) => row.status === "WAITING").length, [rows]);
 
+  // rows는 한 페이지 분량이다. 뒤에 더 있으면 "이 페이지" 기준임을 밝힌다.
+  const waitingLabel = React.useMemo(() => {
+    if (waitingCount === 0) return null;
+    const hasMorePages = (meta?.last_page ?? 1) > 1;
+    return hasMorePages ? `이 페이지 대기 ${waitingCount}건` : `대기 ${waitingCount}건`;
+  }, [meta, waitingCount]);
+
+  const timedOutCount = React.useMemo(
+    () => rows.filter((row) => row.closeReason === "대기 시간 초과").length,
+    [rows],
+  );
+
   return (
     <div className="space-y-4">
       <div className="rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3 text-sm text-blue-900">
         병원 관리자가 요청한 상담원 연결 목록입니다. 실시간 갱신은 아직 없어 {POLL_INTERVAL_MS / 1000}초마다 새로
-        불러옵니다. 연결은 먼저 누른 상담원 한 명만 성공합니다.
+        불러옵니다. 연결은 먼저 누른 상담원 한 명만 성공합니다. 아무도 연결하지 않은 요청은 30분 뒤 자동으로
+        취소되며, 종료·취소 탭에서 사유를 확인할 수 있습니다.
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -171,8 +186,9 @@ export default function HospitalChatbotConsultationsPageClient() {
         </div>
 
         <div className="flex items-center gap-3">
-          {waitingCount > 0 ? (
-            <span className="text-sm font-semibold text-amber-700">대기 {waitingCount}건</span>
+          {waitingLabel ? <span className="text-sm font-semibold text-amber-700">{waitingLabel}</span> : null}
+          {timedOutCount > 0 ? (
+            <span className="text-sm font-semibold text-error-600">대기 시간 초과 {timedOutCount}건</span>
           ) : null}
           <Button type="button" variant="outline" size="sm" disabled={refreshing} onClick={refresh}>
             {refreshing ? "새로고침 중..." : "새로고침"}

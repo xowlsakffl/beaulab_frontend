@@ -71,6 +71,26 @@ function buildColumns({
       render: (row) => row.assignedStaffName,
     },
     {
+      key: "closeReason",
+      header: "종료 사유",
+      headerClassName: `${headerClass} w-[130px]`,
+      cellClassName: cellClass,
+      render: (row) =>
+        row.closeReason ? (
+          <span
+            className={
+              row.closeReason === "대기 시간 초과"
+                ? "font-medium text-error-600"
+                : "text-gray-600"
+            }
+          >
+            {row.closeReason}
+          </span>
+        ) : (
+          <span className="text-gray-400">-</span>
+        ),
+    },
+    {
       key: "actions",
       header: "동작",
       headerClassName: `${headerClass} w-[150px]`,
@@ -96,7 +116,7 @@ function buildColumns({
           return <span className="text-theme-xs text-gray-400">담당 상담원만 종료할 수 있습니다</span>;
         }
 
-        return <span className="text-theme-xs text-gray-400">{row.closeReason ?? "-"}</span>;
+        return <span className="text-theme-xs text-gray-400">-</span>;
       },
     },
   ];
@@ -130,13 +150,13 @@ export function HospitalChatbotConsultationTable({
   return (
     <DataTable
       {...props}
-      tableClassName="w-full min-w-[960px] table-fixed"
+      tableClassName="w-full min-w-[1090px] table-fixed"
       columns={columns}
       getRowKey={(row) => row.id}
       getRowClassName={(row) => (row.status === "WAITING" ? "bg-amber-50/50" : undefined)}
       loadingVariant="spinner"
       loadingLabel="상담 목록 불러오는 중"
-      emptyText="대기 중이거나 진행 중인 상담이 없습니다."
+      emptyText="조건에 맞는 상담이 없습니다."
     />
   );
 }
