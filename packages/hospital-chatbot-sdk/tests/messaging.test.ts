@@ -313,6 +313,44 @@ describe("상담 전 보던 질문", () => {
     expect(shadow().querySelector(".qna-context-answer")?.textContent).toBe("가입 답변");
   });
 
+  it("보던 질문 id를 상담 요청에 실어 보낸다", async () => {
+    const requested: (number | null)[] = [];
+
+    await mountConnected({
+      loadActiveConsultation: async () => null,
+      requestConsultation: async ({ contextQnaId }) => {
+        requested.push(contextQnaId);
+        return waiting();
+      },
+    });
+
+    const categories = [...shadow().querySelectorAll<HTMLButtonElement>(".category")];
+    categories[0]?.click();
+    const questions = [...shadow().querySelectorAll<HTMLButtonElement>(".question:not(.category)")];
+    questions[0]?.click();
+
+    [...shadow().querySelectorAll<HTMLButtonElement>(".connect-cta")]
+      .find((button) => button.textContent?.includes("상담원 연결"))
+      ?.click();
+    await flush();
+
+    // 서버까지 가야 상담원이 본다. 화면에만 그리면 요청자만 아는 맥락이다.
+    expect(requested).toEqual([QNAS[0].id]);
+  });
+
+  it("서버가 남긴 사본을 Q&A 목록보다 먼저 쓴다", async () => {
+    // 상담을 연 뒤 Q&A가 고쳐졌다. 요청자가 읽던 글은 서버 사본에만 남아 있다.
+    await mountConnected({
+      loadActiveConsultation: async () => ({
+        ...connected(),
+        context_qna: { id: QNAS[0].id, question: "그때 읽던 질문", answer: "그때 읽던 답변" },
+      }),
+    });
+
+    expect(shadow().querySelector(".qna-context-question")?.textContent).toBe("그때 읽던 질문");
+    expect(shadow().querySelector(".qna-context-answer")?.textContent).toBe("그때 읽던 답변");
+  });
+
   it("질문을 보지 않고 바로 연결하면 맥락 카드를 붙이지 않는다", async () => {
     await mountConnected({
       loadActiveConsultation: async () => null,

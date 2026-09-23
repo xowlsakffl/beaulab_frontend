@@ -507,10 +507,10 @@ export function appendConversation(self: HospitalChatbot): void {
  * 사용자는 무엇을 묻다가 사람을 불렀는지 기억하고, 상담원은 그 맥락을 안 상태로 시작한다.
  */
 export function appendQnaContext(self: HospitalChatbot): void {
-  if (!self.body || self.contextQnaId === null) return;
+  if (!self.body) return;
 
-  const qna = self.qnas.find((item) => item.id === self.contextQnaId);
-  if (!qna) return;
+  const context = contextQna(self);
+  if (!context) return;
 
   const card = element(self, "div", "qna-context");
 
@@ -519,14 +519,33 @@ export function appendQnaContext(self: HospitalChatbot): void {
   card.append(label);
 
   const question = element(self, "p", "qna-context-question");
-  question.textContent = qna.question;
+  question.textContent = context.question;
   card.append(question);
 
-  const answer = element(self, "p", "qna-context-answer");
-  answer.textContent = qna.answer;
-  card.append(answer);
+  if (context.answer) {
+    const answer = element(self, "p", "qna-context-answer");
+    answer.textContent = context.answer;
+    card.append(answer);
+  }
 
   self.body.append(card);
+}
+
+/**
+ * 맥락 질문을 고른다.
+ *
+ * 서버가 상담에 붙여 준 사본이 정본이다. 그것만이 새로고침을 견디고,
+ * Q&A가 그 뒤 고쳐져도 요청 당시 글을 그대로 보여 준다.
+ * 로컬 선택은 응답이 오기 전 잠깐과 예전 서버를 위한 받침이다.
+ */
+function contextQna(self: HospitalChatbot): { question: string; answer: string | null } | null {
+  const fromServer = self.consultation?.context_qna;
+  if (fromServer && fromServer.question.trim() !== "") return fromServer;
+
+  if (self.contextQnaId === null) return null;
+
+  const qna = self.qnas.find((item) => item.id === self.contextQnaId);
+  return qna ? { question: qna.question, answer: qna.answer } : null;
 }
 
 /** 전송 버튼만 켜고 끈다. 입력할 때마다 전체를 다시 그리지 않기 위해서다. */
