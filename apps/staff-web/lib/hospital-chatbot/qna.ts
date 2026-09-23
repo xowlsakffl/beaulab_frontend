@@ -57,6 +57,9 @@ export type HospitalChatbotQnaQuery = {
   page: number;
 };
 
+/** 백엔드 sort_order 컬럼이 unsigned int라 그 상한을 그대로 따른다. */
+export const MAX_HOSPITAL_CHATBOT_QNA_SORT_ORDER = 4_294_967_295;
+
 export const DEFAULT_HOSPITAL_CHATBOT_QNA_FORM: HospitalChatbotQnaForm = {
   category: "",
   question: "",
@@ -106,8 +109,14 @@ export function validateHospitalChatbotQnaForm(form: HospitalChatbotQnaForm) {
   if (form.question.trim().length > 255) return "질문은 255자 이하로 입력해 주세요.";
   if (form.answer.trim().length > 10_000) return "답변은 10,000자 이하로 입력해 주세요.";
 
-  const sortOrder = Number(form.sortOrder);
+  const rawSortOrder = form.sortOrder.trim();
+  if (!rawSortOrder) return "노출 순서를 입력해 주세요.";
+
+  const sortOrder = Number(rawSortOrder);
   if (!Number.isInteger(sortOrder) || sortOrder < 0) return "노출 순서는 0 이상의 정수로 입력해 주세요.";
+  if (sortOrder > MAX_HOSPITAL_CHATBOT_QNA_SORT_ORDER) {
+    return `노출 순서는 ${MAX_HOSPITAL_CHATBOT_QNA_SORT_ORDER.toLocaleString()} 이하로 입력해 주세요.`;
+  }
 
   return null;
 }
@@ -118,12 +127,12 @@ export function buildHospitalChatbotQnaPayload(form: HospitalChatbotQnaForm) {
     question: form.question.trim(),
     answer: form.answer.trim(),
     status: form.status,
-    sort_order: Number(form.sortOrder),
+    sort_order: Number(form.sortOrder.trim()),
   };
 }
 
 export function parseHospitalChatbotQnaTableState(searchParams: URLSearchParams) {
-  const statusParam = searchParams.get("status");
+  const statusParam = searchParams.get("status") ?? "";
   const status = HOSPITAL_CHATBOT_QNA_STATUSES.some((item) => item.value === statusParam) ? statusParam : "";
   const pageParam = Number(searchParams.get("page"));
   const allowedSorts = new Set<HospitalChatbotQnaSortField>([
@@ -141,8 +150,8 @@ export function parseHospitalChatbotQnaTableState(searchParams: URLSearchParams)
   return {
     q: searchParams.get("q")?.trim() ?? "",
     category: searchParams.get("category")?.trim() ?? "",
-    status: status ?? "",
-    page: Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1,
+    status,
+    page: Number.isInteger(pageParam) && pageParam > 0 ? pageParam : 1,
     sortState: {
       field:
         sortParam && allowedSorts.has(sortParam as HospitalChatbotQnaSortField)

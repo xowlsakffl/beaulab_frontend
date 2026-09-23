@@ -5,14 +5,11 @@ import { isApiSuccess } from "@beaulab/types";
 import {
   createHospitalChatbot,
   type HospitalChatbotQna,
-  type HospitalChatbotInstance,
 } from "@beaulab/hospital-chatbot-sdk";
 
 import { hospitalApi } from "@/lib/common/api";
 
 export function HospitalChatbotSdkMount() {
-  const instanceRef = React.useRef<HospitalChatbotInstance | null>(null);
-
   React.useEffect(() => {
     const chatbot = createHospitalChatbot({
       title: "뷰랩 도움말",
@@ -31,11 +28,9 @@ export function HospitalChatbotSdkMount() {
     });
 
     chatbot.mount();
-    instanceRef.current = chatbot;
 
     return () => {
       chatbot.destroy();
-      instanceRef.current = null;
     };
   }, []);
 

@@ -82,6 +82,9 @@ class HospitalChatbot implements HospitalChatbotInstance {
   private selectedQnaId: number | null = null;
   private state: ViewState = "loading";
   private isOpen = false;
+  private hasLoaded = false;
+  private errorMessage: string | null = null;
+  private lastFocused: Element | null = null;
 
   constructor(private readonly config: HospitalChatbotConfig) {
     this.isOpen = config.initiallyOpen ?? false;
@@ -95,6 +98,7 @@ class HospitalChatbot implements HospitalChatbotInstance {
     this.host.dataset.beaulabHospitalChatbot = "";
     this.shadow = this.host.attachShadow({ mode: "open" });
     this.shadow.append(this.createStyle(), this.createRoot());
+    this.host.addEventListener("keydown", this.handleKeyDown);
     (target ?? document.body).append(this.host);
 
     if (this.isOpen) void this.loadQnas();
@@ -102,12 +106,13 @@ class HospitalChatbot implements HospitalChatbotInstance {
 
   open(): void {
     if (!this.host) this.mount();
+    this.lastFocused = document.activeElement;
     this.isOpen = true;
     this.panel?.setAttribute("data-open", "true");
     this.launcher?.setAttribute("aria-expanded", "true");
     this.config.onEvent?.({ type: "opened" });
-    if (this.qnas.length === 0 && this.state !== "loading") this.state = "loading";
-    if (this.qnas.length === 0) void this.loadQnas();
+    if (this.hasLoaded) this.panel?.focus();
+    else void this.loadQnas();
   }
 
   close(): void {
@@ -115,11 +120,15 @@ class HospitalChatbot implements HospitalChatbotInstance {
     this.panel?.setAttribute("data-open", "false");
     this.launcher?.setAttribute("aria-expanded", "false");
     this.config.onEvent?.({ type: "closed" });
+    if (this.lastFocused instanceof HTMLElement && this.lastFocused.isConnected) this.lastFocused.focus();
+    else this.launcher?.focus();
+    this.lastFocused = null;
   }
 
   destroy(): void {
     this.abortController?.abort();
     this.abortController = null;
+    this.host?.removeEventListener("keydown", this.handleKeyDown);
     this.host?.remove();
     this.host = null;
     this.shadow = null;
@@ -128,7 +137,17 @@ class HospitalChatbot implements HospitalChatbotInstance {
     this.launcher = null;
     this.qnas = [];
     this.selectedQnaId = null;
+    this.hasLoaded = false;
+    this.errorMessage = null;
+    this.lastFocused = null;
+    this.state = "loading";
   }
+
+  private readonly handleKeyDown = (event: KeyboardEvent): void => {
+    if (event.key !== "Escape" || !this.isOpen) return;
+    event.stopPropagation();
+    this.close();
+  };
 
   private createStyle(): HTMLStyleElement {
     const style = document.createElement("style");
@@ -143,7 +162,9 @@ class HospitalChatbot implements HospitalChatbotInstance {
     this.panel = document.createElement("section");
     this.panel.className = "panel";
     this.panel.dataset.open = String(this.isOpen);
+    this.panel.setAttribute("role", "dialog");
     this.panel.setAttribute("aria-label", this.config.title ?? "뷰랩 도움말");
+    this.panel.tabIndex = -1;
     this.panel.append(this.createHeader());
 
     this.body = document.createElement("div");
@@ -202,12 +223,17 @@ class HospitalChatbot implements HospitalChatbotInstance {
       if (controller.signal.aborted || this.abortController !== controller) return;
       this.qnas = [...qnas].sort((left, right) => left.sort_order - right.sort_order || left.id - right.id);
       this.state = "questions";
+      this.hasLoaded = true;
+      this.errorMessage = null;
       this.config.onEvent?.({ type: "qnas-loaded", count: this.qnas.length });
       this.render();
+      if (this.isOpen) this.panel?.focus();
     } catch (error) {
       if (controller.signal.aborted || this.abortController !== controller) return;
       const message = error instanceof Error && error.message ? error.message : "Q&A를 불러오지 못했습니다.";
       this.state = "error";
+      this.hasLoaded = false;
+      this.errorMessage = message;
       this.config.onEvent?.({ type: "error", message });
       this.render();
     }
@@ -226,7 +252,7 @@ class HospitalChatbot implements HospitalChatbotInstance {
 
     if (this.state === "error") {
       const center = this.element("div", "center");
-      center.append(this.text("Q&A를 불러오지 못했습니다.\n잠시 후 다시 시도해 주세요."));
+      center.append(this.text(`${this.errorMessage ?? "Q&A를 불러오지 못했습니다."}\n잠시 후 다시 시도해 주세요.`));
       const retry = this.element("button", "retry") as HTMLButtonElement;
       retry.type = "button";
       retry.textContent = "다시 시도";
@@ -274,7 +300,9 @@ class HospitalChatbot implements HospitalChatbotInstance {
     const categories = new Map<string, HospitalChatbotQna[]>();
     for (const qna of this.qnas) {
       const category = qna.category || "기타";
-      categories.set(category, [...(categories.get(category) ?? []), qna]);
+      const group = categories.get(category);
+      if (group) group.push(qna);
+      else categories.set(category, [qna]);
     }
 
     categories.forEach((items, category) => {
