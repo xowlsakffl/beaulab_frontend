@@ -93,6 +93,26 @@ describe("hospital chatbot consultations", () => {
     expect(formatWaitingDuration(-5)).toBe("-");
   });
 
+  it("맥락 Q&A는 질문이 있을 때만 남긴다", () => {
+    const withContext = normalizeHospitalChatbotConsultation(
+      apiItem({ context_qna: { id: 3, question: "  가입 승인은 얼마나 걸리나요?  ", answer: "1~2일" } }),
+    );
+    expect(withContext.contextQna).toEqual({ question: "가입 승인은 얼마나 걸리나요?", answer: "1~2일" });
+
+    // 맥락 없이 바로 부른 상담이 더 흔하다. 빈 카드를 그리면 안 된다.
+    expect(normalizeHospitalChatbotConsultation(apiItem()).contextQna).toBeNull();
+    expect(
+      normalizeHospitalChatbotConsultation(apiItem({ context_qna: { id: 3, question: "   ", answer: "답" } }))
+        .contextQna,
+    ).toBeNull();
+
+    // 답변만 비면 질문은 그대로 보여 준다.
+    expect(
+      normalizeHospitalChatbotConsultation(apiItem({ context_qna: { id: 3, question: "질문", answer: null } }))
+        .contextQna,
+    ).toEqual({ question: "질문", answer: null });
+  });
+
   it("serializes the status filter the way the backend parses it", () => {
     expect(buildHospitalChatbotConsultationQuery({ status: ["WAITING", "CONNECTED"], page: 2 })).toEqual({
       status: "WAITING,CONNECTED",

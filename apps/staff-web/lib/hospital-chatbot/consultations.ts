@@ -25,6 +25,13 @@ export type HospitalChatbotConsultationApiItem = {
   last_message_at: string | null;
   last_message_sequence: number;
   source_page_path: string | null;
+  /** 상담을 부르기 직전에 요청자가 보던 Q&A. 서버가 요청 시점 본문을 복사해 둔다. */
+  context_qna?: { id: number | null; question: string; answer: string | null } | null;
+};
+
+export type HospitalChatbotConsultationContext = {
+  question: string;
+  answer: string | null;
 };
 
 export type HospitalChatbotConsultationRow = {
@@ -41,6 +48,7 @@ export type HospitalChatbotConsultationRow = {
   waitingLabel: string;
   closeReason: string | null;
   sourcePagePath: string | null;
+  contextQna: HospitalChatbotConsultationContext | null;
 };
 
 const CLOSE_REASON_LABELS: Record<string, string> = {
@@ -94,7 +102,24 @@ export function normalizeHospitalChatbotConsultation(
     waitingLabel: formatWaitingDuration(item.waiting_seconds),
     closeReason: closeReasonLabel(item.close_reason),
     sourcePagePath: item.source_page_path,
+    contextQna: normalizeConsultationContext(item.context_qna),
   };
+}
+
+/**
+ * 맥락 Q&A를 화면용으로 다듬는다.
+ *
+ * 질문이 비면 보여 줄 것이 없다. 답변만 남은 카드는 무엇에 대한 답인지 알 수 없어
+ * 오히려 헷갈린다. 맥락을 남기지 않고 바로 부른 상담도 흔하므로 null이 정상이다.
+ */
+export function normalizeConsultationContext(
+  context: HospitalChatbotConsultationApiItem["context_qna"],
+): HospitalChatbotConsultationContext | null {
+  const question = context?.question?.trim();
+  if (!question) return null;
+
+  const answer = context?.answer?.trim();
+  return { question, answer: answer || null };
 }
 
 export type HospitalChatbotConsultationQuery = {
