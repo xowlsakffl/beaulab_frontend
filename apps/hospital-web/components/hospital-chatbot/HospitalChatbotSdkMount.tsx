@@ -6,10 +6,12 @@ import {
   createHospitalChatbot,
   type HospitalChatbotAvailability,
   type HospitalChatbotConsultation,
+  type HospitalChatbotMessage,
   type HospitalChatbotQna,
 } from "@beaulab/hospital-chatbot-sdk";
 
 import { hospitalApi } from "@/lib/common/api";
+import { realtime } from "@/lib/common/realtime";
 
 /** 상담 API는 운영시간과 상담 상태를 함께 돌려준다. */
 type ConsultationEnvelope = {
@@ -90,6 +92,55 @@ export function HospitalChatbotSdkMount() {
         }
 
         return response.data.consultation;
+      },
+      loadMessages: async ({ consultationId, afterSequence, signal }) => {
+        const response = await hospitalApi.get<HospitalChatbotMessage[]>(
+          `/hospital-chatbot/consultations/${consultationId}/messages`,
+          afterSequence === null ? undefined : { after_sequence: afterSequence },
+          { signal, latestKey: "hospital-chatbot:messages" },
+        );
+
+        if (!isApiSuccess(response)) {
+          throw new Error(response.error.message || "대화를 불러오지 못했습니다.");
+        }
+
+        const meta = response.meta as { last_sequence?: number } | null;
+
+        return { items: response.data, lastSequence: Number(meta?.last_sequence ?? 0) };
+      },
+      sendMessage: async ({ consultationId, content, clientMessageId, signal }) => {
+        const response = await hospitalApi.post<HospitalChatbotMessage>(
+          `/hospital-chatbot/consultations/${consultationId}/messages`,
+          { content, client_message_id: clientMessageId },
+          undefined,
+          { signal },
+        );
+
+        if (!isApiSuccess(response)) {
+          throw new Error(response.error.message || "메시지를 보내지 못했습니다.");
+        }
+
+        return response.data;
+      },
+      subscribeConsultation: ({ consultationId, onMessage, onConsultationChanged }) => {
+        const echo = realtime();
+        // Reverb가 없는 환경에서는 폴링만으로 동작한다.
+        if (!echo) return () => {};
+
+        const name = `hospital-chatbot.consultation.${consultationId}`;
+        const channel = echo.private(name);
+
+        channel.listen(".hospital-chatbot.message.created", (payload: { message?: HospitalChatbotMessage }) => {
+          if (payload.message) onMessage(payload.message);
+        });
+        channel.listen(
+          ".hospital-chatbot.consultation.changed",
+          (payload: { consultation?: HospitalChatbotConsultation }) => {
+            if (payload.consultation) onConsultationChanged(payload.consultation);
+          },
+        );
+
+        return () => echo.leave(name);
       },
       endConsultation: async ({ consultationId, signal }) => {
         const response = await hospitalApi.post<ConsultationEnvelope>(
