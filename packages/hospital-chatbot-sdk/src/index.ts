@@ -136,9 +136,10 @@ const SDK_STYLES = `
   .spinner { width: 26px; height: 26px; margin: 0 auto; border: 3px solid #e7ddfa; border-top-color: var(--beaulab-accent); border-radius: 50%; animation: spin .8s linear infinite; }
   .retry { min-height: 38px; border: 0; border-radius: 999px; padding: 0 18px; background: linear-gradient(135deg, var(--beaulab-gradient-start), var(--beaulab-gradient-end)); color: #fff; font-weight: 700; font-size: 12px; }
   .empty { margin: 0; padding: 26px 18px; border: 1px dashed #ddd0f4; border-radius: 13px; background: rgba(255,255,255,.7); text-align: center; color: var(--beaulab-muted); font-size: 13px; line-height: 1.6; }
-  .connect { min-height: 34px; flex: none; border: 0; border-radius: 999px; padding: 0 14px; background: linear-gradient(135deg, var(--beaulab-gradient-start), var(--beaulab-gradient-end)); color: #fff; font-weight: 700; font-size: 12px; }
-  .connect:disabled { background: #cfc6e4; cursor: not-allowed; }
-  .connect:focus-visible, .cancel:focus-visible { outline: 3px solid #c9a6ff; outline-offset: 3px; }
+  .connect-row { margin-top: 18px; }
+  .connect-cta { min-height: 42px; flex: 1 1 auto; border: 0; border-radius: 999px; padding: 0 18px; background: linear-gradient(135deg, var(--beaulab-gradient-start), var(--beaulab-gradient-end)); color: #fff; font-weight: 700; font-size: 13px; }
+  .connect-cta:disabled { background: #cfc6e4; cursor: not-allowed; }
+  .connect-cta:focus-visible, .cancel:focus-visible { outline: 3px solid #c9a6ff; outline-offset: 3px; }
   .notice { margin: 0 0 14px; padding: 13px 15px; border-radius: 13px; background: var(--beaulab-surface); border: 1px solid var(--beaulab-line); font-size: 13px; line-height: 1.65; color: #4a4360; }
   .notice strong { color: var(--beaulab-accent); }
   .waiting-dots { display: inline-flex; gap: 4px; vertical-align: middle; margin-left: 6px; }
@@ -189,7 +190,6 @@ class HospitalChatbot implements HospitalChatbotInstance {
   private hasLoaded = false;
   private availability: HospitalChatbotAvailability | null = null;
   private footerStatus: HTMLElement | null = null;
-  private footerAction: HTMLButtonElement | null = null;
   private errorMessage: string | null = null;
   private lastFocused: Element | null = null;
   private consultation: HospitalChatbotConsultation | null = null;
@@ -269,7 +269,6 @@ class HospitalChatbot implements HospitalChatbotInstance {
     this.hasLoaded = false;
     this.availability = null;
     this.footerStatus = null;
-    this.footerAction = null;
     this.errorMessage = null;
     this.lastFocused = null;
     this.consultation = null;
@@ -323,12 +322,7 @@ class HospitalChatbot implements HospitalChatbotInstance {
     const footer = document.createElement("div");
     footer.className = "footer";
     this.footerStatus = document.createElement("span");
-    this.footerAction = document.createElement("button");
-    this.footerAction.type = "button";
-    this.footerAction.className = "connect";
-    this.footerAction.textContent = "상담원 연결";
-    this.footerAction.addEventListener("click", () => void this.requestConsultation());
-    footer.append(this.footerStatus, this.footerAction);
+    footer.append(this.footerStatus);
     this.renderFooter();
     this.panel.append(footer);
 
@@ -373,8 +367,6 @@ class HospitalChatbot implements HospitalChatbotInstance {
   private renderFooter(): void {
     if (!this.footerStatus) return;
 
-    this.renderFooterAction();
-
     if (this.consultation && isActiveConsultation(this.consultation)) {
       this.footerStatus.textContent =
         this.consultation.status === "WAITING" ? "상담원을 기다리는 중입니다." : "상담원과 연결되었습니다.";
@@ -392,20 +384,6 @@ class HospitalChatbot implements HospitalChatbotInstance {
     this.footerStatus.textContent = this.availability.is_available
       ? "지금 상담원 연결이 가능합니다."
       : (this.availability.message ?? "상담원 연결 시간이 아닙니다.");
-  }
-
-  /** 연결 버튼은 요청 어댑터가 있고, 진행 중인 상담이 없으며, 지금 연결 가능할 때만 보인다. */
-  private renderFooterAction(): void {
-    if (!this.footerAction) return;
-
-    const canRequest =
-      Boolean(this.config.requestConsultation) &&
-      !(this.consultation && isActiveConsultation(this.consultation)) &&
-      this.availability?.is_available === true;
-
-    this.footerAction.hidden = !canRequest;
-    this.footerAction.disabled = this.consultationPending;
-    this.footerAction.textContent = this.consultationPending ? "연결 요청 중..." : "상담원 연결";
   }
 
   private async loadAvailability(signal: AbortSignal): Promise<void> {
@@ -634,7 +612,7 @@ class HospitalChatbot implements HospitalChatbotInstance {
     if (this.state === "error") {
       const center = this.element("div", "center");
       center.append(this.text(`${this.errorMessage ?? "Q&A를 불러오지 못했습니다."}\n잠시 후 다시 시도해 주세요.`));
-      const retry = this.element("button", "retry") as HTMLButtonElement;
+      const retry = this.element("button", "connect-cta") as HTMLButtonElement;
       retry.type = "button";
       retry.textContent = "다시 시도";
       retry.addEventListener("click", () => void this.loadQnas());
@@ -675,7 +653,9 @@ class HospitalChatbot implements HospitalChatbotInstance {
       });
       const actions = this.element("div", "actions");
       actions.append(back);
+      this.appendConnectAction(actions);
       this.body.append(question, answer, actions);
+      this.appendConnectHint();
       return;
     }
 
@@ -696,6 +676,12 @@ class HospitalChatbot implements HospitalChatbotInstance {
       const empty = this.element("p", "empty");
       empty.textContent = "현재 등록된 질문이 없습니다.";
       this.body.append(empty);
+
+      // 볼 질문이 없을수록 사람에게 연결할 길이 필요하다(PRD SDK-S02 Empty State).
+      const actions = this.element("div", "actions connect-row");
+      this.appendConnectAction(actions);
+      if (actions.childElementCount > 0) this.body.append(actions);
+      this.appendConnectHint();
       return;
     }
 
@@ -725,6 +711,43 @@ class HospitalChatbot implements HospitalChatbotInstance {
       });
       this.body?.append(heading, list);
     });
+
+    // 질문을 다 훑고 마지막에 사람을 찾을 수 있어야 한다.
+    const actions = this.element("div", "actions connect-row");
+    this.appendConnectAction(actions);
+    if (actions.childElementCount > 0) this.body.append(actions);
+    this.appendConnectHint();
+  }
+
+  /**
+   * `상담원 연결` 버튼을 붙인다.
+   *
+   * 요청 어댑터가 없으면(Q&A 전용 구성) 아무것도 붙이지 않는다.
+   * 진행 중인 상담이 있으면 그 화면이 따로 뜨므로 여기서는 필요 없다.
+   */
+  private appendConnectAction(container: HTMLElement): void {
+    if (!this.config.requestConsultation) return;
+    if (this.consultation && isActiveConsultation(this.consultation)) return;
+
+    const connect = this.element("button", "connect-cta") as HTMLButtonElement;
+    connect.type = "button";
+    connect.disabled = this.consultationPending || this.availability?.is_available !== true;
+    connect.textContent = this.consultationPending ? "연결 요청 중..." : "상담원 연결";
+    connect.addEventListener("click", () => void this.requestConsultation());
+    container.append(connect);
+  }
+
+  /** 버튼이 잠겨 있으면 왜 잠겼는지 알려준다. */
+  private appendConnectHint(): void {
+    if (!this.body || !this.config.requestConsultation) return;
+    if (this.consultation && isActiveConsultation(this.consultation)) return;
+    if (this.availability?.is_available === true) return;
+
+    const hint = this.element("p", "composer-hint");
+    hint.textContent = this.availability
+      ? (this.availability.message ?? "지금은 상담원 연결 시간이 아닙니다.")
+      : "상담 가능 시간을 확인하고 있습니다.";
+    this.body.append(hint);
   }
 
   /**
