@@ -16,6 +16,8 @@ export const HOSPITAL_CHATBOT_WEEKDAYS = [
 export type HospitalChatbotOperatingHoursApi = {
   timezone: string;
   configured: boolean;
+  is_force_closed: boolean;
+  force_closed_reason: string | null;
   weekly_schedule: { day_of_week: number; is_open: boolean; opens_at: string | null; closes_at: string | null }[];
   closure_dates: { date: string; reason: string | null }[];
 };
@@ -33,6 +35,8 @@ export type HospitalChatbotClosureDate = {
 };
 
 export type HospitalChatbotOperatingHoursForm = {
+  isForceClosed: boolean;
+  forceClosedReason: string;
   weeklySchedule: HospitalChatbotDaySchedule[];
   closureDates: HospitalChatbotClosureDate[];
 };
@@ -46,6 +50,8 @@ function timeValue(value: string | null): string {
 
 export function emptyHospitalChatbotOperatingHoursForm(): HospitalChatbotOperatingHoursForm {
   return {
+    isForceClosed: false,
+    forceClosedReason: "",
     weeklySchedule: HOSPITAL_CHATBOT_WEEKDAYS.map(({ day }) => ({
       dayOfWeek: day,
       isOpen: day <= 5,
@@ -62,6 +68,8 @@ export function normalizeHospitalChatbotOperatingHours(
   const byDay = new Map(api.weekly_schedule.map((item) => [item.day_of_week, item]));
 
   return {
+    isForceClosed: Boolean(api.is_force_closed),
+    forceClosedReason: api.force_closed_reason ?? "",
     weeklySchedule: HOSPITAL_CHATBOT_WEEKDAYS.map(({ day }) => {
       const item = byDay.get(day);
       return {
@@ -79,6 +87,8 @@ export function normalizeHospitalChatbotOperatingHours(
 
 export function buildHospitalChatbotOperatingHoursPayload(form: HospitalChatbotOperatingHoursForm) {
   return {
+    is_force_closed: form.isForceClosed,
+    force_closed_reason: form.isForceClosed && form.forceClosedReason.trim() !== "" ? form.forceClosedReason.trim() : null,
     weekly_schedule: form.weeklySchedule.map((day) => ({
       day_of_week: day.dayOfWeek,
       is_open: day.isOpen,
@@ -96,6 +106,8 @@ const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 /** 백엔드 HospitalChatBotOperatingHoursUpdateForStaffRequest와 같은 규칙을 먼저 확인한다. */
 export function validateHospitalChatbotOperatingHoursForm(form: HospitalChatbotOperatingHoursForm): string | null {
+  if (form.forceClosedReason.trim().length > 255) return "중단 사유는 255자 이하로 입력해 주세요.";
+
   if (form.weeklySchedule.length !== HOSPITAL_CHATBOT_WEEKDAYS.length) {
     return "요일 설정 7개가 모두 필요합니다.";
   }

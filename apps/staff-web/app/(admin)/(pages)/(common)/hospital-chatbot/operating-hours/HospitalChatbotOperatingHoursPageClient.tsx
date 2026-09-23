@@ -6,6 +6,7 @@ import { Button, SpinnerBlock, useGlobalAlert } from "@beaulab/ui-admin";
 
 import { LoadErrorState } from "@/components/common/LoadErrorState";
 
+import { HospitalChatbotForceCloseCard } from "@/components/hospital-chatbot/operating-hours/HospitalChatbotForceCloseCard";
 import { HospitalChatbotClosureDatesCard } from "@/components/hospital-chatbot/operating-hours/HospitalChatbotClosureDatesCard";
 import { HospitalChatbotWeeklyScheduleCard } from "@/components/hospital-chatbot/operating-hours/HospitalChatbotWeeklyScheduleCard";
 import { api } from "@/lib/common/api";
@@ -56,6 +57,20 @@ export default function HospitalChatbotOperatingHoursPageClient() {
   React.useEffect(() => {
     void load();
   }, [load]);
+
+  const changeForceClosed = React.useCallback((checked: boolean) => {
+    setSaveError(null);
+    setForm((current) => ({
+      ...current,
+      isForceClosed: checked,
+      forceClosedReason: checked ? current.forceClosedReason : "",
+    }));
+  }, []);
+
+  const changeForceClosedReason = React.useCallback((value: string) => {
+    setSaveError(null);
+    setForm((current) => ({ ...current, forceClosedReason: value }));
+  }, []);
 
   const changeDay = React.useCallback((dayOfWeek: number, next: Partial<HospitalChatbotDaySchedule>) => {
     setSaveError(null);
@@ -125,6 +140,20 @@ export default function HospitalChatbotOperatingHoursPageClient() {
         모든 병원에 공통으로 적용되는 상담원 연결 시간입니다. 기준 시간대는 한국 시간(Asia/Seoul)이며, Q&A는
         운영시간과 무관하게 항상 이용할 수 있습니다.
       </div>
+
+      {form.isForceClosed ? (
+        <div className="rounded-xl border border-error-200 bg-error-50 px-4 py-3 text-sm text-error-700">
+          상담원 연결이 중단된 상태입니다. 아래 스위치를 끄기 전까지 병원 관리자는 상담원과 연결할 수 없습니다.
+        </div>
+      ) : null}
+
+      <HospitalChatbotForceCloseCard
+        isForceClosed={form.isForceClosed}
+        forceClosedReason={form.forceClosedReason}
+        disabled={saving}
+        onToggle={changeForceClosed}
+        onReasonChange={changeForceClosedReason}
+      />
 
       {!configured || !hasOpenDay(form) ? (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
