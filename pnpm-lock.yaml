@@ -38,6 +38,9 @@ importers:
       '@beaulab/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
+      '@beaulab/hospital-chatbot-sdk':
+        specifier: workspace:*
+        version: link:../../packages/hospital-chatbot-sdk
       '@beaulab/types':
         specifier: workspace:*
         version: link:../../packages/types
@@ -203,6 +206,8 @@ importers:
       '@beaulab/types':
         specifier: workspace:*
         version: link:../types
+
+  packages/hospital-chatbot-sdk: {}
 
   packages/types: {}
 

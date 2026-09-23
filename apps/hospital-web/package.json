@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@beaulab/api-client": "workspace:*",
+    "@beaulab/hospital-chatbot-sdk": "workspace:*",
     "@beaulab/types": "workspace:*",
     "@beaulab/ui-admin": "workspace:*",
     "next": "16.1.6",
