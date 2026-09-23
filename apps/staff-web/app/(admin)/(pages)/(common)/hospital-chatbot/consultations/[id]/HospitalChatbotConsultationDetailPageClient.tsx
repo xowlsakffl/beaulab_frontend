@@ -1,0 +1,349 @@
+"use client";
+
+import React from "react";
+import { useRouter } from "next/navigation";
+import { isApiSuccess } from "@beaulab/types";
+import { Button, SpinnerBlock, StatusValueBadge, useGlobalAlert } from "@beaulab/ui-admin";
+
+import { LoadErrorState } from "@/components/common/LoadErrorState";
+import { api } from "@/lib/common/api";
+import { getSession } from "@/lib/common/auth/session";
+import { realtime } from "@/lib/common/realtime";
+import {
+  lastSequenceOf,
+  mergeMessages,
+  normalizeHospitalChatbotConsultation,
+  normalizeHospitalChatbotMessage,
+  randomClientMessageId,
+  type HospitalChatbotConsultationApiItem,
+  type HospitalChatbotConsultationRow,
+  type HospitalChatbotMessageApiItem,
+  type HospitalChatbotMessageRow,
+} from "@/lib/hospital-chatbot/consultations";
+
+/** 백엔드 검증과 같은 값이어야 한다(PRD D-17). */
+const MAX_MESSAGE_LENGTH = 2000;
+
+/** 실시간이 끊겨 있어도 대화가 멈추지 않도록 받쳐 주는 주기. */
+const FALLBACK_POLL_MS = 5000;
+
+type DetailApiItem = HospitalChatbotConsultationApiItem & {
+  status_histories?: {
+    from_status: string | null;
+    to_status: string;
+    actor_type: string;
+    reason: string | null;
+    occurred_at: string | null;
+  }[];
+};
+
+export default function HospitalChatbotConsultationDetailPageClient({
+  consultationId,
+}: {
+  consultationId: number;
+}) {
+  const router = useRouter();
+  const { showAlert } = useGlobalAlert();
+
+  const [consultation, setConsultation] = React.useState<HospitalChatbotConsultationRow | null>(null);
+  const [messages, setMessages] = React.useState<HospitalChatbotMessageRow[]>([]);
+  const [draft, setDraft] = React.useState("");
+  const [loading, setLoading] = React.useState(true);
+  const [loadError, setLoadError] = React.useState<string | null>(null);
+  const [sending, setSending] = React.useState(false);
+  const [pending, setPending] = React.useState(false);
+
+  const logRef = React.useRef<HTMLDivElement | null>(null);
+  // 폴링 콜백이 매번 새 함수를 보지 않도록 최신 순번만 ref로 들고 있는다.
+  const lastSequenceRef = React.useRef(0);
+
+  const currentStaffId = React.useMemo(() => {
+    const id = getSession()?.profile?.id;
+    if (typeof id === "number") return id;
+    const parsed = Number(id);
+    return Number.isFinite(parsed) ? parsed : null;
+  }, []);
+
+  const isAssigned = consultation !== null && consultation.assignedStaffId === currentStaffId;
+  const canSend = consultation?.status === "CONNECTED" && isAssigned;
+
+  const loadConsultation = React.useCallback(async () => {
+    const response = await api.get<DetailApiItem>(`/hospital-chatbot/consultations/${consultationId}`, undefined, {
+      latestKey: `hospital-chatbot:consultation:${consultationId}`,
+    });
+
+    if (!isApiSuccess(response)) {
+      throw new Error(response.error.message || "상담을 불러오지 못했습니다.");
+    }
+
+    setConsultation(normalizeHospitalChatbotConsultation(response.data));
+  }, [consultationId]);
+
+  const loadMessages = React.useCallback(async () => {
+    const afterSequence = lastSequenceRef.current;
+    const response = await api.get<HospitalChatbotMessageApiItem[]>(
+      `/hospital-chatbot/consultations/${consultationId}/messages`,
+      afterSequence > 0 ? { after_sequence: afterSequence } : undefined,
+      { latestKey: `hospital-chatbot:messages:${consultationId}` },
+    );
+
+    if (!isApiSuccess(response)) {
+      throw new Error(response.error.message || "대화를 불러오지 못했습니다.");
+    }
+
+    const incoming = response.data.map(normalizeHospitalChatbotMessage);
+    if (incoming.length === 0) return;
+
+    setMessages((current) => {
+      const merged = mergeMessages(current, incoming);
+      lastSequenceRef.current = lastSequenceOf(merged);
+      return merged;
+    });
+  }, [consultationId]);
+
+  const load = React.useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+
+    try {
+      await loadConsultation();
+      await loadMessages();
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : "상담을 불러오는 중 오류가 발생했습니다.");
+    } finally {
+      setLoading(false);
+    }
+  }, [loadConsultation, loadMessages]);
+
+  React.useEffect(() => {
+    void load();
+  }, [load]);
+
+  // 실시간 구독. Reverb가 없으면 아래 폴링만으로 동작한다.
+  React.useEffect(() => {
+    const echo = realtime();
+    if (!echo) return;
+
+    const name = `hospital-chatbot.consultation.${consultationId}`;
+    const channel = echo.private(name);
+
+    channel.listen(".hospital-chatbot.message.created", (payload: { message?: HospitalChatbotMessageApiItem }) => {
+      if (!payload.message) return;
+
+      // 순번이 건너뛰면 중간이 빈 것이다. 붙이지 않고 서버에서 다시 맞춘다.
+      if (payload.message.sequence > lastSequenceRef.current + 1) {
+        void loadMessages();
+        return;
+      }
+
+      setMessages((current) => {
+        const merged = mergeMessages(current, [normalizeHospitalChatbotMessage(payload.message!)]);
+        lastSequenceRef.current = lastSequenceOf(merged);
+        return merged;
+      });
+    });
+
+    channel.listen(".hospital-chatbot.consultation.changed", () => {
+      void loadConsultation();
+    });
+
+    return () => {
+      echo.leave(name);
+    };
+  }, [consultationId, loadConsultation, loadMessages]);
+
+  // 실시간이 끊겨 있어도 대화가 멈추지 않게 받쳐 준다.
+  React.useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.hidden || pending) return;
+      void loadMessages();
+      void loadConsultation();
+    }, FALLBACK_POLL_MS);
+
+    return () => window.clearInterval(timer);
+  }, [loadConsultation, loadMessages, pending]);
+
+  React.useEffect(() => {
+    const log = logRef.current;
+    if (log) log.scrollTop = log.scrollHeight;
+  }, [messages]);
+
+  const send = React.useCallback(async () => {
+    const content = draft.trim();
+    if (content === "" || sending) return;
+
+    setSending(true);
+
+    try {
+      const response = await api.post<HospitalChatbotMessageApiItem>(
+        `/hospital-chatbot/consultations/${consultationId}/messages`,
+        { content, client_message_id: randomClientMessageId() },
+      );
+
+      if (!isApiSuccess(response)) {
+        showAlert({
+          variant: "error",
+          title: "전송 실패",
+          message: response.error.message || "메시지를 보내지 못했습니다.",
+        });
+        return;
+      }
+
+      setDraft("");
+      setMessages((current) => {
+        const merged = mergeMessages(current, [normalizeHospitalChatbotMessage(response.data)]);
+        lastSequenceRef.current = lastSequenceOf(merged);
+        return merged;
+      });
+    } catch {
+      showAlert({ variant: "error", title: "전송 실패", message: "메시지를 보내는 중 오류가 발생했습니다." });
+    } finally {
+      setSending(false);
+    }
+  }, [consultationId, draft, sending, showAlert]);
+
+  const runAction = React.useCallback(
+    async (action: "claim" | "end") => {
+      setPending(true);
+
+      try {
+        const response = await api.post(`/hospital-chatbot/consultations/${consultationId}/${action}`, {});
+
+        if (!isApiSuccess(response)) {
+          showAlert({
+            variant: "error",
+            title: action === "claim" ? "상담 연결 실패" : "상담 종료 실패",
+            message: response.error.message || "요청을 처리하지 못했습니다.",
+          });
+          return;
+        }
+
+        showAlert({
+          variant: "success",
+          title: action === "claim" ? "상담 연결 완료" : "상담 종료 완료",
+          message: action === "claim" ? "이제 메시지를 보낼 수 있습니다." : "상담을 종료했습니다.",
+        });
+      } catch {
+        showAlert({ variant: "error", title: "요청 실패", message: "요청을 처리하는 중 오류가 발생했습니다." });
+      } finally {
+        setPending(false);
+        await loadConsultation();
+      }
+    },
+    [consultationId, loadConsultation, showAlert],
+  );
+
+  if (loading) return <SpinnerBlock className="min-h-[360px]" label="상담 불러오는 중" />;
+
+  if (loadError || consultation === null) {
+    return (
+      <div className="space-y-4">
+        <LoadErrorState title="상담을 불러오지 못했습니다" message={loadError ?? "상담이 없습니다."} />
+        <div className="flex justify-center gap-2">
+          <Button type="button" variant="outline" onClick={() => router.push("/hospital-chatbot/consultations")}>
+            목록으로
+          </Button>
+          <Button type="button" variant="brand" onClick={() => void load()}>
+            다시 시도
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <StatusValueBadge label={consultation.statusLabel} color={consultation.statusColor} />
+          <span className="font-semibold text-gray-800">{consultation.hospitalName}</span>
+          <span className="text-sm text-gray-500">요청자 {consultation.requesterName}</span>
+          <span className="text-sm text-gray-500">{consultation.requestedAt}</span>
+          {consultation.closeReason ? (
+            <span className="text-sm font-medium text-error-600">{consultation.closeReason}</span>
+          ) : null}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Button type="button" variant="outline" size="sm" onClick={() => router.push("/hospital-chatbot/consultations")}>
+            목록으로
+          </Button>
+          {consultation.status === "WAITING" ? (
+            <Button type="button" variant="brand" size="sm" disabled={pending} onClick={() => void runAction("claim")}>
+              {pending ? "연결 중..." : "상담 연결"}
+            </Button>
+          ) : null}
+          {consultation.status === "CONNECTED" && isAssigned ? (
+            <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => void runAction("end")}>
+              {pending ? "종료 중..." : "상담 종료"}
+            </Button>
+          ) : null}
+        </div>
+      </div>
+
+      {consultation.status === "CONNECTED" && !isAssigned ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {consultation.assignedStaffName} 상담원이 담당하는 상담입니다. 읽기만 가능합니다.
+        </div>
+      ) : null}
+
+      <div
+        ref={logRef}
+        className="flex h-[440px] flex-col gap-2 overflow-y-auto rounded-xl border border-gray-200 bg-gray-50 p-4"
+        role="log"
+        aria-live="polite"
+      >
+        {messages.length === 0 ? (
+          <p className="m-auto text-sm text-gray-400">아직 주고받은 메시지가 없습니다.</p>
+        ) : (
+          messages.map((message) => (
+            <div
+              key={message.sequence}
+              className={`flex max-w-[76%] flex-col gap-1 rounded-xl px-3.5 py-2.5 text-sm ${
+                message.mine
+                  ? "ml-auto bg-brand-500 text-white"
+                  : "mr-auto border border-gray-200 bg-white text-gray-700"
+              }`}
+            >
+              {!message.mine && message.sender_name ? (
+                <span className="text-theme-xs font-semibold text-gray-500">{message.sender_name}</span>
+              ) : null}
+              <p className="whitespace-pre-wrap break-words">{message.content}</p>
+              <span className={`self-end text-[10px] ${message.mine ? "text-white/75" : "text-gray-400"}`}>
+                {message.timeLabel}
+              </span>
+            </div>
+          ))
+        )}
+      </div>
+
+      <div className="flex items-center gap-2">
+        <input
+          id="hospital-chatbot-message"
+          type="text"
+          value={draft}
+          maxLength={MAX_MESSAGE_LENGTH}
+          disabled={!canSend || sending}
+          placeholder={
+            consultation.status !== "CONNECTED"
+              ? "연결 중인 상담에서만 메시지를 보낼 수 있습니다."
+              : isAssigned
+                ? "메시지를 입력하세요."
+                : "담당 상담원만 메시지를 보낼 수 있습니다."
+          }
+          aria-label="상담 메시지 입력"
+          className="h-11 flex-1 rounded-lg border border-gray-300 px-3.5 text-sm disabled:bg-gray-100 disabled:text-gray-400"
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            void send();
+          }}
+        />
+        <Button type="button" variant="brand" disabled={!canSend || sending || draft.trim() === ""} onClick={() => void send()}>
+          {sending ? "전송 중..." : "전송"}
+        </Button>
+      </div>
+    </div>
+  );
+}

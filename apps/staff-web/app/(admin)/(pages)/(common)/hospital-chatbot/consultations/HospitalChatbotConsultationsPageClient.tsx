@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useRouter } from "next/navigation";
 import { isApiSuccess } from "@beaulab/types";
 import { Button, useGlobalAlert, type DataTableMeta } from "@beaulab/ui-admin";
 
@@ -8,6 +9,7 @@ import { HospitalChatbotConsultationTable } from "@/components/hospital-chatbot/
 import { useListData } from "@/hooks/common/useListData";
 import { api } from "@/lib/common/api";
 import { getSession } from "@/lib/common/auth/session";
+import { realtime } from "@/lib/common/realtime";
 import {
   ACTIVE_CONSULTATION_STATUSES,
   buildHospitalChatbotConsultationQuery,
@@ -29,10 +31,14 @@ const STATUS_TABS: { key: string; label: string; statuses: HospitalChatbotConsul
 ];
 
 export default function HospitalChatbotConsultationsPageClient() {
+  const router = useRouter();
   const { showAlert } = useGlobalAlert();
   const [tabKey, setTabKey] = React.useState(STATUS_TABS[0].key);
   const [page, setPage] = React.useState(1);
   const [pendingId, setPendingId] = React.useState<number | null>(null);
+  // 구독 콜백이 최신 값을 보되 effect를 다시 돌리지는 않게 한다.
+  const pendingIdRef = React.useRef<number | null>(null);
+  pendingIdRef.current = pendingId;
 
   const currentStaffId = React.useMemo(() => {
     const id = getSession()?.profile?.id;
@@ -87,14 +93,30 @@ export default function HospitalChatbotConsultationsPageClient() {
     void fetchList(true);
   }, [fetchList]);
 
-  // 폴링 중에도 연결·종료 처리가 진행 중이면 건드리지 않는다. 버튼을 누른 직후 행이 사라지면 혼란스럽다.
+  // 대기 목록 실시간 구독. 새 요청과 상태 변화가 오면 목록을 다시 읽는다.
+  // 행 단위로 끼워 넣지 않는 이유는 필터·정렬·페이지가 서버 쪽 규칙이기 때문이다.
+  React.useEffect(() => {
+    const echo = realtime();
+    if (!echo) return;
+
+    const name = "hospital-chatbot.queue";
+    echo.private(name).listen(".hospital-chatbot.queue.changed", () => {
+      if (pendingIdRef.current === null) refresh();
+    });
+
+    return () => {
+      echo.leave(name);
+    };
+  }, [refresh]);
+
+  // 실시간이 끊겨 있어도 목록이 멈추지 않게 받쳐 준다.
   React.useEffect(() => {
     const timer = window.setInterval(() => {
-      if (pendingId === null && !document.hidden) refresh();
+      if (pendingIdRef.current === null && !document.hidden) refresh();
     }, POLL_INTERVAL_MS);
 
     return () => window.clearInterval(timer);
-  }, [pendingId, refresh]);
+  }, [refresh]);
 
   const runAction = React.useCallback(
     async (row: HospitalChatbotConsultationRow, action: "claim" | "end") => {
@@ -207,6 +229,7 @@ export default function HospitalChatbotConsultationsPageClient() {
         onGoPage={setPage}
         onClaim={claim}
         onEnd={end}
+        onRowClick={(row) => router.push(`/hospital-chatbot/consultations/${row.id}`)}
       />
     </div>
   );
