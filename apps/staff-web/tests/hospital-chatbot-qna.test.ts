@@ -8,8 +8,13 @@ import {
   parseHospitalChatbotQnaTableState,
   validateHospitalChatbotQnaForm,
 } from "@/lib/hospital-chatbot/qna";
+import { getStaticRoutePermissions } from "@/lib/common/routing/route-permissions";
 
 describe("hospital chatbot Q&A management", () => {
+  it("uses the existing common staff access permission", () => {
+    expect(getStaticRoutePermissions("/hospital-chatbot/qnas")).toEqual(["common.access"]);
+  });
+
   it("normalizes API items for the management table", () => {
     const row = normalizeHospitalChatbotQna({
       id: 7,
