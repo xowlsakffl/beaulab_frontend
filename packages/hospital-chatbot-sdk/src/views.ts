@@ -373,6 +373,16 @@ export function renderComposer(self: HospitalChatbot): void {
     composer.append(send);
   }
 
+  dock.append(composer);
+
+  // 끝내기 버튼을 입력 줄에 같이 두면 340px 패널에서 입력칸이 손가락만 해진다.
+  // 안내 문구 줄로 내려 보내 입력칸이 줄 전체를 쓰게 한다.
+  const foot = element(self, "div", "composer-foot");
+
+  const hint = element(self, "p", "composer-hint");
+  hint.textContent = waiting ? "창을 닫아도 요청은 유지됩니다." : "창을 닫아도 상담은 유지됩니다.";
+  foot.append(hint);
+
   // 대기 중에는 요청 취소, 연결 후에는 상담 종료. 서버에 남는 사유도 서로 다르다.
   const intent = waiting ? "cancel" : "end";
   const adapter = waiting ? self.config.cancelConsultation : self.config.endConsultation;
@@ -389,16 +399,10 @@ export function renderComposer(self: HospitalChatbot): void {
         ? "요청 취소"
         : "상담 종료";
     close.addEventListener("click", () => void closeConsultation(self, intent));
-    composer.append(close);
+    foot.append(close);
   }
 
-  dock.append(composer);
-
-  const hint = element(self, "p", "composer-hint");
-  hint.textContent = waiting
-    ? "대기 중에는 메시지를 보낼 수 없습니다. 창을 닫아도 요청은 유지됩니다."
-    : "창을 닫아도 상담은 유지됩니다.";
-  dock.append(hint);
+  dock.append(foot);
 }
 
 /**

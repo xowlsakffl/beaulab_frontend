@@ -10,11 +10,11 @@ import {
 
 const QNAS: HospitalChatbotQna[] = [
   { id: 1, folder_id: 10, parent_folder_id: null, folder_name: "병원회원",
-          parent_folder_name: null, parent_folder_name: null, category: "병원회원", question: "가입은 어떻게 하나요?", answer: "가입 답변", sort_order: 1 },
+          parent_folder_name: null, category: "병원회원", question: "가입은 어떻게 하나요?", answer: "가입 답변", sort_order: 1 },
   { id: 2, folder_id: 20, parent_folder_id: null, folder_name: "병원회원",
-          parent_folder_name: null, parent_folder_name: null, category: "병원회원", question: "탈퇴는 어떻게 하나요?", answer: "탈퇴 답변", sort_order: 2 },
+          parent_folder_name: null, category: "병원회원", question: "탈퇴는 어떻게 하나요?", answer: "탈퇴 답변", sort_order: 2 },
   { id: 3, folder_id: 30, parent_folder_id: null, folder_name: "충전금",
-          parent_folder_name: null, parent_folder_name: null, category: "충전금", question: "충전금은 어디서 보나요?", answer: "충전금 답변", sort_order: 3 },
+          parent_folder_name: null, category: "충전금", question: "충전금은 어디서 보나요?", answer: "충전금 답변", sort_order: 3 },
 ];
 
 const OPEN: HospitalChatbotAvailability = {
@@ -290,6 +290,24 @@ describe("사용자가 직접 끝낼 때", () => {
     // 취소가 아니라 종료 어댑터가 불려야 서버에 남는 사유가 갈린다.
     expect(closed).toEqual(["end"]);
     expect(bodyText()).toContain("상담이 종료되었습니다");
+  });
+
+  it("끝내기 버튼은 입력 줄 밖에 둔다", async () => {
+    instance = await mount({
+      loadActiveConsultation: async () => ({
+        ...waitingConsultation(),
+        status: "CONNECTED",
+        connected_at: new Date().toISOString(),
+      }),
+      endConsultation: async () => null,
+      sendMessage: async () => null,
+    });
+
+    // 같은 줄에 두면 340px 패널에서 입력칸이 손가락만 해진다.
+    expect(shadow().querySelector(".composer .cancel")).toBeNull();
+    expect(shadow().querySelector(".composer-foot .cancel")).toBeTruthy();
+    // 입력 줄에는 입력칸과 전송 버튼만 남는다.
+    expect(shadow().querySelectorAll(".composer > *")).toHaveLength(2);
   });
 
   it("종료 어댑터가 없으면 버튼을 감춘다", async () => {
