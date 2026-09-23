@@ -6,15 +6,33 @@ export type HospitalChatbotQna = {
   sort_order: number;
 };
 
+export type HospitalChatbotAvailabilityReason =
+  | "OPEN"
+  | "OUTSIDE_HOURS"
+  | "CLOSED_DATE"
+  | "CONFIGURATION_UNAVAILABLE";
+
+export type HospitalChatbotAvailability = {
+  timezone: string;
+  checked_at: string;
+  is_available: boolean;
+  reason: HospitalChatbotAvailabilityReason;
+  message: string | null;
+  next_open_at: string | null;
+};
+
 export type HospitalChatbotEvent =
   | { type: "opened" }
   | { type: "closed" }
   | { type: "qnas-loaded"; count: number }
   | { type: "question-selected"; qnaId: number }
-  | { type: "error"; message: string };
+  | { type: "error"; message: string }
+  | { type: "availability-loaded"; isAvailable: boolean; reason: HospitalChatbotAvailabilityReason };
 
 export type HospitalChatbotConfig = {
   loadQnas: (context: { signal: AbortSignal }) => Promise<HospitalChatbotQna[]>;
+  /** 상담원 연결 가능 여부. 주지 않으면 상태 영역에 기본 안내만 표시한다. */
+  loadAvailability?: (context: { signal: AbortSignal }) => Promise<HospitalChatbotAvailability>;
   title?: string;
   greeting?: string;
   mountTarget?: HTMLElement;
@@ -107,6 +125,8 @@ class HospitalChatbot implements HospitalChatbotInstance {
   private state: ViewState = "loading";
   private isOpen = false;
   private hasLoaded = false;
+  private availability: HospitalChatbotAvailability | null = null;
+  private footerStatus: HTMLElement | null = null;
   private errorMessage: string | null = null;
   private lastFocused: Element | null = null;
 
@@ -162,6 +182,8 @@ class HospitalChatbot implements HospitalChatbotInstance {
     this.qnas = [];
     this.selectedQnaId = null;
     this.hasLoaded = false;
+    this.availability = null;
+    this.footerStatus = null;
     this.errorMessage = null;
     this.lastFocused = null;
     this.state = "loading";
@@ -210,9 +232,9 @@ class HospitalChatbot implements HospitalChatbotInstance {
 
     const footer = document.createElement("div");
     footer.className = "footer";
-    const footerStatus = document.createElement("span");
-    footerStatus.textContent = "24시간 챗봇 상담";
-    footer.append(footerStatus);
+    this.footerStatus = document.createElement("span");
+    footer.append(this.footerStatus);
+    this.renderFooter();
     this.panel.append(footer);
 
     this.launcher = document.createElement("button");
@@ -252,6 +274,45 @@ class HospitalChatbot implements HospitalChatbotInstance {
     return header;
   }
 
+  /** 상담 운영시간은 Q&A 사용과 무관하므로 상태 영역에만 반영한다. */
+  private renderFooter(): void {
+    if (!this.footerStatus) return;
+
+    if (!this.config.loadAvailability) {
+      this.footerStatus.textContent = "Q&A는 언제든지 확인할 수 있습니다.";
+      return;
+    }
+    if (!this.availability) {
+      this.footerStatus.textContent = "상담 가능 시간 확인 중";
+      return;
+    }
+    this.footerStatus.textContent = this.availability.is_available
+      ? "지금 상담원 연결이 가능합니다."
+      : (this.availability.message ?? "상담원 연결 시간이 아닙니다.");
+  }
+
+  private async loadAvailability(signal: AbortSignal): Promise<void> {
+    const load = this.config.loadAvailability;
+    if (!load) return;
+
+    try {
+      const availability = await load({ signal });
+      if (signal.aborted) return;
+      this.availability = availability;
+      this.config.onEvent?.({
+        type: "availability-loaded",
+        isAvailable: availability.is_available,
+        reason: availability.reason,
+      });
+    } catch {
+      // 운영시간 조회 실패는 Q&A 사용을 막지 않는다. 확인 불가 상태로 둔다.
+      if (signal.aborted) return;
+      this.availability = null;
+    } finally {
+      if (!signal.aborted) this.renderFooter();
+    }
+  }
+
   private async loadQnas(): Promise<void> {
     this.abortController?.abort();
     const controller = new AbortController();
@@ -269,6 +330,7 @@ class HospitalChatbot implements HospitalChatbotInstance {
       this.config.onEvent?.({ type: "qnas-loaded", count: this.qnas.length });
       this.render();
       if (this.isOpen) this.panel?.focus();
+      void this.loadAvailability(controller.signal);
     } catch (error) {
       if (controller.signal.aborted || this.abortController !== controller) return;
       const message = error instanceof Error && error.message ? error.message : "Q&A를 불러오지 못했습니다.";

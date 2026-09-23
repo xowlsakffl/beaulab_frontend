@@ -16,6 +16,12 @@ export const ADMIN_PAGE_DEFINITIONS: AdminPageDefinition[] = [
     group: "병원 챗봇",
   },
   {
+    slug: ["hospital-chatbot", "operating-hours"],
+    title: "상담 운영시간",
+    headerTitle: "병원 챗봇 상담 운영시간",
+    group: "병원 챗봇",
+  },
+  {
     slug: ["video-manage", "consents"],
     title: "영상 동의여부",
     group: "동영상",
