@@ -5,6 +5,8 @@ export type HospitalChatbotQna = {
   /** 폴더가 소분류면 그 대분류. 최상위면 비어 있다. */
   parent_folder_id: number | null;
   folder_name: string | null;
+  /** 소분류면 그 대분류 이름. 최상위면 비어 있다. */
+  parent_folder_name: string | null;
   /** folder_id가 정본이다. 이 값은 이관 전 데이터의 사본이다. */
   category: string;
   question: string;

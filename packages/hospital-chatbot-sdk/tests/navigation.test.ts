@@ -9,9 +9,12 @@ import {
 } from "../src/index";
 
 const QNAS: HospitalChatbotQna[] = [
-  { id: 1, folder_id: 10, parent_folder_id: null, folder_name: "병원회원", category: "병원회원", question: "가입은 어떻게 하나요?", answer: "가입 답변", sort_order: 1 },
-  { id: 2, folder_id: 20, parent_folder_id: null, folder_name: "병원회원", category: "병원회원", question: "탈퇴는 어떻게 하나요?", answer: "탈퇴 답변", sort_order: 2 },
-  { id: 3, folder_id: 30, parent_folder_id: null, folder_name: "충전금", category: "충전금", question: "충전금은 어디서 보나요?", answer: "충전금 답변", sort_order: 3 },
+  { id: 1, folder_id: 10, parent_folder_id: null, folder_name: "병원회원",
+          parent_folder_name: null, parent_folder_name: null, category: "병원회원", question: "가입은 어떻게 하나요?", answer: "가입 답변", sort_order: 1 },
+  { id: 2, folder_id: 20, parent_folder_id: null, folder_name: "병원회원",
+          parent_folder_name: null, parent_folder_name: null, category: "병원회원", question: "탈퇴는 어떻게 하나요?", answer: "탈퇴 답변", sort_order: 2 },
+  { id: 3, folder_id: 30, parent_folder_id: null, folder_name: "충전금",
+          parent_folder_name: null, parent_folder_name: null, category: "충전금", question: "충전금은 어디서 보나요?", answer: "충전금 답변", sort_order: 3 },
 ];
 
 const OPEN: HospitalChatbotAvailability = {
@@ -312,6 +315,7 @@ describe("폴더 기반 분류", () => {
           folder_id: 20,
           parent_folder_id: null,
           folder_name: "병원회원",
+          parent_folder_name: null,
           category: "병원회원",
           question: "가입은?",
           answer: "가입 답변",
@@ -322,6 +326,7 @@ describe("폴더 기반 분류", () => {
           folder_id: 21,
           parent_folder_id: 20,
           folder_name: "탈퇴",
+          parent_folder_name: "병원회원",
           category: "탈퇴",
           question: "탈퇴는?",
           answer: "탈퇴 답변",
@@ -344,6 +349,7 @@ describe("폴더 기반 분류", () => {
           folder_id: null,
           parent_folder_id: null,
           folder_name: null,
+          parent_folder_name: null,
           category: "",
           question: "어디에도 없는 질문",
           answer: "답변",
@@ -353,5 +359,29 @@ describe("폴더 기반 분류", () => {
     });
 
     expect([...shadow().querySelectorAll(".category-label")].map((n) => n.textContent)).toEqual(["기타"]);
+  });
+});
+
+describe("상위에 직접 달린 질문이 없을 때", () => {
+  it("그래도 소분류가 상위와 함께 보인다", async () => {
+    // 대분류를 순수 컨테이너로 쓰는 경우다. 서버가 상위 이름을 주므로
+    // 다른 질문에서 유추할 필요가 없다.
+    instance = await mount({
+      loadQnas: async () => [
+        {
+          id: 1,
+          folder_id: 21,
+          parent_folder_id: 20,
+          folder_name: "탈퇴",
+          parent_folder_name: "병원회원",
+          category: "탈퇴",
+          question: "탈퇴는?",
+          answer: "탈퇴 답변",
+          sort_order: 1,
+        },
+      ],
+    });
+
+    expect([...shadow().querySelectorAll(".category-label")].map((n) => n.textContent)).toEqual(["병원회원 > 탈퇴"]);
   });
 });
