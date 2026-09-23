@@ -18,6 +18,12 @@ packages/
 
 `ui-admin`은 React/Next 기반 웹 UI입니다. 사용자 웹에는 관리자 디자인을 강제하지 않으며, React Native에서 그대로 사용할 패키지도 아닙니다.
 
+## 요청 흐름과 앱 착수 경계
+
+웹의 기본 요청 흐름은 `페이지·Client → 앱 API wrapper → api-client/web → 동일 출처 /api/v1/{actor} → Next rewrite → Laravel`이다. 서버 응답은 도메인 mapper를 거쳐 화면에서 사용하고, 인증 복구·오류·캐시 무효화는 기존 공통 흐름에 연결한다.
+
+[앱 착수 계획](mobile-app.md)에 제시한 `apps/user-mobile`과 디자인 토큰 패키지는 도입안이다. 현재 폴더가 아니며 RN 앱의 라우팅·상태 관리·빌드 방식은 최초 도입 PR에서 결정한다. 웹의 인증 저장 구현과 `ui-admin`은 네이티브 호환 패키지가 아니다.
+
 ## 새 코드는 어디에 두나
 
 아래 경로는 각 앱의 루트 기준입니다.

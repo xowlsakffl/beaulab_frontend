@@ -1,6 +1,26 @@
-# 프론트 개발 시작하기
+# 프론트 개발자 온보딩 및 업무 안내
 
-코드 확인 기준: 2026-09-11. 처음에는 이 문서와 [구조 안내](architecture.md)를 읽고, 나머지는 맡은 작업에 맞춰 참고하면 됩니다.
+| 항목        | 내용                                              |
+| ----------- | ------------------------------------------------- |
+| 대상        | 신규 프론트 개발자 및 협업 담당자                 |
+| 코드 확인일 | 2026-09-22                                        |
+| 우선 업무   | React Native 앱 구현 준비와 핵심 사용자 흐름 개발 |
+| 현재 범위   | 웹 3개 구현, RN 앱 미구현                         |
+
+## 문서 읽는 순서와 업무 범위
+
+1. 이 문서에서 설치·실행·접근 권한을 준비한다.
+2. [구조 안내](architecture.md)에서 앱·패키지·도메인 경계를 확인한다.
+3. [Git 협업 및 변경 관리](git-workflow.md)에서 브랜치·커밋·PR·충돌 해결 절차를 확인한다.
+4. [API와 인증](api.md), [보안 적용 현황](security-status.md)에서 웹과 앱의 인증 경계·미해결 항목을 확인한다.
+5. [React Native 앱 개발 착수 계획](mobile-app.md)에 따라 첫 기능과 API 준비 상태를 정리한다.
+6. 기존 웹을 변경할 때 [화면 개발 규칙](development.md)과 [도메인 주의사항](domain-pages.md)을 적용한다.
+
+프론트 담당 범위는 화면 구현뿐 아니라 상태·API·권한 UX·오류·검증·공통 패키지·배포 영향 관리까지다. 서버 인가와 데이터 무결성은 백엔드와 함께 확인하고, 기획과 정상·실패 흐름의 완료 기준을 맞춘다.
+
+## 백엔드를 자기 PC에서 실행하기
+
+AWS나 공용 서버 없이 개발하려면 백엔드 저장소의 [로컬 API 설치·실행](https://github.com/beaulab/beaulab_new_dev/blob/master/develop-doc/local-setup.md)과 [개발 데이터 안내](https://github.com/beaulab/beaulab_new_dev/blob/master/develop-doc/development-data.md)를 따른다. 전용 환경 예시와 FrontendDevelopmentSeeder로 개인 로컬 DB를 준비한다. 기본 전체 Seeder를 실행하거나 다른 개발자의 DB를 복사하지 않는다.
 
 ## 1. 실행 준비
 
@@ -66,7 +86,7 @@ pnpm --filter user-web dev
 
 초대·재설정 링크는 서버에서 발급한 전체 URL을 사용합니다. 임의 문자열이나 DB에 저장된 토큰 해시로 접근하면 유효하지 않습니다.
 
-## 4. 첫 작업 순서
+## 4. 기존 웹 작업 순서
 
 1. [구조 안내](architecture.md)에서 담당 앱과 도메인 폴더를 찾습니다.
 2. 비슷한 기존 화면의 Client, `components`, `hooks`, `lib`를 함께 읽습니다.
@@ -74,7 +94,7 @@ pnpm --filter user-web dev
 4. 새 API·화면이면 [API와 인증](api.md)의 권한·캐시 처리도 확인합니다.
 5. 작업 후 포맷·lint·타입 검사와 실제 화면 확인을 합니다. [검증 기준](development.md#검증) 참고.
 
-병의원 관리자 개발자는 [Hospital Web 시작점](architecture.md#hospital-web-시작점)에서 시작합니다. 직원 관리자 화면을 앱째 복사하지 않습니다.
+신규 앱 담당자는 [React Native 착수 계획](mobile-app.md)을 따른다. 병의원 관리자 개발자는 [Hospital Web 시작점](architecture.md#hospital-web-시작점)에서 시작합니다. 직원 관리자 화면을 앱째 복사하지 않습니다.
 
 ## 자주 막히는 부분
 
