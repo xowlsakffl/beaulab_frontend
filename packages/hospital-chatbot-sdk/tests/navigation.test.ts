@@ -9,9 +9,9 @@ import {
 } from "../src/index";
 
 const QNAS: HospitalChatbotQna[] = [
-  { id: 1, category: "병원회원", question: "가입은 어떻게 하나요?", answer: "가입 답변", sort_order: 1 },
-  { id: 2, category: "병원회원", question: "탈퇴는 어떻게 하나요?", answer: "탈퇴 답변", sort_order: 2 },
-  { id: 3, category: "충전금", question: "충전금은 어디서 보나요?", answer: "충전금 답변", sort_order: 3 },
+  { id: 1, folder_id: 10, parent_folder_id: null, folder_name: "병원회원", category: "병원회원", question: "가입은 어떻게 하나요?", answer: "가입 답변", sort_order: 1 },
+  { id: 2, folder_id: 20, parent_folder_id: null, folder_name: "병원회원", category: "병원회원", question: "탈퇴는 어떻게 하나요?", answer: "탈퇴 답변", sort_order: 2 },
+  { id: 3, folder_id: 30, parent_folder_id: null, folder_name: "충전금", category: "충전금", question: "충전금은 어디서 보나요?", answer: "충전금 답변", sort_order: 3 },
 ];
 
 const OPEN: HospitalChatbotAvailability = {
@@ -300,5 +300,58 @@ describe("사용자가 직접 끝낼 때", () => {
     });
 
     expect(buttons(".cancel")).toHaveLength(0);
+  });
+});
+
+describe("폴더 기반 분류", () => {
+  it("소분류는 상위와 함께 보여 어디 아래인지 드러낸다", async () => {
+    instance = await mount({
+      loadQnas: async () => [
+        {
+          id: 1,
+          folder_id: 20,
+          parent_folder_id: null,
+          folder_name: "병원회원",
+          category: "병원회원",
+          question: "가입은?",
+          answer: "가입 답변",
+          sort_order: 1,
+        },
+        {
+          id: 2,
+          folder_id: 21,
+          parent_folder_id: 20,
+          folder_name: "탈퇴",
+          category: "탈퇴",
+          question: "탈퇴는?",
+          answer: "탈퇴 답변",
+          sort_order: 2,
+        },
+      ],
+    });
+
+    const labels = [...shadow().querySelectorAll(".category-label")].map((node) => node.textContent);
+
+    expect(labels).toContain("병원회원");
+    expect(labels).toContain("병원회원 > 탈퇴");
+  });
+
+  it("폴더가 없으면 기타로 모은다", async () => {
+    instance = await mount({
+      loadQnas: async () => [
+        {
+          id: 1,
+          folder_id: null,
+          parent_folder_id: null,
+          folder_name: null,
+          category: "",
+          question: "어디에도 없는 질문",
+          answer: "답변",
+          sort_order: 1,
+        },
+      ],
+    });
+
+    expect([...shadow().querySelectorAll(".category-label")].map((n) => n.textContent)).toEqual(["기타"]);
   });
 });

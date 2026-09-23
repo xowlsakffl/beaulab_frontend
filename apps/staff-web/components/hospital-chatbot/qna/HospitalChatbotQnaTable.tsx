@@ -38,10 +38,10 @@ function buildColumns(
     },
     {
       key: "category",
-      header: sortHeader("category", "분류"),
+      header: sortHeader("category", "폴더"),
       headerClassName: `${headerClass} w-[150px]`,
       cellClassName: cellClass,
-      render: (row) => <span className="font-medium text-gray-700">{row.category}</span>,
+      render: (row) => <span className="font-medium text-gray-700">{row.folderName}</span>,
     },
     {
       key: "question",

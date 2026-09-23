@@ -192,13 +192,26 @@ export function grouped(self: HospitalChatbot): Map<string, HospitalChatbotQna[]
   const groups = new Map<string, HospitalChatbotQna[]>();
 
   for (const qna of self.qnas) {
-    const category = qna.category || "기타";
-    const group = groups.get(category);
+    // 소분류에 속하면 "대분류 > 소분류"로 묶는다. 폴더가 없으면 기타로 모은다.
+    const label = folderLabel(self, qna);
+    const group = groups.get(label);
     if (group) group.push(qna);
-    else groups.set(category, [qna]);
+    else groups.set(label, [qna]);
   }
 
   return groups;
+}
+
+/** 목록에 보여줄 폴더 이름. 소분류는 상위를 함께 적어 어디 아래인지 드러낸다. */
+function folderLabel(self: HospitalChatbot, qna: HospitalChatbotQna): string {
+  const own = qna.folder_name?.trim() || qna.category?.trim() || "";
+  if (own === "") return "기타";
+  if (qna.parent_folder_id === null) return own;
+
+  const parent = self.qnas.find((item) => item.folder_id === qna.parent_folder_id);
+  const parentName = parent?.folder_name?.trim();
+
+  return parentName ? `${parentName} > ${own}` : own;
 }
 
 /** 2depth 상단의 현재 분류 표시와 되돌아가기. */

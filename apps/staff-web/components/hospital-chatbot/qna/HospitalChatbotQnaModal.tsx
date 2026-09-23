@@ -16,9 +16,14 @@ import {
   FormTextArea,
 } from "@beaulab/ui-admin";
 
-import { HOSPITAL_CHATBOT_QNA_STATUSES, type HospitalChatbotQnaForm } from "@/lib/hospital-chatbot/qna";
+import {
+  HOSPITAL_CHATBOT_QNA_STATUSES,
+  type HospitalChatbotQnaFolderOption,
+  type HospitalChatbotQnaForm,
+} from "@/lib/hospital-chatbot/qna";
 
 type HospitalChatbotQnaModalProps = {
+  folderOptions: HospitalChatbotQnaFolderOption[];
   isOpen: boolean;
   mode: "create" | "edit";
   form: HospitalChatbotQnaForm;
@@ -32,6 +37,7 @@ type HospitalChatbotQnaModalProps = {
 };
 
 export function HospitalChatbotQnaModal({
+  folderOptions,
   isOpen,
   mode,
   form,
@@ -68,14 +74,22 @@ export function HospitalChatbotQnaModal({
             <ModalBody>
               <div className="grid gap-4 sm:grid-cols-[1fr_160px_140px]">
                 <div>
-                  <Label htmlFor="qna-category">분류</Label>
-                  <InputField
-                    id="qna-category"
-                    value={form.category}
-                    maxLength={100}
-                    placeholder="예: 병원회원"
-                    onChange={(event) => onChange({ ...form, category: event.target.value })}
-                  />
+                  <Label htmlFor="qna-folder">폴더</Label>
+                  <select
+                    id="qna-folder"
+                    className="h-11 w-full rounded-lg border border-gray-300 px-3 text-sm"
+                    value={form.folderId ?? ""}
+                    onChange={(event) =>
+                      onChange({ ...form, folderId: event.target.value === "" ? null : Number(event.target.value) })
+                    }
+                  >
+                    <option value="">폴더를 선택하세요</option>
+                    {folderOptions.map((option) => (
+                      <option key={option.id} value={option.id}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <div>
                   <Label htmlFor="qna-status">노출 상태</Label>
