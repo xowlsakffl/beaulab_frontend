@@ -98,6 +98,9 @@ export const SDK_STYLES = `
   .composer input { flex: 1; min-width: 0; min-height: 38px; border: 1px solid var(--beaulab-line); border-radius: 999px; padding: 0 14px; background: #f3f0f9; color: var(--beaulab-muted); font-size: 13px; }
   .composer input:disabled { cursor: not-allowed; }
   .composer-hint { margin: 8px 2px 10px; color: var(--beaulab-muted); font-size: 11px; line-height: 1.5; }
+  .composer-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 2px 10px; }
+  .composer-foot .composer-hint { margin: 0; min-width: 0; }
+  .composer-foot .cancel { flex: none; min-height: 28px; padding: 0 11px; font-size: 11px; }
   .alert { margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid #f0d2d6; background: #fdf4f5; color: #8f3742; font-size: 13px; line-height: 1.6; }
   @keyframes pulse { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
   @keyframes spin { to { transform: rotate(360deg); } }
