@@ -12,6 +12,7 @@ import { HospitalChatbotQnaTable } from "@/components/hospital-chatbot/qna/Hospi
 import { useListData } from "@/hooks/common/useListData";
 import { useSyncCurrentPageQuery } from "@/hooks/common/useSyncCurrentPageQuery";
 import { api } from "@/lib/common/api";
+import type { HospitalChatbotFolderMove } from "@/lib/hospital-chatbot/folder-drag";
 import {
   DEFAULT_HOSPITAL_CHATBOT_QNA_FORM,
   buildHospitalChatbotQnaPayload,
@@ -164,6 +165,20 @@ export default function HospitalChatbotQnasPageClient() {
       void runFolderAction(
         () => api.patch(`/hospital-chatbot/qna-folders/${folder.id}`, { name, sort_order: folder.sort_order }),
         "폴더 이름 변경 실패",
+      );
+    },
+    [runFolderAction],
+  );
+
+  const moveFolder = React.useCallback(
+    (folderId: number, move: HospitalChatbotFolderMove) => {
+      void runFolderAction(
+        () =>
+          api.patch(`/hospital-chatbot/qna-folders/${folderId}/move`, {
+            parent_id: move.parentId,
+            position: move.position,
+          }),
+        "폴더 이동 실패",
       );
     },
     [runFolderAction],
@@ -327,6 +342,7 @@ export default function HospitalChatbotQnasPageClient() {
             onCreate={createFolder}
             onRename={renameFolder}
             onDelete={deleteFolder}
+            onMove={moveFolder}
           />
 
           <div className="min-w-0 flex-1">

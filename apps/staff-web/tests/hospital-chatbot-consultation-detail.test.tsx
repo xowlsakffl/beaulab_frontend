@@ -40,10 +40,10 @@ const consultation = {
 };
 
 async function importClient() {
-  const module = await import(
+  const loaded = await import(
     "@/app/(admin)/(pages)/(common)/hospital-chatbot/consultations/[id]/HospitalChatbotConsultationDetailPageClient"
   );
-  return module.default;
+  return loaded.default;
 }
 
 beforeEach(() => {
