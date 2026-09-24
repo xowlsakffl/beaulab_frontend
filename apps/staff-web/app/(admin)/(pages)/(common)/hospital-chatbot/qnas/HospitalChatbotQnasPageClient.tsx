@@ -98,11 +98,16 @@ export default function HospitalChatbotQnasPageClient() {
   const folderOptions = React.useMemo(() => flattenFolderOptions(folderTree), [folderTree]);
 
   const loadFolders = React.useCallback(async () => {
-    const response = await api.get<HospitalChatbotQnaFolderNode[]>("/hospital-chatbot/qna-folders", undefined, {
-      latestKey: "hospital-chatbot:qna-folders",
-    });
+    try {
+      const response = await api.get<HospitalChatbotQnaFolderNode[]>("/hospital-chatbot/qna-folders", undefined, {
+        latestKey: "hospital-chatbot:qna-folders",
+      });
 
-    if (isApiSuccess(response)) setFolderTree(response.data);
+      if (isApiSuccess(response)) setFolderTree(response.data);
+    } catch {
+      // 뒤이어 온 요청이 앞선 요청을 끊은 것이거나 일시적인 실패다.
+      // 트리는 목록을 막지 않으므로 이전 상태를 그대로 둔다.
+    }
   }, []);
 
   React.useEffect(() => {

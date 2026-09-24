@@ -6,7 +6,7 @@ import { isApiSuccess } from "@beaulab/types";
 import { Button, SpinnerBlock, StatusValueBadge, useGlobalAlert } from "@beaulab/ui-admin";
 
 import { LoadErrorState } from "@/components/common/LoadErrorState";
-import { api } from "@/lib/common/api";
+import { api, isApiRequestCanceledError } from "@/lib/common/api";
 import { getSession } from "@/lib/common/auth/session";
 import { realtime } from "@/lib/common/realtime";
 import {
@@ -26,6 +26,12 @@ const MAX_MESSAGE_LENGTH = 2000;
 
 /** 실시간이 끊겨 있어도 대화가 멈추지 않도록 받쳐 주는 주기. */
 const FALLBACK_POLL_MS = 5000;
+
+/**
+ * 폴링·실시간에서 부르는 새로고침은 실패해도 삼킨다.
+ * 다음 주기가 다시 맞춰 주고, 여기서 새는 rejection은 개발 오버레이만 띄운다.
+ */
+function ignoreRefreshFailure(): void {}
 
 type DetailApiItem = HospitalChatbotConsultationApiItem & {
   status_histories?: {
@@ -105,13 +111,23 @@ export default function HospitalChatbotConsultationDetailPageClient({
     setLoading(true);
     setLoadError(null);
 
+    // 같은 latestKey로 뒤이어 온 요청이 앞선 요청을 끊는다. 끊긴 쪽은 실패가 아니라
+    // 화면의 주인이 바뀐 것이므로 에러로 보여 주면 안 된다(StrictMode의 이중 마운트 포함).
+    let canceled = false;
+
     try {
       await loadConsultation();
       await loadMessages();
     } catch (error) {
+      if (isApiRequestCanceledError(error)) {
+        canceled = true;
+        return;
+      }
+
       setLoadError(error instanceof Error ? error.message : "상담을 불러오는 중 오류가 발생했습니다.");
     } finally {
-      setLoading(false);
+      // 끊긴 요청이 로딩을 내리면 새 요청이 끝나기도 전에 빈 화면이 스친다.
+      if (!canceled) setLoading(false);
     }
   }, [loadConsultation, loadMessages]);
 
@@ -132,7 +148,7 @@ export default function HospitalChatbotConsultationDetailPageClient({
 
       // 순번이 건너뛰면 중간이 빈 것이다. 붙이지 않고 서버에서 다시 맞춘다.
       if (payload.message.sequence > lastSequenceRef.current + 1) {
-        void loadMessages();
+        void loadMessages().catch(ignoreRefreshFailure);
         return;
       }
 
@@ -144,7 +160,7 @@ export default function HospitalChatbotConsultationDetailPageClient({
     });
 
     channel.listen(".hospital-chatbot.consultation.changed", () => {
-      void loadConsultation();
+      void loadConsultation().catch(ignoreRefreshFailure);
     });
 
     return () => {
@@ -156,8 +172,8 @@ export default function HospitalChatbotConsultationDetailPageClient({
   React.useEffect(() => {
     const timer = window.setInterval(() => {
       if (document.hidden || pending) return;
-      void loadMessages();
-      void loadConsultation();
+      void loadMessages().catch(ignoreRefreshFailure);
+      void loadConsultation().catch(ignoreRefreshFailure);
     }, FALLBACK_POLL_MS);
 
     return () => window.clearInterval(timer);
@@ -227,7 +243,7 @@ export default function HospitalChatbotConsultationDetailPageClient({
         showAlert({ variant: "error", title: "요청 실패", message: "요청을 처리하는 중 오류가 발생했습니다." });
       } finally {
         setPending(false);
-        await loadConsultation();
+        await loadConsultation().catch(ignoreRefreshFailure);
       }
     },
     [consultationId, loadConsultation, showAlert],
