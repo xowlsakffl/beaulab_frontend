@@ -54,7 +54,15 @@ function buildColumns(options: ActionOptions): DataTableColumn<HospitalChatbotCo
       header: "병원",
       headerClassName: headerClass,
       cellClassName: `${cellClass} font-medium text-gray-800`,
-      render: (row) => row.hospitalName,
+      // 무엇을 보다 불렀는지가 어느 상담부터 잡을지를 가른다. 열을 늘리는 대신 병원 아래에 한 줄로 붙인다.
+      render: (row) => (
+        <div className="min-w-0">
+          <p className="truncate">{row.hospitalName}</p>
+          {row.contextQna ? (
+            <p className="mt-0.5 truncate text-theme-xs font-normal text-gray-500">{row.contextQna.question}</p>
+          ) : null}
+        </div>
+      ),
     },
     {
       key: "requester",

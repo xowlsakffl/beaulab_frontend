@@ -33,6 +33,17 @@ export type HospitalChatbotAvailability = {
 
 export type HospitalChatbotConsultationStatus = "WAITING" | "CONNECTED" | "ENDED" | "CANCELED";
 
+/**
+ * 상담을 요청하기 직전에 보던 질문.
+ *
+ * 서버가 요청 시점 본문을 복사해 둔 것이라 Q&A가 그 뒤 바뀌어도 그대로다.
+ */
+export type HospitalChatbotConsultationContextQna = {
+  id: number | null;
+  question: string;
+  answer: string | null;
+};
+
 export type HospitalChatbotConsultation = {
   id: number;
   status: HospitalChatbotConsultationStatus;
@@ -43,6 +54,7 @@ export type HospitalChatbotConsultation = {
   close_reason: string | null;
   assigned_staff_name: string | null;
   last_message_sequence: number;
+  context_qna?: HospitalChatbotConsultationContextQna | null;
 };
 
 export type HospitalChatbotMessageSender = "HOSPITAL_USER" | "AGENT" | "SYSTEM";
@@ -96,7 +108,11 @@ export type HospitalChatbotConfig = {
   /** 새로고침·위젯 재열기 후 진행 중인 상담을 복구한다. */
   loadActiveConsultation?: (context: { signal: AbortSignal }) => Promise<HospitalChatbotConsultation | null>;
   /** 상담원 연결 요청. requestConsultation이 없으면 연결 버튼을 감춘다. */
-  requestConsultation?: (context: { signal: AbortSignal }) => Promise<HospitalChatbotConsultation>;
+  requestConsultation?: (context: {
+    /** 직전에 보던 질문. 서버가 상담에 붙여 상담원 화면까지 실어 보낸다. */
+    contextQnaId: number | null;
+    signal: AbortSignal;
+  }) => Promise<HospitalChatbotConsultation>;
   /** 대기 중 취소. 없으면 취소 버튼을 감춘다. */
   cancelConsultation?: (context: {
     consultationId: number;

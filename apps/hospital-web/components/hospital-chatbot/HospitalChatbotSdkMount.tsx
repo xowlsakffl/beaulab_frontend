@@ -60,10 +60,11 @@ export function HospitalChatbotSdkMount() {
 
         return response.data.consultation;
       },
-      requestConsultation: async ({ signal }) => {
+      requestConsultation: async ({ contextQnaId, signal }) => {
         const response = await hospitalApi.post<ConsultationEnvelope>(
           "/hospital-chatbot/consultations",
-          { source_page_path: window.location.pathname },
+          // 보던 질문을 같이 보내야 상담원 화면에도 맥락이 뜬다.
+          { source_page_path: window.location.pathname, context_qna_id: contextQnaId },
           undefined,
           { signal },
         );

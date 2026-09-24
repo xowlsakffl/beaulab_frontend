@@ -110,7 +110,7 @@ export async function requestConsultation(self: HospitalChatbot): Promise<void> 
   self.actionController = controller;
 
   try {
-    const consultation = await request({ signal: controller.signal });
+    const consultation = await request({ contextQnaId: self.contextQnaId, signal: controller.signal });
     if (controller.signal.aborted || self.actionController !== controller) return;
     self.config.onEvent?.({ type: "consultation-requested", consultationId: consultation.id });
     applyConsultation(self, consultation);

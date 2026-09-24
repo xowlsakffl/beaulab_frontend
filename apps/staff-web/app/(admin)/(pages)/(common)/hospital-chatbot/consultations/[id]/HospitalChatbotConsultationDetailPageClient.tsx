@@ -303,6 +303,18 @@ export default function HospitalChatbotConsultationDetailPageClient({
         </div>
       ) : null}
 
+      {consultation.contextQna ? (
+        <div className="rounded-xl border border-gray-200 border-l-4 border-l-brand-500 bg-white px-4 py-3">
+          <p className="text-theme-xs font-bold text-brand-600">이 질문을 보다가 상담을 요청했습니다</p>
+          <p className="mt-1.5 text-sm font-semibold text-gray-800">{consultation.contextQna.question}</p>
+          {consultation.contextQna.answer ? (
+            <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-gray-500">
+              {consultation.contextQna.answer}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
       <div
         ref={logRef}
         className="flex h-[440px] flex-col gap-2 overflow-y-auto rounded-xl border border-gray-200 bg-gray-50 p-4"
