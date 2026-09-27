@@ -44,6 +44,14 @@ export class HospitalChatbot implements HospitalChatbotInstance {
   lastFocused: Element | null = null;
   consultation: HospitalChatbotConsultation | null = null;
   consultationPending = false;
+
+  /**
+   * 지금 진행 중인 것이 무엇인지.
+   *
+   * consultationPending만으로는 요청 중인지 끝내는 중인지 알 수 없어, 연결을
+   * 요청하는 동안 끝내기 버튼이 "취소 중..."이라고 거짓말을 했다.
+   */
+  consultationIntent: "request" | "cancel" | "end" | null = null;
   consultationError: string | null = null;
   consultationController: AbortController | null = null;
   /** 연결 요청·취소처럼 사용자가 시작한 호출. destroy()가 이것도 끊어야 한다. */
@@ -139,6 +147,7 @@ export class HospitalChatbot implements HospitalChatbotInstance {
     this.lastFocused = null;
     this.consultation = null;
     this.consultationPending = false;
+    this.consultationIntent = null;
     this.consultationError = null;
     this.closedNotice = null;
     this.messages = [];

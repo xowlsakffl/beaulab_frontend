@@ -100,6 +100,7 @@ export async function requestConsultation(self: HospitalChatbot): Promise<void> 
   if (self.selectedQnaId !== null) self.contextQnaId = self.selectedQnaId;
 
   self.consultationPending = true;
+  self.consultationIntent = "request";
   self.consultationError = null;
   // 종료 화면에서 누른 재시도도 버튼 상태가 즉시 바뀌어야 한다.
   if (self.state === "closed") render(self);
@@ -127,6 +128,7 @@ export async function requestConsultation(self: HospitalChatbot): Promise<void> 
     if (self.actionController === controller) {
       self.actionController = null;
       self.consultationPending = false;
+      self.consultationIntent = null;
       if (self.state === "closed") render(self);
       self.renderFooter();
     }
@@ -172,6 +174,7 @@ export async function closeConsultation(self: HospitalChatbot, intent: "cancel" 
     if (self.actionController === controller) {
       self.actionController = null;
       self.consultationPending = false;
+      self.consultationIntent = null;
       self.renderFooter();
     }
   }
