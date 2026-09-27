@@ -11,7 +11,7 @@ import { getSession } from "@/lib/common/auth/session";
 import { realtime } from "@/lib/common/realtime";
 import {
   closeReasonLabel,
-  formatMessageTime,
+  formatDateTime,
   lastSequenceOf,
   mergeMessages,
   normalizeHospitalChatbotConsultation,
@@ -383,7 +383,7 @@ export default function HospitalChatbotConsultationDetailPageClient({
           <ol className="mt-3 space-y-2">
             {histories.map((history, index) => (
               <li key={`${history.to_status}-${history.occurred_at}-${index}`} className="flex flex-wrap gap-2 text-sm">
-                <span className="w-[150px] flex-none text-gray-400">{formatMessageTime(history.occurred_at)}</span>
+                <span className="w-[150px] flex-none text-gray-400">{formatDateTime(history.occurred_at)}</span>
                 <span className="font-medium text-gray-700">
                   {statusHistoryLabel(history.from_status)} → {statusHistoryLabel(history.to_status)}
                 </span>
