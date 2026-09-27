@@ -7,7 +7,7 @@ export const HOSPITAL_CHATBOT_CONSULTATION_STATUSES = [
 
 export type HospitalChatbotConsultationStatus = (typeof HOSPITAL_CHATBOT_CONSULTATION_STATUSES)[number]["value"];
 
-/** 대기 목록에서 기본으로 보여주는 상태. 기록 조회는 Phase 5에서 다룬다. */
+/** 대기 목록에서 기본으로 보여주는 상태. 기록 조회는 별도 화면이다. */
 export const ACTIVE_CONSULTATION_STATUSES: HospitalChatbotConsultationStatus[] = ["WAITING", "CONNECTED"];
 
 export type HospitalChatbotConsultationApiItem = {
@@ -22,6 +22,8 @@ export type HospitalChatbotConsultationApiItem = {
   canceled_at: string | null;
   close_reason: string | null;
   waiting_seconds: number | null;
+  /** 연결→종료. 연결되지 않은 상담은 null이다. */
+  duration_seconds?: number | null;
   last_message_at: string | null;
   last_message_sequence: number;
   source_page_path: string | null;
@@ -46,6 +48,10 @@ export type HospitalChatbotConsultationRow = {
   requestedAt: string;
   waitingSeconds: number | null;
   waitingLabel: string;
+  connectedAt: string;
+  closedAt: string;
+  durationSeconds: number | null;
+  durationLabel: string;
   closeReason: string | null;
   sourcePagePath: string | null;
   contextQna: HospitalChatbotConsultationContext | null;
@@ -54,12 +60,26 @@ export type HospitalChatbotConsultationRow = {
 const CLOSE_REASON_LABELS: Record<string, string> = {
   AGENT_COMPLETED: "상담원 종료",
   USER_CANCELED: "사용자 취소",
+  USER_ENDED: "사용자 종료",
   WAITING_TIMEOUT: "대기 시간 초과",
 };
 
 export function closeReasonLabel(reason: string | null): string | null {
   if (!reason) return null;
   return CLOSE_REASON_LABELS[reason] ?? reason;
+}
+
+/** "1시간 3분" 꼴. 초 단위까지 보여 주면 목록이 읽기 어려워진다. */
+export function formatDurationLabel(seconds: number | null): string {
+  if (seconds === null || !Number.isFinite(seconds) || seconds < 0) return "-";
+
+  const total = Math.floor(seconds);
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+
+  if (hours > 0) return `${hours}시간 ${minutes}분`;
+  if (minutes > 0) return `${minutes}분 ${total % 60}초`;
+  return `${total}초`;
 }
 
 /** 초를 "3분 12초" 형태로 바꾼다. 한 시간을 넘기면 분 단위까지만 보여준다. */
@@ -100,6 +120,11 @@ export function normalizeHospitalChatbotConsultation(
     requestedAt: formatDateTime(item.requested_at),
     waitingSeconds: item.waiting_seconds,
     waitingLabel: formatWaitingDuration(item.waiting_seconds),
+    connectedAt: item.connected_at ? formatDateTime(item.connected_at) : "-",
+    // 종료와 취소는 서로 다른 칸에 담기지만 목록에서는 "끝난 시각" 하나면 된다.
+    closedAt: item.ended_at || item.canceled_at ? formatDateTime(item.ended_at ?? item.canceled_at) : "-",
+    durationSeconds: item.duration_seconds ?? null,
+    durationLabel: formatDurationLabel(item.duration_seconds ?? null),
     closeReason: closeReasonLabel(item.close_reason),
     sourcePagePath: item.source_page_path,
     contextQna: normalizeConsultationContext(item.context_qna),
