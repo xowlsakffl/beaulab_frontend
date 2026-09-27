@@ -391,7 +391,10 @@ export function renderComposer(self: HospitalChatbot): void {
     const close = element(self, "button", "cancel") as HTMLButtonElement;
     close.type = "button";
     close.disabled = self.consultationPending;
-    close.textContent = self.consultationPending
+    // 연결을 요청하는 동안에도 이 버튼은 잠긴다. 그때 "취소 중..."이라고 쓰면
+    // 누르지도 않은 취소가 돌아가는 것처럼 보인다. 끝내기를 누른 경우에만 바꾼다.
+    const closing = self.consultationIntent === "cancel" || self.consultationIntent === "end";
+    close.textContent = closing
       ? waiting
         ? "취소 중..."
         : "종료 중..."

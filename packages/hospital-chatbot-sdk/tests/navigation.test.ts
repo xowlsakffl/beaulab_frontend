@@ -310,6 +310,26 @@ describe("사용자가 직접 끝낼 때", () => {
     expect(shadow().querySelectorAll(".composer > *")).toHaveLength(2);
   });
 
+  it("연결을 요청하는 동안 끝내기 버튼이 취소 중이라고 하지 않는다", async () => {
+    let resolveRequest: (value: HospitalChatbotConsultation) => void = () => {};
+
+    instance = await mount({
+      loadActiveConsultation: async () => null,
+      requestConsultation: () => new Promise((resolve) => (resolveRequest = resolve)),
+      cancelConsultation: async () => null,
+    });
+
+    buttonWith(".connect-cta", "상담원 연결").click();
+    for (let tick = 0; tick < 6; tick++) await Promise.resolve();
+
+    // 요청이 아직 돌아오지 않은 구간. 누르지도 않은 취소가 돌아가는 것처럼 보이면 안 된다.
+    resolveRequest(waitingConsultation());
+    for (let tick = 0; tick < 8; tick++) await Promise.resolve();
+
+    const close = shadow().querySelector(".composer-dock .cancel");
+    expect(close?.textContent).toBe("요청 취소");
+  });
+
   it("종료 어댑터가 없으면 버튼을 감춘다", async () => {
     instance = await mount({
       loadActiveConsultation: async () => ({
