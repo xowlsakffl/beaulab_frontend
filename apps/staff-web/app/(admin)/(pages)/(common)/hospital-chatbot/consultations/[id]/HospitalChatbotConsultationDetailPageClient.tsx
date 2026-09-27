@@ -10,6 +10,8 @@ import { api, isApiRequestCanceledError } from "@/lib/common/api";
 import { getSession } from "@/lib/common/auth/session";
 import { realtime } from "@/lib/common/realtime";
 import {
+  closeReasonLabel,
+  formatMessageTime,
   lastSequenceOf,
   mergeMessages,
   normalizeHospitalChatbotConsultation,
@@ -24,6 +26,29 @@ import {
 /** 백엔드 검증과 같은 값이어야 한다(PRD D-17). */
 const MAX_MESSAGE_LENGTH = 2000;
 
+const STATUS_HISTORY_LABELS: Record<string, string> = {
+  WAITING: "대기",
+  CONNECTED: "진행",
+  ENDED: "종료",
+  CANCELED: "취소",
+};
+
+const ACTOR_LABELS: Record<string, string> = {
+  HOSPITAL_USER: "병원 사용자",
+  AGENT: "상담원",
+  SYSTEM: "시스템",
+};
+
+/** 시작 상태가 없으면 상담이 생긴 순간이다. */
+function statusHistoryLabel(status: string | null): string {
+  if (!status) return "요청";
+  return STATUS_HISTORY_LABELS[status] ?? status;
+}
+
+function actorLabel(actor: string): string {
+  return ACTOR_LABELS[actor] ?? actor;
+}
+
 /** 실시간이 끊겨 있어도 대화가 멈추지 않도록 받쳐 주는 주기. */
 const FALLBACK_POLL_MS = 5000;
 
@@ -33,14 +58,16 @@ const FALLBACK_POLL_MS = 5000;
  */
 function ignoreRefreshFailure(): void {}
 
+type StatusHistoryApiItem = {
+  from_status: string | null;
+  to_status: string;
+  actor_type: string;
+  reason: string | null;
+  occurred_at: string | null;
+};
+
 type DetailApiItem = HospitalChatbotConsultationApiItem & {
-  status_histories?: {
-    from_status: string | null;
-    to_status: string;
-    actor_type: string;
-    reason: string | null;
-    occurred_at: string | null;
-  }[];
+  status_histories?: StatusHistoryApiItem[];
 };
 
 export default function HospitalChatbotConsultationDetailPageClient({
@@ -52,6 +79,7 @@ export default function HospitalChatbotConsultationDetailPageClient({
   const { showAlert } = useGlobalAlert();
 
   const [consultation, setConsultation] = React.useState<HospitalChatbotConsultationRow | null>(null);
+  const [histories, setHistories] = React.useState<StatusHistoryApiItem[]>([]);
   const [messages, setMessages] = React.useState<HospitalChatbotMessageRow[]>([]);
   const [draft, setDraft] = React.useState("");
   const [loading, setLoading] = React.useState(true);
@@ -83,6 +111,8 @@ export default function HospitalChatbotConsultationDetailPageClient({
     }
 
     setConsultation(normalizeHospitalChatbotConsultation(response.data));
+    // 상세 응답에만 실려 온다. 목록 응답으로 갱신될 때 지워지지 않게 있을 때만 바꾼다.
+    if (response.data.status_histories) setHistories(response.data.status_histories);
   }, [consultationId]);
 
   const loadMessages = React.useCallback(async () => {
@@ -344,6 +374,28 @@ export default function HospitalChatbotConsultationDetailPageClient({
           ))
         )}
       </div>
+
+      {histories.length > 0 ? (
+        <details className="rounded-xl border border-gray-200 bg-white px-4 py-3">
+          <summary className="cursor-pointer text-sm font-semibold text-gray-700">
+            상태 이력 {histories.length}건
+          </summary>
+          <ol className="mt-3 space-y-2">
+            {histories.map((history, index) => (
+              <li key={`${history.to_status}-${history.occurred_at}-${index}`} className="flex flex-wrap gap-2 text-sm">
+                <span className="w-[150px] flex-none text-gray-400">{formatMessageTime(history.occurred_at)}</span>
+                <span className="font-medium text-gray-700">
+                  {statusHistoryLabel(history.from_status)} → {statusHistoryLabel(history.to_status)}
+                </span>
+                <span className="text-gray-500">{actorLabel(history.actor_type)}</span>
+                {history.reason ? (
+                  <span className="text-gray-500">{closeReasonLabel(history.reason)}</span>
+                ) : null}
+              </li>
+            ))}
+          </ol>
+        </details>
+      ) : null}
 
       <div className="flex items-center gap-2">
         <input
