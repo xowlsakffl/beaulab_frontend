@@ -2,14 +2,21 @@ import { describe, expect, it } from "vitest";
 
 import { getStaticRoutePermissions } from "@/lib/common/routing/route-permissions";
 import {
+  DEFAULT_RECORD_STATUSES,
   buildRecordExportPath,
   buildRecordQuery,
+  buildRecordQueryString,
   emptyRecordFilters,
+  parseRecordTableState,
   recordExportFileName,
   validateRecordExport,
   type HospitalChatbotRecordFilters,
 } from "@/lib/hospital-chatbot/consultation-records";
-import { formatDurationLabel, normalizeHospitalChatbotConsultation } from "@/lib/hospital-chatbot/consultations";
+import {
+  formatDurationLabel,
+  formatWaitingDuration,
+  normalizeHospitalChatbotConsultation,
+} from "@/lib/hospital-chatbot/consultations";
 
 function filters(overrides: Partial<HospitalChatbotRecordFilters> = {}): HospitalChatbotRecordFilters {
   return { ...emptyRecordFilters("2026-09-01", "2026-09-27"), ...overrides };
@@ -25,6 +32,15 @@ describe("기록 조회 쿼리", () => {
       sort: "recent",
       page: 1,
     });
+  });
+
+  it("ID 칸에 0을 쳐도 서버로 보내지 않는다", () => {
+    // 서버는 ID에 min:1을 걸어 둔다. 0을 흘려보내면 목록이 비는 게 아니라 422가 난다.
+    const query = buildRecordQuery(filters({ hospitalId: "0", consultationId: "0", assignedStaffId: "0" }));
+
+    expect(query).not.toHaveProperty("hospital_id");
+    expect(query).not.toHaveProperty("consultation_id");
+    expect(query).not.toHaveProperty("assigned_staff_id");
   });
 
   it("채운 값만 실어 보내고 공백은 떼어 낸다", () => {
@@ -135,6 +151,15 @@ describe("기록 행", () => {
 
     expect(row.connectedAt).toBe("-");
     expect(row.closedAt).not.toBe("-");
+    // 종료 시각이 비어 있어도 취소 시각을 끝난 시각으로 읽어야 한다.
+    expect(
+      normalizeHospitalChatbotConsultation({
+        ...base,
+        status: "CANCELED",
+        ended_at: "",
+        canceled_at: "2026-09-24T10:05:00+09:00",
+      }).closedAt,
+    ).not.toBe("-");
     expect(row.durationLabel).toBe("-");
     expect(row.closeReason).toBe("사용자 취소");
   });
@@ -143,6 +168,64 @@ describe("기록 행", () => {
     const row = normalizeHospitalChatbotConsultation({ ...base, close_reason: "USER_ENDED" });
 
     expect(row.closeReason).toBe("사용자 종료");
+  });
+});
+
+describe("조건을 URL에 싣는다", () => {
+  it("검색 조건이 쿼리스트링으로 나갔다가 그대로 돌아온다", () => {
+    const applied = filters({ requester: "홍길동", hospitalId: "12", assignedStaffId: "5", status: ["ENDED"] });
+
+    const restored = parseRecordTableState(new URLSearchParams(buildRecordQueryString(applied, 3)), filters());
+
+    // 상세로 나갔다 돌아와도 조건이 살아 있어야 한다(PRD ADM-S05).
+    expect(restored.filters).toEqual(applied);
+    expect(restored.page).toBe(3);
+  });
+
+  it("기본값은 URL을 어지럽히지 않는다", () => {
+    const params = new URLSearchParams(buildRecordQueryString(filters(), 1));
+
+    expect(params.has("page")).toBe(false);
+    // sort는 이 화면에서 늘 recent다. 사용자가 고르는 값이 아니다.
+    expect(params.has("sort")).toBe(false);
+  });
+
+  it("모르는 상태값만 들어오면 기본값으로 되돌린다", () => {
+    const restored = parseRecordTableState(new URLSearchParams("status=BOGUS,NOPE"), filters());
+
+    // 빈 목록을 보여 주느니 손대지 않은 것으로 본다.
+    expect(restored.filters.status).toEqual(DEFAULT_RECORD_STATUSES);
+  });
+
+  it("아는 상태만 골라 남긴다", () => {
+    const restored = parseRecordTableState(new URLSearchParams("status=ENDED,BOGUS,WAITING"), filters());
+
+    expect(restored.filters.status).toEqual(["ENDED", "WAITING"]);
+  });
+
+  it("쪽수가 이상하면 1페이지로 본다", () => {
+    expect(parseRecordTableState(new URLSearchParams("page=0"), filters()).page).toBe(1);
+    expect(parseRecordTableState(new URLSearchParams("page=-3"), filters()).page).toBe(1);
+    expect(parseRecordTableState(new URLSearchParams("page=abc"), filters()).page).toBe(1);
+  });
+});
+
+describe("기본 상태 배열", () => {
+  it("호출마다 새 배열을 준다", () => {
+    const first = emptyRecordFilters("2026-09-01", "2026-09-27");
+    const second = emptyRecordFilters("2026-09-01", "2026-09-27");
+
+    // 모듈 상수를 참조로 나눠 주면 한 곳의 실수가 전 화면을 오염시킨다.
+    expect(first.status).not.toBe(second.status);
+    expect(first.status).not.toBe(DEFAULT_RECORD_STATUSES);
+    expect(first.status).toEqual(DEFAULT_RECORD_STATUSES);
+  });
+});
+
+describe("표기", () => {
+  it("상담 시간과 대기 시간은 같은 규칙을 쓴다", () => {
+    // 같은 목록에서 나란히 보이는 두 열이라 표기가 갈라지면 안 된다.
+    expect(formatDurationLabel).toBe(formatWaitingDuration);
   });
 });
 

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { DateRange } from "react-day-picker";
 import { isApiSuccess } from "@beaulab/types";
 import { useGlobalAlert, type DataTableMeta } from "@beaulab/ui-admin";
@@ -9,12 +9,15 @@ import { useGlobalAlert, type DataTableMeta } from "@beaulab/ui-admin";
 import { HospitalChatbotConsultationRecordFilters } from "@/components/hospital-chatbot/consultations/HospitalChatbotConsultationRecordFilters";
 import { HospitalChatbotConsultationRecordTable } from "@/components/hospital-chatbot/consultations/HospitalChatbotConsultationRecordTable";
 import { useListData } from "@/hooks/common/useListData";
+import { useSyncCurrentPageQuery } from "@/hooks/common/useSyncCurrentPageQuery";
 import { api, downloadFile } from "@/lib/common/api";
 import { buildPresetDateRange, formatLocalDate } from "@/lib/common/date-range-filter";
 import {
   buildRecordExportPath,
   buildRecordQuery,
+  buildRecordQueryString,
   emptyRecordFilters,
+  parseRecordTableState,
   recordExportFileName,
   validateRecordExport,
   type HospitalChatbotRecordFilters,
@@ -38,24 +41,40 @@ function rangeToFilters(range: DateRange | undefined, base: HospitalChatbotRecor
   };
 }
 
+/** Y-M-D 문자열을 달력이 쓰는 Date 범위로 되돌린다. */
+function filtersToRange(filters: HospitalChatbotRecordFilters): DateRange | undefined {
+  if (filters.from === "") return undefined;
+  const from = new Date(`${filters.from}T00:00:00`);
+  const to = filters.to === "" ? from : new Date(`${filters.to}T00:00:00`);
+  return Number.isNaN(from.getTime()) ? undefined : { from, to };
+}
+
 export default function HospitalChatbotConsultationRecordsPageClient() {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { showAlert } = useGlobalAlert();
 
-  const initialRange = React.useMemo(defaultRange, []);
-  const initialFilters = React.useMemo(
-    () => rangeToFilters(initialRange, emptyRecordFilters("", "")),
-    [initialRange],
-  );
+  // 조건은 URL이 정본이다. 상세로 나갔다 돌아와도 살아 있어야 한다(PRD ADM-S05).
+  const initial = React.useMemo(() => {
+    const fallback = rangeToFilters(defaultRange(), emptyRecordFilters("", ""));
+    return parseRecordTableState(new URLSearchParams(searchParams.toString()), fallback);
+    // 첫 진입의 URL만 읽는다. 이후 되돌아오기는 useSyncCurrentPageQuery가 알려 준다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // 입력 중인 값과 적용된 값을 나눈다. 글자를 칠 때마다 조회하면 목록이 계속 흔들린다.
-  const [draft, setDraft] = React.useState<HospitalChatbotRecordFilters>(initialFilters);
-  const [draftRange, setDraftRange] = React.useState<DateRange | undefined>(initialRange);
-  const [applied, setApplied] = React.useState<HospitalChatbotRecordFilters>(initialFilters);
-  const [page, setPage] = React.useState(1);
+  const [draft, setDraft] = React.useState<HospitalChatbotRecordFilters>(initial.filters);
+  const [draftRange, setDraftRange] = React.useState<DateRange | undefined>(filtersToRange(initial.filters));
+  const [applied, setApplied] = React.useState<HospitalChatbotRecordFilters>(initial.filters);
+  const [page, setPage] = React.useState(initial.page);
   const [exporting, setExporting] = React.useState(false);
 
   const query = React.useMemo(() => buildRecordQuery(applied, page), [applied, page]);
+  const queryString = React.useMemo(() => buildRecordQueryString(applied, page), [applied, page]);
+
+  // 폼을 고쳐 놓고 검색을 누르지 않은 상태. 이때 내보내면 화면과 다른 파일을 받는다.
+  const dirty = React.useMemo(() => queryString !== buildRecordQueryString(draft, page), [draft, page, queryString]);
 
   const fetchRows = React.useCallback(async (nextQuery: typeof query, signal: AbortSignal) => {
     const response = await api.get<HospitalChatbotConsultationApiItem[]>(
@@ -112,6 +131,21 @@ export default function HospitalChatbotConsultationRecordsPageClient() {
     setPage(1);
   }, []);
 
+  // 뒤로가기로 돌아오면 그때의 URL을 다시 읽어 화면을 맞춘다.
+  useSyncCurrentPageQuery({
+    pathname,
+    queryString,
+    searchParams,
+    onNavigate: (params) => {
+      const fallback = rangeToFilters(defaultRange(), emptyRecordFilters("", ""));
+      const next = parseRecordTableState(params, fallback);
+      setDraft(next.filters);
+      setDraftRange(filtersToRange(next.filters));
+      setApplied(next.filters);
+      setPage(next.page);
+    },
+  });
+
   /**
    * 내보내기는 적용된 조건을 쓴다.
    *
@@ -153,6 +187,7 @@ export default function HospitalChatbotConsultationRecordsPageClient() {
         draft={draft}
         range={draftRange}
         exporting={exporting}
+        dirty={dirty}
         onChange={changeDraft}
         onRangeChange={changeRange}
         onApply={apply}

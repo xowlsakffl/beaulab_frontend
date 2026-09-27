@@ -18,6 +18,8 @@ type HospitalChatbotConsultationRecordFiltersProps = {
   draft: HospitalChatbotRecordFilters;
   range: DateRange | undefined;
   exporting: boolean;
+  /** 폼을 고쳐 놓고 검색을 누르지 않은 상태. 이때 내보내면 화면과 다른 파일을 받는다. */
+  dirty: boolean;
   onChange: (next: Partial<HospitalChatbotRecordFilters>) => void;
   onRangeChange: (range: DateRange | undefined) => void;
   onApply: () => void;
@@ -31,6 +33,7 @@ export function HospitalChatbotConsultationRecordFilters({
   draft,
   range,
   exporting,
+  dirty,
   onChange,
   onRangeChange,
   onApply,
@@ -58,7 +61,7 @@ export function HospitalChatbotConsultationRecordFilters({
   return (
     <Card className="min-w-0 rounded-xl p-3">
       <div className="space-y-3">
-        <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-5">
           <div>
             <span className={labelClass}>요청 기간</span>
             <DateRangeFilterDropdown
@@ -110,6 +113,20 @@ export function HospitalChatbotConsultationRecordFilters({
           </div>
 
           <div>
+            <label className={labelClass} htmlFor="chatbot-record-staff">
+              상담원 ID
+            </label>
+            <InputField
+              id="chatbot-record-staff"
+              value={draft.assignedStaffId}
+              inputMode="numeric"
+              placeholder="예: 5"
+              onChange={(event) => onChange({ assignedStaffId: event.target.value.replace(/\D/g, "") })}
+              onKeyDown={applyOnEnter}
+            />
+          </div>
+
+          <div>
             <label className={labelClass} htmlFor="chatbot-record-id">
               상담 ID
             </label>
@@ -153,7 +170,15 @@ export function HospitalChatbotConsultationRecordFilters({
             <Button type="button" variant="outline" size="filter" onClick={onReset}>
               초기화
             </Button>
-            <Button type="button" variant="outline" size="filter" disabled={exporting} onClick={onExport}>
+            <Button
+              type="button"
+              variant="outline"
+              size="filter"
+              disabled={exporting || dirty}
+              // 조용히 다른 조건의 파일을 주느니 왜 못 누르는지 말해 주는 편이 낫다.
+              title={dirty ? "검색을 먼저 눌러 주세요. 지금 목록에 보이는 조건으로 내보냅니다." : undefined}
+              onClick={onExport}
+            >
               {exporting ? "내려받는 중..." : "CSV 내보내기"}
             </Button>
             <Button type="button" variant="brand" size="filter" onClick={onApply}>
