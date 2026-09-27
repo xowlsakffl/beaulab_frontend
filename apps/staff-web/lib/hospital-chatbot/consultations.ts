@@ -69,19 +69,6 @@ export function closeReasonLabel(reason: string | null): string | null {
   return CLOSE_REASON_LABELS[reason] ?? reason;
 }
 
-/** "1시간 3분" 꼴. 초 단위까지 보여 주면 목록이 읽기 어려워진다. */
-export function formatDurationLabel(seconds: number | null): string {
-  if (seconds === null || !Number.isFinite(seconds) || seconds < 0) return "-";
-
-  const total = Math.floor(seconds);
-  const hours = Math.floor(total / 3600);
-  const minutes = Math.floor((total % 3600) / 60);
-
-  if (hours > 0) return `${hours}시간 ${minutes}분`;
-  if (minutes > 0) return `${minutes}분 ${total % 60}초`;
-  return `${total}초`;
-}
-
 /** 초를 "3분 12초" 형태로 바꾼다. 한 시간을 넘기면 분 단위까지만 보여준다. */
 export function formatWaitingDuration(seconds: number | null): string {
   if (seconds === null || !Number.isFinite(seconds) || seconds < 0) return "-";
@@ -95,13 +82,21 @@ export function formatWaitingDuration(seconds: number | null): string {
   return `${total}초`;
 }
 
-function formatDateTime(value: string | null): string {
+export function formatDateTime(value: string | null): string {
   if (!value) return "-";
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return "-";
 
   return new Intl.DateTimeFormat("ko-KR", { dateStyle: "short", timeStyle: "short" }).format(parsed);
 }
+
+/**
+ * 상담 시간 표기. 대기 시간과 같은 규칙이다.
+ *
+ * 두 값이 같은 목록에서 나란히 보이므로 표기가 갈라지면 안 된다. 본문을 복사하는
+ * 대신 이름만 따로 두어, 표기를 고칠 일이 생겨도 한 군데만 고치면 되게 한다.
+ */
+export const formatDurationLabel = formatWaitingDuration;
 
 export function normalizeHospitalChatbotConsultation(
   item: HospitalChatbotConsultationApiItem,
@@ -120,9 +115,10 @@ export function normalizeHospitalChatbotConsultation(
     requestedAt: formatDateTime(item.requested_at),
     waitingSeconds: item.waiting_seconds,
     waitingLabel: formatWaitingDuration(item.waiting_seconds),
-    connectedAt: item.connected_at ? formatDateTime(item.connected_at) : "-",
+    // formatDateTime이 빈 값에 "-"를 돌려주므로 따로 감싸지 않는다.
+    connectedAt: formatDateTime(item.connected_at),
     // 종료와 취소는 서로 다른 칸에 담기지만 목록에서는 "끝난 시각" 하나면 된다.
-    closedAt: item.ended_at || item.canceled_at ? formatDateTime(item.ended_at ?? item.canceled_at) : "-",
+    closedAt: formatDateTime(item.ended_at || item.canceled_at),
     durationSeconds: item.duration_seconds ?? null,
     durationLabel: formatDurationLabel(item.duration_seconds ?? null),
     closeReason: closeReasonLabel(item.close_reason),
