@@ -31,7 +31,7 @@ export function emptyRecordFilters(from: string, to: string): HospitalChatbotRec
   return {
     from,
     to,
-    status: DEFAULT_RECORD_STATUSES,
+    status: [...DEFAULT_RECORD_STATUSES],
     hospitalId: "",
     requester: "",
     consultationId: "",
@@ -39,12 +39,18 @@ export function emptyRecordFilters(from: string, to: string): HospitalChatbotRec
   };
 }
 
-/** 빈 값은 보내지 않는다. 빈 문자열을 넘기면 서버가 필터가 있는 것으로 읽는다. */
-function omitEmpty(entries: Record<string, string | number | undefined>): Record<string, string | number> {
-  const result: Record<string, string | number> = {};
+/**
+ * 빈 값은 보내지 않는다.
+ *
+ * 빈 문자열을 넘기면 서버가 필터가 있는 것으로 읽는다. 문자열 "0"도 마찬가지다.
+ * ID 칸은 숫자만 남기므로 0 한 글자를 쉽게 만들 수 있는데, 서버는 ID에 min:1을
+ * 걸어 두어 422로 떨어진다. 목록이 비는 게 아니라 에러 화면이 뜬다.
+ */
+function omitEmpty(entries: Record<string, string | undefined>): Record<string, string> {
+  const result: Record<string, string> = {};
 
   for (const [key, value] of Object.entries(entries)) {
-    if (value === undefined || value === "" || value === 0) continue;
+    if (value === undefined || value === "" || Number(value) === 0) continue;
     result[key] = value;
   }
 
@@ -101,4 +107,55 @@ export function validateRecordExport(filters: HospitalChatbotRecordFilters): str
   if (filters.from === "" || filters.to === "") return "내보낼 기간을 먼저 선택해 주세요.";
   if (filters.from > filters.to) return "시작일이 종료일보다 늦습니다.";
   return null;
+}
+
+/**
+ * 조건을 쿼리스트링으로 옮긴다.
+ *
+ * PRD ADM-S05가 "목록 조건을 유지한 채 상세로 이동했다가 돌아올 수 있어야 한다"고
+ * 요구한다. state로만 들고 있으면 상세로 나갈 때 컴포넌트가 사라져 전부 날아간다.
+ * 덤으로 조건이 담긴 URL을 그대로 공유할 수 있다.
+ */
+export function buildRecordQueryString(filters: HospitalChatbotRecordFilters, page: number): string {
+  const params = new URLSearchParams();
+
+  for (const [key, value] of Object.entries(buildRecordQuery(filters, page))) {
+    // 1페이지는 기본값이라 URL을 어지럽힐 이유가 없다.
+    if (key === "page" && value === 1) continue;
+    // sort는 이 화면에서 늘 recent다. 사용자가 고르는 값이 아니다.
+    if (key === "sort") continue;
+    params.set(key, String(value));
+  }
+
+  return params.toString();
+}
+
+/** 쿼리스트링에서 조건을 되살린다. 없는 값은 기본값으로 둔다. */
+export function parseRecordTableState(
+  params: URLSearchParams,
+  fallback: HospitalChatbotRecordFilters,
+): { filters: HospitalChatbotRecordFilters; page: number } {
+  const allowed = new Set<HospitalChatbotConsultationStatus>(RECORD_STATUS_OPTIONS.map((option) => option.value));
+  const status = (params.get("status") ?? "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter((value): value is HospitalChatbotConsultationStatus =>
+      allowed.has(value as HospitalChatbotConsultationStatus),
+    );
+
+  const page = Number(params.get("page"));
+
+  return {
+    filters: {
+      from: params.get("from") ?? fallback.from,
+      to: params.get("to") ?? fallback.to,
+      // 아는 값이 하나도 없으면 손대지 않은 것으로 본다. 빈 목록보다 낫다.
+      status: status.length > 0 ? status : [...fallback.status],
+      hospitalId: params.get("hospital_id") ?? "",
+      requester: params.get("requester") ?? "",
+      consultationId: params.get("consultation_id") ?? "",
+      assignedStaffId: params.get("assigned_staff_id") ?? "",
+    },
+    page: Number.isInteger(page) && page > 0 ? page : 1,
+  };
 }
