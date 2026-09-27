@@ -125,3 +125,26 @@ export function resolveFolderKeyboardMove(
   const parentIndex = tree.findIndex((folder) => folder.id === parentId);
   return { parentId: null, position: parentIndex + 1 };
 }
+
+export type HospitalChatbotFolderDropZone = "before" | "into" | "after";
+
+/**
+ * 줄 위 어디에 놓았는지 가른다.
+ *
+ * 줄 전체를 "안으로 넣기"로 두면 사이에 끼울 방법이 사실상 없다. 줄 사이에 얇은
+ * 틈을 두는 방법도 써 봤지만 2px를 겨냥하게 만드는 꼴이라 마찬가지였다.
+ * 위아래 가장자리를 사이 넣기로 내주고 가운데만 안으로 넣는다.
+ *
+ * 소분류는 더 깊어질 수 없으므로 가운데가 없다. 위아래 절반씩 나눠 쓴다.
+ */
+export function folderDropZone(offsetY: number, height: number, allowInto: boolean): HospitalChatbotFolderDropZone {
+  if (height <= 0) return allowInto ? "into" : "before";
+
+  const ratio = Math.min(1, Math.max(0, offsetY / height));
+
+  if (!allowInto) return ratio < 0.5 ? "before" : "after";
+
+  if (ratio < 0.3) return "before";
+  if (ratio > 0.7) return "after";
+  return "into";
+}

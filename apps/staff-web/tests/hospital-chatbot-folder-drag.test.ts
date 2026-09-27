@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  folderDropZone,
   resolveFolderDropInto,
   resolveFolderKeyboardMove,
   resolveFolderMove,
@@ -114,5 +115,29 @@ describe("resolveFolderKeyboardMove", () => {
   it("하위 폴더를 가진 폴더는 오른쪽으로 못 간다", () => {
     const withTwoParents = [folder(1, "가"), folder(2, "나", [folder(21, "하위", [], 2)])];
     expect(resolveFolderKeyboardMove(withTwoParents, 2, "right")).toBeNull();
+  });
+});
+
+describe("folderDropZone", () => {
+  it("대분류는 가장자리 30%씩을 사이 넣기로 내준다", () => {
+    expect(folderDropZone(0, 40, true)).toBe("before");
+    expect(folderDropZone(11, 40, true)).toBe("before");
+    expect(folderDropZone(12, 40, true)).toBe("into");
+    expect(folderDropZone(28, 40, true)).toBe("into");
+    expect(folderDropZone(29, 40, true)).toBe("after");
+    expect(folderDropZone(40, 40, true)).toBe("after");
+  });
+
+  it("소분류는 더 깊어질 수 없으니 절반씩 앞뒤로 나눈다", () => {
+    expect(folderDropZone(19, 40, false)).toBe("before");
+    expect(folderDropZone(21, 40, false)).toBe("after");
+  });
+
+  it("줄 바깥으로 나간 값과 높이 0을 견딘다", () => {
+    // 레이아웃을 못 읽는 순간에도 무엇이든 골라야 한다. 던지면 드롭이 통째로 죽는다.
+    expect(folderDropZone(-50, 40, true)).toBe("before");
+    expect(folderDropZone(999, 40, true)).toBe("after");
+    expect(folderDropZone(0, 0, true)).toBe("into");
+    expect(folderDropZone(0, 0, false)).toBe("before");
   });
 });
