@@ -7,7 +7,7 @@ export const HOSPITAL_CHATBOT_CONSULTATION_STATUSES = [
 
 export type HospitalChatbotConsultationStatus = (typeof HOSPITAL_CHATBOT_CONSULTATION_STATUSES)[number]["value"];
 
-/** 대기 목록에서 기본으로 보여주는 상태. 기록 조회는 Phase 5에서 다룬다. */
+/** 대기 목록에서 기본으로 보여주는 상태. 기록 조회는 별도 화면이다. */
 export const ACTIVE_CONSULTATION_STATUSES: HospitalChatbotConsultationStatus[] = ["WAITING", "CONNECTED"];
 
 export type HospitalChatbotConsultationApiItem = {
@@ -22,6 +22,8 @@ export type HospitalChatbotConsultationApiItem = {
   canceled_at: string | null;
   close_reason: string | null;
   waiting_seconds: number | null;
+  /** 연결→종료. 연결되지 않은 상담은 null이다. */
+  duration_seconds?: number | null;
   last_message_at: string | null;
   last_message_sequence: number;
   source_page_path: string | null;
@@ -46,6 +48,10 @@ export type HospitalChatbotConsultationRow = {
   requestedAt: string;
   waitingSeconds: number | null;
   waitingLabel: string;
+  connectedAt: string;
+  closedAt: string;
+  durationSeconds: number | null;
+  durationLabel: string;
   closeReason: string | null;
   sourcePagePath: string | null;
   contextQna: HospitalChatbotConsultationContext | null;
@@ -54,6 +60,7 @@ export type HospitalChatbotConsultationRow = {
 const CLOSE_REASON_LABELS: Record<string, string> = {
   AGENT_COMPLETED: "상담원 종료",
   USER_CANCELED: "사용자 취소",
+  USER_ENDED: "사용자 종료",
   WAITING_TIMEOUT: "대기 시간 초과",
 };
 
@@ -75,13 +82,21 @@ export function formatWaitingDuration(seconds: number | null): string {
   return `${total}초`;
 }
 
-function formatDateTime(value: string | null): string {
+export function formatDateTime(value: string | null): string {
   if (!value) return "-";
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return "-";
 
   return new Intl.DateTimeFormat("ko-KR", { dateStyle: "short", timeStyle: "short" }).format(parsed);
 }
+
+/**
+ * 상담 시간 표기. 대기 시간과 같은 규칙이다.
+ *
+ * 두 값이 같은 목록에서 나란히 보이므로 표기가 갈라지면 안 된다. 본문을 복사하는
+ * 대신 이름만 따로 두어, 표기를 고칠 일이 생겨도 한 군데만 고치면 되게 한다.
+ */
+export const formatDurationLabel = formatWaitingDuration;
 
 export function normalizeHospitalChatbotConsultation(
   item: HospitalChatbotConsultationApiItem,
@@ -100,6 +115,12 @@ export function normalizeHospitalChatbotConsultation(
     requestedAt: formatDateTime(item.requested_at),
     waitingSeconds: item.waiting_seconds,
     waitingLabel: formatWaitingDuration(item.waiting_seconds),
+    // formatDateTime이 빈 값에 "-"를 돌려주므로 따로 감싸지 않는다.
+    connectedAt: formatDateTime(item.connected_at),
+    // 종료와 취소는 서로 다른 칸에 담기지만 목록에서는 "끝난 시각" 하나면 된다.
+    closedAt: formatDateTime(item.ended_at || item.canceled_at),
+    durationSeconds: item.duration_seconds ?? null,
+    durationLabel: formatDurationLabel(item.duration_seconds ?? null),
     closeReason: closeReasonLabel(item.close_reason),
     sourcePagePath: item.source_page_path,
     contextQna: normalizeConsultationContext(item.context_qna),
