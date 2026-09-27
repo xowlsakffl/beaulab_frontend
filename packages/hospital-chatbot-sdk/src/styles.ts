@@ -21,7 +21,7 @@ export const SDK_STYLES = `
   .root { position: fixed; right: 24px; bottom: 24px; z-index: 2147483000; font-family: "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--beaulab-text); }
   .launcher { width: 56px; height: 56px; border: 0; border-radius: 50%; background: linear-gradient(135deg, var(--beaulab-gradient-start), var(--beaulab-gradient-end)); color: #fff; display: grid; place-items: center; box-shadow: 0 14px 30px rgba(124, 58, 237, .32); transition: transform .16s ease, filter .16s ease; }
   .launcher:hover { filter: brightness(1.06); transform: translateY(-2px); }
-  .launcher:focus-visible, .close:focus-visible, .back:focus-visible, .question:focus-visible, .retry:focus-visible { outline: 3px solid #c9a6ff; outline-offset: 3px; }
+  .launcher:focus-visible, .close:focus-visible, .back:focus-visible, .question:focus-visible { outline: 3px solid #c9a6ff; outline-offset: 3px; }
   .launcher svg { width: 26px; height: 26px; }
   .panel { position: absolute; right: 0; bottom: 70px; width: min(340px, calc(100vw - 32px)); height: min(600px, calc(100vh - 112px)); overflow: hidden; border: 1px solid var(--beaulab-line); border-radius: 18px; background: var(--beaulab-canvas); box-shadow: 0 24px 64px rgba(53, 27, 92, .22); display: none; grid-template-rows: auto 1fr auto auto; }
   .panel[data-open="true"] { display: grid; }
@@ -48,7 +48,6 @@ export const SDK_STYLES = `
   .footer { min-height: 38px; padding: 10px 16px; border-top: 1px solid var(--beaulab-line); background: var(--beaulab-surface); color: var(--beaulab-muted); font-size: 11px; line-height: 1.4; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .center { min-height: 240px; display: grid; place-content: center; gap: 12px; padding: 20px; text-align: center; white-space: pre-line; color: var(--beaulab-muted); font-size: 13px; line-height: 1.6; }
   .spinner { width: 26px; height: 26px; margin: 0 auto; border: 3px solid #e7ddfa; border-top-color: var(--beaulab-accent); border-radius: 50%; animation: spin .8s linear infinite; }
-  .retry { min-height: 38px; border: 0; border-radius: 999px; padding: 0 18px; background: linear-gradient(135deg, var(--beaulab-gradient-start), var(--beaulab-gradient-end)); color: #fff; font-weight: 700; font-size: 12px; }
   .empty { margin: 0; padding: 26px 18px; border: 1px dashed #ddd0f4; border-radius: 13px; background: rgba(255,255,255,.7); text-align: center; color: var(--beaulab-muted); font-size: 13px; line-height: 1.6; }
   .category { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 600; }
   .category-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

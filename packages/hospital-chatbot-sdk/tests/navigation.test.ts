@@ -257,6 +257,45 @@ describe("상담원이 종료했을 때", () => {
   });
 });
 
+describe("Q&A가 없거나 못 불러올 때", () => {
+  it("한 건도 없으면 빈 화면을 알리되 상담원 연결은 막지 않는다", async () => {
+    instance = await mount({ loadQnas: async () => [], requestConsultation: async () => waitingConsultation() });
+
+    // 등록된 질문이 없다고 상담까지 막으면 사람을 부를 길이 사라진다.
+    expect(bodyText()).toContain("현재 등록된 질문이 없습니다");
+    expect(buttonWith(".connect-cta", "상담원 연결")).toBeTruthy();
+  });
+
+  it("불러오지 못하면 사유와 다시 시도를 보여준다", async () => {
+    instance = await mount({
+      loadQnas: async () => {
+        throw new Error("목록을 가져오지 못했습니다");
+      },
+    });
+
+    expect(bodyText()).toContain("목록을 가져오지 못했습니다");
+    expect(buttonWith(".connect-cta", "다시 시도")).toBeTruthy();
+  });
+
+  it("다시 시도를 누르면 한 번 더 부른다", async () => {
+    let calls = 0;
+
+    instance = await mount({
+      loadQnas: async () => {
+        calls += 1;
+        if (calls === 1) throw new Error("일시적인 실패");
+        return QNAS;
+      },
+    });
+
+    buttonWith(".connect-cta", "다시 시도").click();
+    for (let tick = 0; tick < 8; tick++) await Promise.resolve();
+
+    expect(calls).toBe(2);
+    expect(bodyText()).toContain("병원회원");
+  });
+});
+
 describe("사용자가 직접 끝낼 때", () => {
   it("대기 중에는 요청 취소, 연결 후에는 상담 종료를 보여준다", async () => {
     let active: HospitalChatbotConsultation | null = waitingConsultation();
