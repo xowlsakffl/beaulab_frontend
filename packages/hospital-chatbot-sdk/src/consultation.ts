@@ -129,7 +129,12 @@ export async function requestConsultation(self: HospitalChatbot): Promise<void> 
       self.actionController = null;
       self.consultationPending = false;
       self.consultationIntent = null;
-      if (self.state === "closed") render(self);
+      /*
+       * 요청이 받아들여지면 대화 화면이 pending인 채로 먼저 그려진다. 여기서 다시 그리지
+       * 않으면 "요청 취소" 버튼이 다음 폴링까지 잠긴 채 남는다. 푸터만 그리는 것으로는
+       * 입력 dock이 바뀌지 않는다.
+       */
+      if (self.state === "closed" || self.state === "waiting" || self.state === "connected") render(self);
       self.renderFooter();
     }
   }
