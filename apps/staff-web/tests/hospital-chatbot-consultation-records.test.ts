@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { getStaticRoutePermissions } from "@/lib/common/routing/route-permissions";
 import {
   DEFAULT_RECORD_STATUSES,
   buildRecordExportPath,
@@ -226,11 +225,5 @@ describe("표기", () => {
   it("상담 시간과 대기 시간은 같은 규칙을 쓴다", () => {
     // 같은 목록에서 나란히 보이는 두 열이라 표기가 갈라지면 안 된다.
     expect(formatDurationLabel).toBe(formatWaitingDuration);
-  });
-});
-
-describe("라우팅", () => {
-  it("기록 화면은 기존 공통 권한으로 열린다", () => {
-    expect(getStaticRoutePermissions("/hospital-chatbot/consultation-records")).toEqual(["common.access"]);
   });
 });
