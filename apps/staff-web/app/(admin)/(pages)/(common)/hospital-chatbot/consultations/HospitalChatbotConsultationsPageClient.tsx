@@ -19,6 +19,7 @@ import {
   buildManageQueryString,
   defaultManageFilters,
   manageFiltersToRange,
+  manageTabForStatus,
   parseManageState,
   rangeToManageFilters,
   toRecordFilters,
@@ -59,6 +60,12 @@ export default function HospitalChatbotConsultationsPageClient() {
   // 첫 진입의 URL만 읽는다. 이후 되돌아오기는 useSyncCurrentPageQuery가 알려 준다.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const initial = React.useMemo(() => parseManageState(new URLSearchParams(searchParams.toString())), []);
+  /*
+   * 링크로 들어온 상담은 어느 탭에 있는지 읽어 봐야 안다. 탭을 명시하지 않은 첫 선택 한 번만
+   * 그 상담이 보이는 탭으로 옮긴다. 그 뒤로는 옮기지 않는다. 진행 중 상담을 끝냈다고
+   * 종료 탭으로 튀어 버리면 안 된다.
+   */
+  const followsSelectedTabRef = React.useRef(initial.selectedId !== null && !searchParams.has("tab"));
 
   const [tab, setTab] = React.useState<HospitalChatbotManageTabKey>(initial.tab);
   // 입력 중인 값과 적용된 값을 나눈다. 글자를 칠 때마다 조회하면 목록이 계속 흔들린다.
@@ -224,6 +231,17 @@ export default function HospitalChatbotConsultationsPageClient() {
 
   const select = React.useCallback((row: HospitalChatbotConsultationRow) => setSelectedId(row.id), []);
 
+  const followSelected = React.useCallback(
+    (row: HospitalChatbotConsultationRow) => {
+      if (!followsSelectedTabRef.current) return;
+      followsSelectedTabRef.current = false;
+
+      const target = manageTabForStatus(row.status);
+      if (target !== tab) changeTab(target);
+    },
+    [changeTab, tab],
+  );
+
   const waitingCount = React.useMemo(() => rows.filter((row) => row.status === "WAITING").length, [rows]);
 
   // rows는 한 페이지 분량이다. 뒤에 더 있으면 "이 페이지" 기준임을 밝힌다.
@@ -305,7 +323,12 @@ export default function HospitalChatbotConsultationsPageClient() {
       <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-gray-200 bg-white">
         {selectedId !== null ? (
           // 상담을 바꾸면 패널을 새로 올린다. 앞 상담의 메시지·순번이 남지 않는다.
-          <HospitalChatbotConversationPanel key={selectedId} consultationId={selectedId} onChanged={refresh} />
+          <HospitalChatbotConversationPanel
+            key={selectedId}
+            consultationId={selectedId}
+            onChanged={refresh}
+            onLoaded={followSelected}
+          />
         ) : (
           <div className="m-auto max-w-sm p-6 text-center">
             <p className="text-base font-semibold text-gray-700">왼쪽에서 상담을 고르세요</p>

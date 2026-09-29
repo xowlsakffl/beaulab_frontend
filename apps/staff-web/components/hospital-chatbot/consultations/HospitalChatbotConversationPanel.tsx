@@ -73,6 +73,8 @@ type HospitalChatbotConversationPanelProps = {
   consultationId: number;
   /** 연결·종료처럼 목록에도 보이는 변화가 있으면 알린다. 왼쪽 목록이 다시 읽는다. */
   onChanged?: () => void;
+  /** 상담을 읽을 때마다 알린다. 링크로 들어온 상담이 어느 탭에 있는지는 읽어 봐야 안다. */
+  onLoaded?: (consultation: HospitalChatbotConsultationRow) => void;
 };
 
 /**
@@ -80,7 +82,11 @@ type HospitalChatbotConversationPanelProps = {
  *
  * 부모가 준 높이를 다 쓴다. 메시지 영역만 스크롤되고 머리와 입력칸은 고정이다.
  */
-export function HospitalChatbotConversationPanel({ consultationId, onChanged }: HospitalChatbotConversationPanelProps) {
+export function HospitalChatbotConversationPanel({
+  consultationId,
+  onChanged,
+  onLoaded,
+}: HospitalChatbotConversationPanelProps) {
   const { showAlert } = useGlobalAlert();
 
   const [consultation, setConsultation] = React.useState<HospitalChatbotConsultationRow | null>(null);
@@ -93,6 +99,11 @@ export function HospitalChatbotConversationPanel({ consultationId, onChanged }: 
   const [pending, setPending] = React.useState(false);
 
   const logRef = React.useRef<HTMLDivElement | null>(null);
+  // 부모가 콜백을 매 렌더마다 새로 만들어도 폴링 effect가 다시 돌지 않게 ref로 든다.
+  const onLoadedRef = React.useRef(onLoaded);
+  React.useLayoutEffect(() => {
+    onLoadedRef.current = onLoaded;
+  }, [onLoaded]);
   // 폴링 콜백이 매번 새 함수를 보지 않도록 최신 순번만 ref로 들고 있는다.
   const lastSequenceRef = React.useRef(0);
 
@@ -115,9 +126,11 @@ export function HospitalChatbotConversationPanel({ consultationId, onChanged }: 
       throw new Error(response.error.message || "상담을 불러오지 못했습니다.");
     }
 
-    setConsultation(normalizeHospitalChatbotConsultation(response.data));
+    const row = normalizeHospitalChatbotConsultation(response.data);
+    setConsultation(row);
     // 상세 응답에만 실려 온다. 목록 응답으로 갱신될 때 지워지지 않게 있을 때만 바꾼다.
     if (response.data.status_histories) setHistories(response.data.status_histories);
+    onLoadedRef.current?.(row);
   }, [consultationId]);
 
   const loadMessages = React.useCallback(async () => {

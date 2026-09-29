@@ -6,6 +6,7 @@ import {
   buildManageQueryString,
   defaultManageFilters,
   manageConsultationPath,
+  manageTabForStatus,
   parseManageState,
   type HospitalChatbotManageState,
 } from "@/lib/hospital-chatbot/consultation-manage";
@@ -62,6 +63,13 @@ describe("상담 관리 화면 상태", () => {
     expect(restored.tab).toBe("active");
     expect(restored.page).toBe(1);
     expect(restored.selectedId).toBeNull();
+  });
+
+  it("상태마다 그 상담이 보이는 가장 좁은 탭이 있다", () => {
+    expect(manageTabForStatus("WAITING")).toBe("active");
+    expect(manageTabForStatus("CONNECTED")).toBe("active");
+    expect(manageTabForStatus("ENDED")).toBe("closed");
+    expect(manageTabForStatus("CANCELED")).toBe("closed");
   });
 
   it("옛 상세 주소는 같은 상담을 연 관리 화면으로 간다", () => {

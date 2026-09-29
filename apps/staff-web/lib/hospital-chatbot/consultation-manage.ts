@@ -43,6 +43,11 @@ export function manageTab(key: HospitalChatbotManageTabKey): HospitalChatbotMana
   return MANAGE_TABS.find((tab) => tab.key === key) ?? MANAGE_TABS[0];
 }
 
+/** 이 상태의 상담이 보이는 가장 좁은 탭. 링크로 들어온 상담을 목록에서도 찾을 수 있게 한다. */
+export function manageTabForStatus(status: HospitalChatbotConsultationStatus): HospitalChatbotManageTabKey {
+  return MANAGE_TABS.find((tab) => tab.key !== "all" && tab.statuses.includes(status))?.key ?? "all";
+}
+
 export function emptyManageFilters(): HospitalChatbotManageFilters {
   return { from: "", to: "", hospitalId: "", requester: "", consultationId: "", assignedStaffId: "" };
 }
