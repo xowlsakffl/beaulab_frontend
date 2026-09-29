@@ -338,6 +338,44 @@ describe("상담 전 보던 질문", () => {
     expect(requested).toEqual([QNAS[0].id]);
   });
 
+  it("종료 뒤 목록으로 돌아가 바로 연결하면 지난 질문을 맥락으로 붙이지 않는다", async () => {
+    const requested: (number | null)[] = [];
+
+    await mountConnected({
+      loadActiveConsultation: async () => null,
+      requestConsultation: async ({ contextQnaId }) => {
+        requested.push(contextQnaId);
+        return waiting();
+      },
+      cancelConsultation: async () => ({ ...waiting(), status: "CANCELED", close_reason: "USER_CANCELED" }),
+    });
+
+    // 답변을 보다가 연결했다가 대기 중에 취소한다.
+    [...shadow().querySelectorAll<HTMLButtonElement>(".category")][0]?.click();
+    [...shadow().querySelectorAll<HTMLButtonElement>(".question:not(.category)")][0]?.click();
+    [...shadow().querySelectorAll<HTMLButtonElement>(".connect-cta")]
+      .find((button) => button.textContent?.includes("상담원 연결"))
+      ?.click();
+    await flush();
+    // 요청이 받아들여진 직후에 바로 취소할 수 있어야 한다. 다음 폴링까지 잠겨 있으면 안 된다.
+    expect(shadow().querySelector<HTMLButtonElement>("button.cancel")?.disabled).toBe(false);
+    shadow().querySelector<HTMLButtonElement>("button.cancel")?.click();
+    await flush();
+    expect(shadow().querySelector(".notice")?.textContent).toContain("취소");
+
+    // 종료 화면에서 목록으로 나와 질문을 보지 않고 바로 다시 연결한다.
+    [...shadow().querySelectorAll<HTMLButtonElement>(".connect-cta")]
+      .find((button) => button.textContent?.includes("질문 목록으로 이동"))
+      ?.click();
+    [...shadow().querySelectorAll<HTMLButtonElement>(".connect-cta")]
+      .find((button) => button.textContent?.includes("상담원 연결"))
+      ?.click();
+    await flush();
+
+    // 두 번째 상담은 목록에서 시작했다. 지난 상담 때 읽던 질문이 따라오면 상담원이 엉뚱한 맥락을 본다.
+    expect(requested).toEqual([QNAS[0].id, null]);
+  });
+
   it("서버가 남긴 사본을 Q&A 목록보다 먼저 쓴다", async () => {
     // 상담을 연 뒤 Q&A가 고쳐졌다. 요청자가 읽던 글은 서버 사본에만 남아 있다.
     await mountConnected({

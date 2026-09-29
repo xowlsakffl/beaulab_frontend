@@ -438,6 +438,8 @@ export function renderClosed(self: HospitalChatbot): void {
     self.closedNotice = null;
     self.consultationError = null;
     self.selectedCategory = null;
+    // 목록에서 바로 다시 연결하면 지난 상담 때 보던 질문이 새 상담의 맥락으로 붙는다. 여기서 끊는다.
+    self.selectedQnaId = null;
     self.state = "categories";
     render(self);
     self.renderFooter();
