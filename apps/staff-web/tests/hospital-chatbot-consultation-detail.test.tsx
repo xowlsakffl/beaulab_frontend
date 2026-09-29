@@ -40,10 +40,8 @@ const consultation = {
 };
 
 async function importClient() {
-  const loaded = await import(
-    "@/app/(admin)/(pages)/(common)/hospital-chatbot/consultations/[id]/HospitalChatbotConsultationDetailPageClient"
-  );
-  return loaded.default;
+  const loaded = await import("@/components/hospital-chatbot/consultations/HospitalChatbotConversationPanel");
+  return loaded.HospitalChatbotConversationPanel;
 }
 
 beforeEach(() => {
@@ -52,7 +50,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe("상담 상세 첫 로드", () => {
+describe("상담 대화 패널 첫 로드", () => {
   it("끊긴 요청 때문에 에러 화면을 띄우지 않는다", async () => {
     // StrictMode의 이중 마운트처럼 첫 조회가 끊기고 두 번째가 성공하는 순서다.
     get.mockRejectedValueOnce(new CanceledError())

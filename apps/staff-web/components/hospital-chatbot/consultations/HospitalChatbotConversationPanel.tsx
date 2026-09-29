@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import { useRouter } from "next/navigation";
 import { isApiSuccess } from "@beaulab/types";
 import { Button, SpinnerBlock, StatusValueBadge, useGlobalAlert } from "@beaulab/ui-admin";
 
@@ -70,12 +69,24 @@ type DetailApiItem = HospitalChatbotConsultationApiItem & {
   status_histories?: StatusHistoryApiItem[];
 };
 
-export default function HospitalChatbotConsultationDetailPageClient({
-  consultationId,
-}: {
+type HospitalChatbotConversationPanelProps = {
   consultationId: number;
-}) {
-  const router = useRouter();
+  /** 연결·종료처럼 목록에도 보이는 변화가 있으면 알린다. 왼쪽 목록이 다시 읽는다. */
+  onChanged?: () => void;
+  /** 상담을 읽을 때마다 알린다. 링크로 들어온 상담이 어느 탭에 있는지는 읽어 봐야 안다. */
+  onLoaded?: (consultation: HospitalChatbotConsultationRow) => void;
+};
+
+/**
+ * 오른쪽 대화 패널. 상담 하나의 상태·맥락·메시지·이력을 보여 주고 메시지를 보낸다.
+ *
+ * 부모가 준 높이를 다 쓴다. 메시지 영역만 스크롤되고 머리와 입력칸은 고정이다.
+ */
+export function HospitalChatbotConversationPanel({
+  consultationId,
+  onChanged,
+  onLoaded,
+}: HospitalChatbotConversationPanelProps) {
   const { showAlert } = useGlobalAlert();
 
   const [consultation, setConsultation] = React.useState<HospitalChatbotConsultationRow | null>(null);
@@ -88,6 +99,11 @@ export default function HospitalChatbotConsultationDetailPageClient({
   const [pending, setPending] = React.useState(false);
 
   const logRef = React.useRef<HTMLDivElement | null>(null);
+  // 부모가 콜백을 매 렌더마다 새로 만들어도 폴링 effect가 다시 돌지 않게 ref로 든다.
+  const onLoadedRef = React.useRef(onLoaded);
+  React.useLayoutEffect(() => {
+    onLoadedRef.current = onLoaded;
+  }, [onLoaded]);
   // 폴링 콜백이 매번 새 함수를 보지 않도록 최신 순번만 ref로 들고 있는다.
   const lastSequenceRef = React.useRef(0);
 
@@ -110,9 +126,11 @@ export default function HospitalChatbotConsultationDetailPageClient({
       throw new Error(response.error.message || "상담을 불러오지 못했습니다.");
     }
 
-    setConsultation(normalizeHospitalChatbotConsultation(response.data));
+    const row = normalizeHospitalChatbotConsultation(response.data);
+    setConsultation(row);
     // 상세 응답에만 실려 온다. 목록 응답으로 갱신될 때 지워지지 않게 있을 때만 바꾼다.
     if (response.data.status_histories) setHistories(response.data.status_histories);
+    onLoadedRef.current?.(row);
   }, [consultationId]);
 
   const loadMessages = React.useCallback(async () => {
@@ -273,47 +291,42 @@ export default function HospitalChatbotConsultationDetailPageClient({
         showAlert({ variant: "error", title: "요청 실패", message: "요청을 처리하는 중 오류가 발생했습니다." });
       } finally {
         setPending(false);
+        // 성공이든 실패든 서버 상태를 다시 읽는다. 실패는 대개 다른 상담원이 먼저 가져간 경우다.
         await loadConsultation().catch(ignoreRefreshFailure);
+        onChanged?.();
       }
     },
-    [consultationId, loadConsultation, showAlert],
+    [consultationId, loadConsultation, onChanged, showAlert],
   );
 
-  if (loading) return <SpinnerBlock className="min-h-[360px]" label="상담 불러오는 중" />;
+  if (loading) return <SpinnerBlock className="flex-1" label="상담 불러오는 중" />;
 
   if (loadError || consultation === null) {
     return (
-      <div className="space-y-4">
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6">
         <LoadErrorState title="상담을 불러오지 못했습니다" message={loadError ?? "상담이 없습니다."} />
-        <div className="flex justify-center gap-2">
-          <Button type="button" variant="outline" onClick={() => router.push("/hospital-chatbot/consultations")}>
-            목록으로
-          </Button>
-          <Button type="button" variant="brand" onClick={() => void load()}>
-            다시 시도
-          </Button>
-        </div>
+        <Button type="button" variant="brand" onClick={() => void load()}>
+          다시 시도
+        </Button>
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3">
-        <div className="flex flex-wrap items-center gap-3">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex flex-none flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-4 py-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
           <StatusValueBadge label={consultation.statusLabel} color={consultation.statusColor} />
           <span className="font-semibold text-gray-800">{consultation.hospitalName}</span>
           <span className="text-sm text-gray-500">요청자 {consultation.requesterName}</span>
           <span className="text-sm text-gray-500">{consultation.requestedAt}</span>
+          <span className="text-theme-xs text-gray-400">#{consultation.id}</span>
           {consultation.closeReason ? (
             <span className="text-sm font-medium text-error-600">{consultation.closeReason}</span>
           ) : null}
         </div>
 
         <div className="flex items-center gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={() => router.push("/hospital-chatbot/consultations")}>
-            목록으로
-          </Button>
           {consultation.status === "WAITING" ? (
             <Button type="button" variant="brand" size="sm" disabled={pending} onClick={() => void runAction("claim")}>
               {pending ? "연결 중..." : "상담 연결"}
@@ -328,26 +341,28 @@ export default function HospitalChatbotConsultationDetailPageClient({
       </div>
 
       {consultation.status === "CONNECTED" && !isAssigned ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <div className="flex-none border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">
           {consultation.assignedStaffName} 상담원이 담당하는 상담입니다. 읽기만 가능합니다.
         </div>
       ) : null}
 
       {consultation.contextQna ? (
-        <div className="rounded-xl border border-gray-200 border-l-4 border-l-brand-500 bg-white px-4 py-3">
-          <p className="text-theme-xs font-bold text-brand-600">이 질문을 보다가 상담을 요청했습니다</p>
+        <details className="flex-none border-b border-gray-200 bg-white px-4 py-2.5" open>
+          <summary className="cursor-pointer text-theme-xs font-bold text-brand-600">
+            이 질문을 보다가 상담을 요청했습니다
+          </summary>
           <p className="mt-1.5 text-sm font-semibold text-gray-800">{consultation.contextQna.question}</p>
           {consultation.contextQna.answer ? (
-            <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-gray-500">
+            <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-sm leading-relaxed text-gray-500">
               {consultation.contextQna.answer}
             </p>
           ) : null}
-        </div>
+        </details>
       ) : null}
 
       <div
         ref={logRef}
-        className="flex h-[440px] flex-col gap-2 overflow-y-auto rounded-xl border border-gray-200 bg-gray-50 p-4"
+        className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-gray-50 p-4"
         role="log"
         aria-live="polite"
       >
@@ -376,11 +391,9 @@ export default function HospitalChatbotConsultationDetailPageClient({
       </div>
 
       {histories.length > 0 ? (
-        <details className="rounded-xl border border-gray-200 bg-white px-4 py-3">
-          <summary className="cursor-pointer text-sm font-semibold text-gray-700">
-            상태 이력 {histories.length}건
-          </summary>
-          <ol className="mt-3 space-y-2">
+        <details className="flex-none border-t border-gray-200 bg-white px-4 py-2.5">
+          <summary className="cursor-pointer text-sm font-semibold text-gray-700">상태 이력 {histories.length}건</summary>
+          <ol className="mt-2 max-h-40 space-y-1.5 overflow-y-auto">
             {histories.map((history, index) => (
               <li key={`${history.to_status}-${history.occurred_at}-${index}`} className="flex flex-wrap gap-2 text-sm">
                 <span className="w-[150px] flex-none text-gray-400">{formatDateTime(history.occurred_at)}</span>
@@ -388,16 +401,14 @@ export default function HospitalChatbotConsultationDetailPageClient({
                   {statusHistoryLabel(history.from_status)} → {statusHistoryLabel(history.to_status)}
                 </span>
                 <span className="text-gray-500">{actorLabel(history.actor_type)}</span>
-                {history.reason ? (
-                  <span className="text-gray-500">{closeReasonLabel(history.reason)}</span>
-                ) : null}
+                {history.reason ? <span className="text-gray-500">{closeReasonLabel(history.reason)}</span> : null}
               </li>
             ))}
           </ol>
         </details>
       ) : null}
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-none items-center gap-2 border-t border-gray-200 bg-white px-4 py-3">
         <input
           id="hospital-chatbot-message"
           type="text"
