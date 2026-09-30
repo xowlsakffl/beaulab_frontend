@@ -2,7 +2,6 @@
 
 import React from "react";
 import { isApiSuccess } from "@beaulab/types";
-import { SpinnerBlock } from "@beaulab/ui-admin";
 
 import { LoadErrorState } from "@/components/common/LoadErrorState";
 import { HospitalWalletCategoryCharts } from "@/components/hospital-wallet/dashboard/HospitalWalletCategoryCharts";
@@ -54,17 +53,16 @@ export default function HospitalWalletDashboardClient() {
 
   return (
     <div className="min-w-0 space-y-4">
-      {loading ? (
-        <SpinnerBlock className="min-h-[640px]" spinnerClassName="size-10" label="충전금 현황 불러오는 중" />
-      ) : error || !overview ? (
+      {!loading && (error || !overview) ? (
         <LoadErrorState title="충전금 현황을 불러오지 못했습니다." message={error} />
       ) : (
         <>
-          <HospitalWalletDashboardSummary overview={overview} />
-          <HospitalWalletMonthlyChart items={overview.monthly} />
+          <HospitalWalletDashboardSummary overview={overview} loading={loading} />
+          <HospitalWalletMonthlyChart items={overview?.monthly ?? []} loading={loading} />
           <HospitalWalletCategoryCharts
-            surgery={overview.categoryShares.surgery}
-            treatment={overview.categoryShares.treatment}
+            surgery={overview?.categoryShares.surgery ?? []}
+            treatment={overview?.categoryShares.treatment ?? []}
+            loading={loading}
           />
         </>
       )}

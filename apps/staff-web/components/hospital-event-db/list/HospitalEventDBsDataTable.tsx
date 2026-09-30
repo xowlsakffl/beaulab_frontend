@@ -1,4 +1,5 @@
 import React from "react";
+import { pendingReviewAllowStatusRowClass } from "@/lib/common/review-status";
 import Link from "next/link";
 import {
   DataTable,
@@ -242,6 +243,7 @@ export function HospitalEventDBsDataTable({
       columns={columns}
       rows={rows}
       getRowKey={(row) => row.id}
+      getRowClassName={(row) => pendingReviewAllowStatusRowClass(row.status === "NEW" ? "PENDING" : null)}
       loadingVariant="spinner"
       loadingLabel="이벤트 DB 목록 불러오는 중"
       loading={loading}

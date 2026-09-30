@@ -1,4 +1,5 @@
 "use client";
+import { SignupChannelLabel } from "@/components/account-user/SignupChannelLabel";
 
 import React from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -403,7 +404,7 @@ function MemberInfoCard({
           <DetailField label="닉네임" value={user.nickname || "-"} />
           <DetailField label="Email" value={user.email || "-"} />
           <DetailField label="이름" value={user.name || "-"} />
-          <DetailField label="가입경로" value={user.signup_channel_label || "-"} />
+          <DetailField label="가입경로" value={<SignupChannelLabel channel={user.signup_channel} label={user.signup_channel_label} />} />
           <DetailField label="전화번호" value={user.phone || "-"} />
           <DetailField label="가입일" value={formatAccountUserDetailDateTime(user.created_at)} />
         </div>

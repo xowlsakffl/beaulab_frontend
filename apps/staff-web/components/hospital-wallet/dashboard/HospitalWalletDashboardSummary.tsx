@@ -1,10 +1,36 @@
 import { formatWalletDashboardPoints, type WalletDashboardOverview } from "@/lib/hospital-wallet/dashboard";
+import { DashboardSummary } from "@/components/common/DashboardSummary";
 
 type HospitalWalletDashboardSummaryProps = {
-  overview: WalletDashboardOverview;
+  overview: WalletDashboardOverview | null;
+  loading?: boolean;
 };
 
-export function HospitalWalletDashboardSummary({ overview }: HospitalWalletDashboardSummaryProps) {
+export function HospitalWalletDashboardSummary({ overview, loading = false }: HospitalWalletDashboardSummaryProps) {
+  if (!overview) {
+    return (
+      <DashboardSummary
+        label="충전금 현황 요약"
+        loading={loading}
+        items={[
+          `${new Date().getFullYear()}년도 입금액`,
+          `${new Date().getFullYear()}년도 사용액`,
+          `${new Date().getFullYear()}년도 환불액`,
+          "총 잔여 포인트",
+        ].map((label, index) => ({
+          label,
+          value: "-",
+          description:
+            index === 3 ? (
+              <div className="flex flex-col gap-1">
+                <span>충전(유상) -</span>
+                <span>서비스(무상) -</span>
+              </div>
+            ) : undefined,
+        }))}
+      />
+    );
+  }
   const summaryItems = [
     {
       label: `${overview.year}년도 입금액`,
@@ -21,26 +47,21 @@ export function HospitalWalletDashboardSummary({ overview }: HospitalWalletDashb
   ];
 
   return (
-    <section className="grid gap-px overflow-hidden rounded-xl bg-gray-200 ring-1 ring-gray-200 md:grid-cols-2 xl:grid-cols-4">
-      {summaryItems.map((item) => (
-        <div key={item.label} className="flex min-h-28 flex-col justify-center bg-white px-6 py-5">
-          <span className="text-sm font-medium text-gray-600">{item.label}</span>
-          <strong className="mt-3 text-2xl font-semibold text-gray-900">
-            {formatWalletDashboardPoints(item.value)}
-          </strong>
-        </div>
-      ))}
-
-      <div className="flex min-h-28 flex-col justify-center bg-white px-6 py-5">
-        <span className="text-sm font-medium text-gray-600">총 잔여 포인트</span>
-        <strong className="mt-3 text-2xl font-semibold text-gray-900">
-          {formatWalletDashboardPoints(overview.balances.totalPoints)}
-        </strong>
-        <div className="mt-2 flex flex-col items-start gap-1 text-xs text-gray-500">
-          <span>충전(유상) {formatWalletDashboardPoints(overview.balances.paidPoints)}</span>
-          <span>서비스(무상) {formatWalletDashboardPoints(overview.balances.servicePoints)}</span>
-        </div>
-      </div>
-    </section>
+    <DashboardSummary
+      label="충전금 현황 요약"
+      items={[
+        ...summaryItems.map((item) => ({ ...item, value: formatWalletDashboardPoints(item.value) })),
+        {
+          label: "총 잔여 포인트",
+          value: formatWalletDashboardPoints(overview.balances.totalPoints),
+          description: (
+            <div className="flex flex-col items-start gap-1">
+              <span>충전(유상) {formatWalletDashboardPoints(overview.balances.paidPoints)}</span>
+              <span>서비스(무상) {formatWalletDashboardPoints(overview.balances.servicePoints)}</span>
+            </div>
+          ),
+        },
+      ]}
+    />
   );
 }

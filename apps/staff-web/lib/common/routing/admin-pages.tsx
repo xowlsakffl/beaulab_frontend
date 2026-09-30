@@ -10,6 +10,24 @@ export type AdminPageDefinition = {
 
 export const ADMIN_PAGE_DEFINITIONS: AdminPageDefinition[] = [
   {
+    slug: ["hospital-chatbot", "consultations"],
+    title: "상담 관리",
+    headerTitle: "병원 챗봇 상담 관리",
+    group: "병원 챗봇",
+  },
+  {
+    slug: ["hospital-chatbot", "qnas"],
+    title: "Q&A 관리",
+    headerTitle: "병원 챗봇 Q&A",
+    group: "병원 챗봇",
+  },
+  {
+    slug: ["hospital-chatbot", "operating-hours"],
+    title: "상담 운영시간",
+    headerTitle: "병원 챗봇 상담 운영시간",
+    group: "병원 챗봇",
+  },
+  {
     slug: ["video-manage", "consents"],
     title: "영상 동의여부",
     group: "동영상",

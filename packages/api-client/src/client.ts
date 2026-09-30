@@ -63,6 +63,17 @@ export class ApiRequestCanceledError extends Error {
   }
 }
 
+export class ApiRequestTimeoutError extends Error {
+  constructor(public readonly mayHaveCommitted: boolean) {
+    super(
+      mayHaveCommitted
+        ? "응답이 지연되어 처리 결과를 확인하지 못했습니다. 다시 요청하기 전에 최신 상태를 확인해 주세요."
+        : "응답이 지연되고 있습니다. 잠시 후 다시 시도해 주세요.",
+    );
+    this.name = "ApiRequestTimeoutError";
+  }
+}
+
 export function isApiRequestCanceledError(error: unknown): error is ApiRequestCanceledError {
   return error instanceof ApiRequestCanceledError;
 }
@@ -163,7 +174,8 @@ export function createClient(options: CreateClientOptions) {
     if (rest.signal?.aborted) controller.abort();
     else rest.signal?.addEventListener("abort", abortFromCaller, { once: true });
 
-    const readTimeoutMs = timeoutMs ?? ((rest.method ?? "GET").toUpperCase() === "GET" ? 30_000 : 0);
+    const isMutation = !["GET", "HEAD", "OPTIONS"].includes((rest.method ?? "GET").toUpperCase());
+    const readTimeoutMs = timeoutMs ?? (isFormData(rawBody) ? 120_000 : isMutation ? 60_000 : 30_000);
     let timedOut = false;
     const timeoutId =
       readTimeoutMs > 0
@@ -228,7 +240,7 @@ export function createClient(options: CreateClientOptions) {
       };
     } catch (error) {
       if (timedOut) {
-        throw new Error("응답이 지연되고 있습니다. 잠시 후 다시 시도해 주세요.");
+        throw new ApiRequestTimeoutError(isMutation);
       }
       if (isAbortError(error)) {
         throw new ApiRequestCanceledError();

@@ -1,13 +1,9 @@
 "use client";
 
 import type { ApexOptions } from "apexcharts";
-import dynamic from "next/dynamic";
+import { ApexChart as ReactApexChart } from "./ApexChart";
 
 import { buildChartTooltip, CHART_TOOLTIP_STYLES } from "./chartTooltip";
-
-const ReactApexChart = dynamic(() => import("react-apexcharts"), {
-  ssr: false,
-});
 
 export type BarChartSeries = {
   name: string;

@@ -8,6 +8,7 @@ import {
   Hospital,
   Megaphone,
   MessageSquareText,
+  MessagesSquare,
   Settings,
   SlidersHorizontal,
   ShieldAlert,
@@ -117,6 +118,15 @@ const hospitalDomainMenu: { main: AppNavItem[]; others: AppNavItem[] } = {
         routeSubItem({ name: "토크", path: "/reported-post-manage/talks" }),
         routeSubItem({ name: "병의원평가", path: "/reported-post-manage/hospital-evaluations" }),
         routeSubItem({ name: "채팅", path: "/reported-post-manage/chats" }),
+      ],
+    },
+    {
+      icon: <MessagesSquare className={iconClass} />,
+      name: "병원 챗봇",
+      subItems: [
+        routeSubItem({ name: "상담 관리", path: "/hospital-chatbot/consultations" }),
+        routeSubItem({ name: "Q&A 관리", path: "/hospital-chatbot/qnas" }),
+        routeSubItem({ name: "상담 운영시간", path: "/hospital-chatbot/operating-hours" }),
       ],
     },
   ],
@@ -323,6 +333,7 @@ export function resolveStaffSidebarDomain(pathname: string | null): StaffSidebar
     pathname.startsWith("/video-manage") ||
     pathname.startsWith("/post-manage") ||
     pathname.startsWith("/reported-post-manage") ||
+    pathname.startsWith("/hospital-chatbot") ||
     pathname.startsWith("/notice-manage") ||
     pathname.startsWith("/promotion-manage") ||
     pathname.startsWith("/content-manage") ||
