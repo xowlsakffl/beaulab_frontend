@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
     );
     return [{ source: "/api/v1/hospital/:path*", destination: `${origin}/api/v1/hospital/:path*` }];
   },
-  transpilePackages: ["@beaulab/ui-admin", "@beaulab/api-client", "@beaulab/types"],
+  transpilePackages: ["@beaulab/ui-admin", "@beaulab/api-client", "@beaulab/types", "@beaulab/hospital-chatbot-sdk"],
   experimental: {
     optimizePackageImports: ["@beaulab/ui-admin"],
   },
