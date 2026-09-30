@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { pendingReviewAllowStatusRowClass } from "@/lib/common/review-status";
 import Link from "next/link";
 import {
   DataTable,
@@ -247,6 +248,7 @@ export function HospitalEventRealModelDBsDataTable({
       columns={columns}
       rows={rows}
       getRowKey={(row) => row.id}
+      getRowClassName={(row) => pendingReviewAllowStatusRowClass(row.status === "RECEIVED" ? "PENDING" : null)}
       loadingVariant="spinner"
       loadingLabel="리얼모델 신청 목록 불러오는 중"
       loading={loading}

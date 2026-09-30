@@ -1,7 +1,10 @@
-import { buildAdminPageMetadata, renderAdminPage } from "@/lib/common/routing/admin-pages";
-
-export const metadata = buildAdminPageMetadata("/customer-db-manage/consultations");
-
+import { Suspense } from "react";
+import ConsultationList from "@/components/remote-consultation/ConsultationList";
+export const metadata = { title: "비대면 상담 DB | 뷰랩 관리자" };
 export default function Page() {
-  return renderAdminPage("/customer-db-manage/consultations");
+  return (
+    <Suspense>
+      <ConsultationList />
+    </Suspense>
+  );
 }

@@ -116,7 +116,7 @@ export const ACCOUNT_USER_SIGNUP_CHANNEL_OPTIONS: AccountUserOption[] = [
   { value: "EMAIL", label: "이메일" },
   { value: "APPLE", label: "애플" },
   { value: "FACEBOOK", label: "페이스북" },
-  { value: "EMAIL_NO_CONTACT", label: "이메일(연락처 x)" },
+  { value: "EMAIL_NO_CONTACT", label: "이메일 · 연락처 미등록" },
   { value: "UNKNOWN", label: "미확인" },
 ];
 

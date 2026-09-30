@@ -14,6 +14,8 @@
 
 API DTO를 긴 속성 체인으로 렌더링하지 말고 도메인 mapper에서 행·상세·폼 형태로 바꿉니다. 상태 코드가 필요한 공개 링크 검증 등에는 `rawWithResponse`를 사용합니다.
 
+요청 제한 시간은 읽기 30초, 변경 60초, FormData 업로드 120초입니다. 필요한 호출만 `timeoutMs`로 조정합니다. `ApiRequestTimeoutError`의 `mayHaveCommitted`가 true이면 서버 처리가 완료됐을 수 있으므로 자동 재전송하지 말고 해당 리소스의 최신 상태를 조회합니다. 사용자 취소는 `ApiRequestCanceledError`로 구분합니다.
+
 ## 웹 인증 흐름
 
 ```text

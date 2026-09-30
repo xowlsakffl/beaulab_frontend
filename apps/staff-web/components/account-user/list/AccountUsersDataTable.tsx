@@ -1,4 +1,5 @@
 import React from "react";
+import { SignupChannelLabel } from "../SignupChannelLabel";
 import {
   DataTable,
   DataTableSortHeader,
@@ -71,7 +72,7 @@ function buildColumns({
       headerClassName: `${headerBaseClass} w-[110px]`,
       cellClassName: `${nowrapCellClass} w-[110px]`,
       header: <SortHeader label="가입경로" field="signup_channel" sortState={sortState} onToggleSort={onToggleSort} />,
-      render: (row) => row.signupChannelLabel,
+      render: (row) => <SignupChannelLabel channel={row.signupChannel} label={row.signupChannelLabel} />,
     },
     {
       key: "email",

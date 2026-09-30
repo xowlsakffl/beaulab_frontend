@@ -62,7 +62,7 @@ export type HospitalEventDBQuery = {
   amount_max?: string;
   statuses?: string;
   allow_statuses?: string;
-  sort: HospitalEventDBSortField;
+  sort?: HospitalEventDBSortField;
   direction: HospitalEventDBSortDirection;
   per_page: number;
   page: number;
@@ -166,7 +166,7 @@ export const DEFAULT_HOSPITAL_EVENT_DB_FILTERS: HospitalEventDBFilters = {
 export const DEFAULT_HOSPITAL_EVENT_DB_SORT: HospitalEventDBSortState = {
   field: "id",
   direction: "desc",
-  enabled: true,
+  enabled: false,
 };
 
 export const HOSPITAL_EVENT_DB_DATE_PRESET_OPTIONS = STANDARD_DATE_PRESET_OPTIONS satisfies readonly DatePresetOption[];
@@ -361,8 +361,8 @@ export function buildHospitalEventDBsQuery({
   page: number;
 }): HospitalEventDBQuery {
   const query: HospitalEventDBQuery = {
-    sort: sortState.enabled ? sortState.field : DEFAULT_HOSPITAL_EVENT_DB_SORT.field,
-    direction: sortState.enabled ? sortState.direction : DEFAULT_HOSPITAL_EVENT_DB_SORT.direction,
+    sort: sortState.enabled ? sortState.field : undefined,
+    direction: sortState.direction,
     per_page: HOSPITAL_EVENT_DBS_PER_PAGE,
     page,
   };
@@ -396,7 +396,6 @@ export function buildHospitalEventDBsQueryString(query: HospitalEventDBQuery) {
   Object.entries(query).forEach(([key, value]) => {
     if (value === undefined || value === null || value === "") return;
     if (key === "amount_metric" && value === "all" && !query.amount_min && !query.amount_max) return;
-    if (key === "sort" && value === DEFAULT_HOSPITAL_EVENT_DB_SORT.field) return;
     if (key === "direction" && value === DEFAULT_HOSPITAL_EVENT_DB_SORT.direction) return;
     if (key === "per_page" && value === HOSPITAL_EVENT_DBS_PER_PAGE) return;
     if (key === "page" && value === 1) return;

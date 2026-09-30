@@ -24,7 +24,7 @@ export const STATIC_ADMIN_ROUTE_PERMISSIONS = {
   "/wallet-manage/hospitals": [HOSPITAL_WALLET_PERMISSIONS.show],
   "/wallet-manage/history": [HOSPITAL_WALLET_PERMISSIONS.historyShow],
   "/customer-db-manage/events": ["beaulab.hospital_event_db.show"],
-  "/customer-db-manage/consultations": ["beaulab.hospital_event_db.show"],
+  "/customer-db-manage/consultations": ["beaulab.remote_consultation.show"],
   "/customer-db-manage/real-models": ["beaulab.hospital_event_real_model_db.show"],
   "/ads-manage/events": ["beaulab.hospital_event.show"],
   "/ads-manage/event-ads": ["beaulab.hospital_event_ad.show"],

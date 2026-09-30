@@ -47,7 +47,7 @@ export type HospitalEventRealModelDBQuery = {
   birth_year_max?: string;
   genders?: string;
   statuses?: string;
-  sort: HospitalEventRealModelDBSortField;
+  sort?: HospitalEventRealModelDBSortField;
   direction: HospitalEventRealModelDBSortDirection;
   per_page: number;
   page: number;
@@ -168,7 +168,7 @@ export const DEFAULT_HOSPITAL_EVENT_REAL_MODEL_DB_FILTERS: HospitalEventRealMode
 export const DEFAULT_HOSPITAL_EVENT_REAL_MODEL_DB_SORT: HospitalEventRealModelDBSortState = {
   field: "id",
   direction: "desc",
-  enabled: true,
+  enabled: false,
 };
 
 export const HOSPITAL_EVENT_REAL_MODEL_DB_DATE_PRESET_OPTIONS =
@@ -312,8 +312,8 @@ export function buildHospitalEventRealModelDBsQuery({
   page: number;
 }): HospitalEventRealModelDBQuery {
   const query: HospitalEventRealModelDBQuery = {
-    sort: sortState.enabled ? sortState.field : DEFAULT_HOSPITAL_EVENT_REAL_MODEL_DB_SORT.field,
-    direction: sortState.enabled ? sortState.direction : DEFAULT_HOSPITAL_EVENT_REAL_MODEL_DB_SORT.direction,
+    sort: sortState.enabled ? sortState.field : undefined,
+    direction: sortState.direction,
     per_page: HOSPITAL_EVENT_REAL_MODEL_DBS_PER_PAGE,
     page,
   };
@@ -337,7 +337,6 @@ export function buildHospitalEventRealModelDBsQueryString(query: HospitalEventRe
 
   Object.entries(query).forEach(([key, value]) => {
     if (value === undefined || value === null || value === "") return;
-    if (key === "sort" && value === DEFAULT_HOSPITAL_EVENT_REAL_MODEL_DB_SORT.field) return;
     if (key === "direction" && value === DEFAULT_HOSPITAL_EVENT_REAL_MODEL_DB_SORT.direction) return;
     if (key === "per_page" && value === HOSPITAL_EVENT_REAL_MODEL_DBS_PER_PAGE) return;
     if (key === "page" && value === 1) return;
