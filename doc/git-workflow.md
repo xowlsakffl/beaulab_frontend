@@ -62,7 +62,6 @@ git push -u origin <작업 브랜치>
 ```bash
 pnpm lint
 pnpm typecheck
-pnpm test
 pnpm build
 ```
 

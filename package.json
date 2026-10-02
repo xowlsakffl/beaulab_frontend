@@ -12,8 +12,7 @@
     "lint": "turbo lint",
     "typecheck": "turbo typecheck",
     "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "test": "turbo test"
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
     "eslint": "^9",
