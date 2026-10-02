@@ -5,6 +5,7 @@ import React, { ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Guard } from "@/components/common/guard";
 import { NAVIGATION_BADGE_REFRESH_EVENT } from "@/lib/common/api";
+import { subscribeHospitalChatbotQueue } from "@/lib/hospital-chatbot/queue-subscription";
 import { getSession, logout } from "@/lib/common/auth/session";
 import {
   fetchNavigationBadges,
@@ -219,11 +220,18 @@ const AdminSidebarNavigation = React.memo(function AdminSidebarNavigation({
     void refreshNavigationBadges(false);
 
     const intervalId = window.setInterval(handleRefresh, 30_000);
+    let queueTimer: ReturnType<typeof setTimeout> | undefined;
+    const stopQueue = subscribeHospitalChatbotQueue(() => {
+      clearTimeout(queueTimer);
+      queueTimer = setTimeout(handleRefresh, 250);
+    });
     window.addEventListener("focus", handleRefresh);
     window.addEventListener(NAVIGATION_BADGE_REFRESH_EVENT, handleRefresh);
 
     return () => {
       disposed = true;
+      stopQueue();
+      clearTimeout(queueTimer);
       window.clearInterval(intervalId);
       window.removeEventListener("focus", handleRefresh);
       window.removeEventListener(NAVIGATION_BADGE_REFRESH_EVENT, handleRefresh);

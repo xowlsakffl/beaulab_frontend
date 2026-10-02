@@ -1,7 +1,7 @@
 import type { HospitalChatbotConsultation, HospitalChatbotConsultationStatus } from "./types";
 
 /** 실시간 구독은 Phase 4에서 붙인다. 그때까지는 상담이 열려 있는 동안만 짧게 폴링한다. */
-export const CONSULTATION_POLL_INTERVAL_MS = 5000;
+export const CONSULTATION_POLL_INTERVAL_MS = 10_000;
 
 /** PRD D-17. 백엔드 검증과 같은 값이어야 한다. */
 export const MAX_MESSAGE_LENGTH = 2000;

@@ -7,6 +7,9 @@ import type { HospitalChatbotConsultationStatus } from "@/lib/hospital-chatbot/c
  * 보고 기록은 "지난 것"을 본다(PRD ADM-S05).
  */
 export type HospitalChatbotRecordFilters = {
+  q?: string;
+  mine?: boolean;
+  closeReason?: string;
   /** Y-M-D. 서버는 그날 처음과 끝으로 넓혀서 본다. */
   from: string;
   to: string;
@@ -50,7 +53,7 @@ function omitEmpty(entries: Record<string, string | undefined>): Record<string, 
   const result: Record<string, string> = {};
 
   for (const [key, value] of Object.entries(entries)) {
-    if (value === undefined || value === "" || Number(value) === 0) continue;
+    if (value === undefined || value === "" || (key.endsWith("_id") && Number(value) === 0)) continue;
     result[key] = value;
   }
 
@@ -67,6 +70,9 @@ export function buildRecordQuery(filters: HospitalChatbotRecordFilters, page = 1
   return {
     ...omitEmpty({
       from: filters.from,
+      q: filters.q?.trim() || undefined,
+      mine: filters.mine ? "1" : undefined,
+      close_reason: filters.closeReason || undefined,
       to: filters.to,
       hospital_id: filters.hospitalId.trim(),
       requester: filters.requester.trim(),

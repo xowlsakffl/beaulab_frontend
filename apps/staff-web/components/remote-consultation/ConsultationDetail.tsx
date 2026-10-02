@@ -218,7 +218,7 @@ export default function ConsultationDetail({
     },
     { key: "requested", header: "신청일", render: () => dateTime(data.created_at) },
     { key: "answered", header: "상담완료일", render: (q) => dateTime(q.answered_at) },
-    { key: "selection", header: "병원선택", render: (q) => (q.selection_type === "SELECTED" ? "선택" : "랜덤") },
+    { key: "selection", header: "병의원선택", render: (q) => (q.selection_type === "SELECTED" ? "선택" : "랜덤") },
     { key: "hospital", header: "병의원", render: (q) => q.hospital_name },
     {
       key: "parts",
@@ -330,7 +330,7 @@ export default function ConsultationDetail({
             tableClassName="w-full min-w-[1100px]"
             rows={data.quotes}
             getRowKey={(q) => q.id}
-            emptyText="배정된 병원이 없습니다."
+            emptyText="배정된 병의원이 없습니다."
             hideFooterSummary
             getRowClassName={(q) => (q.status === "WAITING" ? "cursor-default! hover:bg-transparent!" : undefined)}
             onRowClick={(q) => {

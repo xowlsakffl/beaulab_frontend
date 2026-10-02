@@ -26,7 +26,7 @@ export function LineChartOne({
       animations: { enabled: false },
       fontFamily: "inherit",
     },
-    colors: ["#465FFF", "#9CB9FF"],
+    colors: ["#F580AB"],
     dataLabels: { enabled: false },
     stroke: { curve: "straight", width: 2 },
     fill: { type: "gradient", gradient: { opacityFrom: 0.55, opacityTo: 0 } },

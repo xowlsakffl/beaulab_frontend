@@ -59,9 +59,9 @@ import { isApiSuccess } from "@beaulab/types";
 import { api } from "@/lib/common/api";
 ```
 
-관리자 공통 테마는 `@beaulab/ui-admin/styles/theme.css`입니다. 직원·병원 웹은 Tailwind 뒤에서 이를 import합니다. 앱별 레이아웃·breakpoint·외부 라이브러리 CSS는 각 `globals.css`에 남깁니다. 직원 웹의 데스크톱 레이아웃 설정을 병의원 웹에 그대로 복사하지 않습니다.
+관리자 공통 테마는 `@beaulab/ui-admin/styles/theme.css`입니다. 직원·병의원 웹은 Tailwind 뒤에서 이를 import합니다. 앱별 레이아웃·breakpoint·외부 라이브러리 CSS는 각 `globals.css`에 남깁니다. 직원 웹의 데스크톱 레이아웃 설정을 병의원 웹에 그대로 복사하지 않습니다.
 
-인증 화면은 `@beaulab/ui-admin/layouts`의 `AuthLayout`과 `@beaulab/ui-admin/components/auth`의 `AuthFormPanel`, `SignInForm`, `PasswordResetRequestForm`, `PasswordResetForm`을 공유합니다. 앱에서는 브랜드 문구와 로그인·재설정 콜백만 연결합니다. 병원 계정 생성의 이메일 인증은 병원 도메인에 유지하고, 공개 경로 layout에서 같은 인증 레이아웃을 적용합니다. 직원 웹의 최소 데스크톱 폭은 직원 layout에서만 지정합니다.
+인증 화면은 `@beaulab/ui-admin/layouts`의 `AuthLayout`과 `@beaulab/ui-admin/components/auth`의 `AuthFormPanel`, `SignInForm`, `PasswordResetRequestForm`, `PasswordResetForm`을 공유합니다. 앱에서는 브랜드 문구와 로그인·재설정 콜백만 연결합니다. 병의원 계정 생성의 이메일 인증은 병의원 도메인에 유지하고, 공개 경로 layout에서 같은 인증 레이아웃을 적용합니다. 직원 웹의 최소 데스크톱 폭은 직원 layout에서만 지정합니다.
 
 패키지는 소스를 직접 export하고 Next의 `transpilePackages`로 처리합니다. 의존 패키지를 추가하면 해당 앱의 `package.json`과 Next 설정도 확인합니다.
 
@@ -92,4 +92,4 @@ import { api } from "@/lib/common/api";
 
 새 병의원 관리 화면은 `(protected)` 아래에 추가하고 `useHospitalSession`을 사용합니다. 세션 복구와 만료 감시를 페이지마다 중복 구현하지 않습니다. 로그인·가입·비밀번호 복구는 공개 경로로 유지합니다.
 
-병원 정보·의료진·이벤트 관리의 업무 화면은 이후 구현 대상입니다. 직원 웹의 관리자 권한·메뉴·대상 병원 선택 로직을 복사하지 말고, 병의원 API의 로그인 계정 소유 범위를 기준으로 구성합니다. 계정과 병의원은 1:1입니다.
+병의원 정보·의료진·이벤트 관리의 업무 화면은 이후 구현 대상입니다. 직원 웹의 관리자 권한·메뉴·대상 병의원 선택 로직을 복사하지 말고, 병의원 API의 로그인 계정 소유 범위를 기준으로 구성합니다. 계정과 병의원은 1:1입니다.

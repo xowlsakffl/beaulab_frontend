@@ -1,8 +1,7 @@
 import type { HospitalChatbot } from "./chatbot";
 import { closeConsultation, requestConsultation } from "./consultation";
-import { retryPending, sendMessage } from "./messaging";
+import { loadOlderMessages, retryPending, sendMessage } from "./messaging";
 import { elapsedSeconds, formatDuration, formatMessageTime, isActiveConsultation, MAX_MESSAGE_LENGTH } from "./format";
-import type { HospitalChatbotQna } from "./types";
 
 /**
  * 화면을 그리는 함수들.
@@ -13,6 +12,8 @@ import type { HospitalChatbotQna } from "./types";
 
 export function render(self: HospitalChatbot): void {
   if (!self.body) return;
+  const previousTop = self.body.scrollTop;
+  const followBottom = self.body.scrollHeight - previousTop - self.body.clientHeight < 48;
   self.body.replaceChildren();
   renderComposer(self);
 
@@ -37,6 +38,7 @@ export function render(self: HospitalChatbot): void {
 
   if (self.state === "waiting" || self.state === "connected") {
     renderConsultation(self);
+    self.body.scrollTop = followBottom && !self.loadingOlder ? self.body.scrollHeight : previousTop;
     return;
   }
 
@@ -45,130 +47,84 @@ export function render(self: HospitalChatbot): void {
     return;
   }
 
-  if (self.state === "categories") {
-    renderCategories(self);
-    return;
-  }
+  renderQnaConversation(self);
+}
 
-  if (self.state === "answer") {
-    const selected = self.qnas.find((item) => item.id === self.selectedQnaId);
-    if (!selected) {
-      self.state = "categories";
-      render(self);
-      return;
-    }
-
-    const question = element(self, "p", "answer-question");
-    question.textContent = selected.question;
-    const answer = element(self, "p", "answer");
-    answer.textContent = selected.answer;
-    const back = element(self, "button", "back") as HTMLButtonElement;
-    back.type = "button";
-    back.textContent = "다른 질문 보기";
-    back.addEventListener("click", () => {
-      self.selectedQnaId = null;
-      // 보고 있던 분류로 돌아간다. 처음으로 튕기면 다시 찾아 들어가야 한다.
-      self.state = self.selectedCategory === null ? "categories" : "questions";
-      render(self);
-    });
-    const actions = element(self, "div", "actions");
-    actions.append(back);
-    appendConnectAction(self, actions);
-    self.body.append(question, answer, actions);
-    appendConnectHint(self);
-    return;
-  }
-
+function renderQnaConversation(self: HospitalChatbot): void {
+  if (!self.body) return;
   appendConsultationError(self);
+  appendQnaTranscript(self);
 
-  // 여기는 2depth. 고른 분류의 질문만 보여준다.
-  const category = self.selectedCategory;
-  const items = category === null ? [] : grouped(self).get(category);
-
-  if (category === null || items === undefined || items.length === 0) {
-    // 분류가 사라졌거나 비었으면 1depth로 되돌린다.
-    self.selectedCategory = null;
-    self.state = "categories";
-    render(self);
+  if (self.consultationPending && self.consultationIntent === "request") {
+    appendConnectionRequest(self, true);
     return;
   }
 
-  self.body.append(backRow(self, category));
-
+  const children = self.qnas.filter((item) => (item.parent_id ?? null) === self.qnaParentId);
   const list = element(self, "div", "questions");
-  items.forEach((qna) => {
+  list.setAttribute("aria-label", "다음 질문 선택");
+  for (const qna of children) {
     const button = element(self, "button", "question") as HTMLButtonElement;
     button.type = "button";
     button.textContent = qna.question;
     button.addEventListener("click", () => {
       self.selectedQnaId = qna.id;
+      self.qnaParentId = qna.id;
+      self.qnaTranscript.push({ id: qna.id, question: qna.question, answer: qna.answer });
       self.state = "answer";
       self.config.onEvent?.({ type: "question-selected", qnaId: qna.id });
       render(self);
+      self.body?.querySelector<HTMLButtonElement>(".questions button, .actions button")?.focus({ preventScroll: true });
+      if (self.body) self.body.scrollTop = self.body.scrollHeight;
     });
     list.append(button);
-  });
-  self.body.append(list);
-
-  const actions = element(self, "div", "actions connect-row");
-  appendConnectAction(self, actions);
-  if (actions.childElementCount > 0) self.body.append(actions);
-  appendConnectHint(self);
-}
-
-/** 1depth. 분류만 보여주고 고르면 질문 목록으로 들어간다. */
-export function renderCategories(self: HospitalChatbot): void {
-  if (!self.body) return;
-
-  appendConsultationError(self);
-
-  const intro = element(self, "p", "intro");
-  intro.textContent = self.config.greeting ?? "안녕하세요. 궁금한 항목을 선택하면 바로 안내해 드릴게요.";
-  self.body.append(intro);
-
-  const groups = grouped(self);
-
-  if (groups.size === 0) {
+  }
+  if (children.length) self.body.append(list);
+  else if (!self.qnaTranscript.length) {
     const empty = element(self, "p", "empty");
     empty.textContent = "현재 등록된 질문이 없습니다.";
     self.body.append(empty);
-
-    // 볼 질문이 없을수록 사람에게 연결할 길이 필요하다(PRD SDK-S02 Empty State).
-    const emptyActions = element(self, "div", "actions connect-row");
-    appendConnectAction(self, emptyActions);
-    if (emptyActions.childElementCount > 0) self.body.append(emptyActions);
-    appendConnectHint(self);
-    return;
   }
 
-  const heading = element(self, "h3", "section-title");
-  heading.textContent = "무엇을 도와드릴까요?";
-  self.body.append(heading);
-
-  const list = element(self, "div", "questions");
-  groups.forEach((items, category) => {
-    const button = element(self, "button", "question category") as HTMLButtonElement;
-    button.type = "button";
-
-    const label = element(self, "span", "category-label");
-    label.textContent = category;
-    const count = element(self, "span", "category-count");
-    count.textContent = `${items.length}`;
-    button.append(label, count);
-
-    button.addEventListener("click", () => {
-      self.selectedCategory = category;
-      self.state = "questions";
-      render(self);
-    });
-    list.append(button);
-  });
-  self.body.append(list);
-
   const actions = element(self, "div", "actions connect-row");
+  if (self.qnaParentId !== null) {
+    const back = element(self, "button", "qna-back") as HTMLButtonElement;
+    back.type = "button";
+    back.textContent = "처음 질문으로";
+    back.addEventListener("click", () => {
+      self.qnaParentId = null;
+      render(self);
+      self.body?.querySelector<HTMLButtonElement>(".questions button")?.focus({ preventScroll: true });
+      if (self.body) self.body.scrollTop = self.body.scrollHeight;
+    });
+    actions.append(back);
+  }
   appendConnectAction(self, actions);
-  if (actions.childElementCount > 0) self.body.append(actions);
-  appendConnectHint(self);
+  if (actions.childElementCount) self.body.append(actions);
+}
+
+function appendQnaTranscript(self: HospitalChatbot): void {
+  if (!self.body) return;
+  const log = element(self, "div", "log");
+  const intro = element(self, "p", "bubble theirs bubble-text");
+  intro.dataset.chatbotWelcome = "true";
+  intro.textContent =
+    self.availability?.welcome_message ??
+    self.config.greeting ??
+    "안녕하세요. 궁금한 항목을 선택하면 바로 안내해 드릴게요.";
+  log.append(intro);
+
+  for (const selected of self.qnaTranscript) {
+    const question = element(self, "p", "bubble mine bubble-text");
+    question.textContent = selected.question;
+    log.append(question);
+    if (selected.answer.trim()) {
+      const answer = element(self, "p", "bubble theirs bubble-text");
+      answer.textContent = selected.answer;
+      log.append(answer);
+    }
+  }
+  self.body.append(log);
 }
 
 /**
@@ -185,60 +141,6 @@ export function appendConsultationError(self: HospitalChatbot): void {
 }
 
 /**
- * 분류별로 묶는다. Q&A는 이미 sort_order로 정렬되어 있으므로
- * 삽입 순서가 곧 표시 순서가 된다.
- */
-export function grouped(self: HospitalChatbot): Map<string, HospitalChatbotQna[]> {
-  const groups = new Map<string, HospitalChatbotQna[]>();
-
-  for (const qna of self.qnas) {
-    // 소분류에 속하면 "대분류 > 소분류"로 묶는다. 폴더가 없으면 기타로 모은다.
-    const label = folderLabel(qna);
-    const group = groups.get(label);
-    if (group) group.push(qna);
-    else groups.set(label, [qna]);
-  }
-
-  return groups;
-}
-
-/**
- * 목록에 보여줄 폴더 이름. 소분류는 상위를 함께 적어 어디 아래인지 드러낸다.
- *
- * 상위 이름은 서버가 준 값을 쓴다. 다른 Q&A에서 유추하면 상위에 직접 달린
- * 질문이 없을 때 계층이 사라진다.
- */
-function folderLabel(qna: HospitalChatbotQna): string {
-  const own = qna.folder_name?.trim() || qna.category?.trim() || "";
-  if (own === "") return "기타";
-
-  const parent = qna.parent_folder_name?.trim();
-
-  return parent ? `${parent} > ${own}` : own;
-}
-
-/** 2depth 상단의 현재 분류 표시와 되돌아가기. */
-export function backRow(self: HospitalChatbot, category: string): HTMLElement {
-  const row = element(self, "div", "crumb");
-
-  const back = element(self, "button", "crumb-back") as HTMLButtonElement;
-  back.type = "button";
-  back.setAttribute("aria-label", "분류 목록으로 돌아가기");
-  back.textContent = "\u2039";
-  back.addEventListener("click", () => {
-    self.selectedCategory = null;
-    self.state = "categories";
-    render(self);
-  });
-
-  const title = element(self, "span", "crumb-title");
-  title.textContent = category;
-
-  row.append(back, title);
-  return row;
-}
-
-/**
  * `상담원 연결` 버튼을 붙인다.
  *
  * 요청 어댑터가 없으면(Q&A 전용 구성) 아무것도 붙이지 않는다.
@@ -250,23 +152,17 @@ export function appendConnectAction(self: HospitalChatbot, container: HTMLElemen
 
   const connect = element(self, "button", "connect-cta") as HTMLButtonElement;
   connect.type = "button";
+  connect.dataset.role = "connect";
   connect.disabled = self.consultationPending || self.availability?.is_available !== true;
   connect.textContent = self.consultationPending ? "연결 요청 중..." : "상담원 연결";
   connect.addEventListener("click", () => void requestConsultation(self));
   container.append(connect);
 }
 
-/** 버튼이 잠겨 있으면 왜 잠겼는지 알려준다. */
-export function appendConnectHint(self: HospitalChatbot): void {
-  if (!self.body || !self.config.requestConsultation) return;
-  if (self.consultation && isActiveConsultation(self.consultation)) return;
-  if (self.availability?.is_available === true) return;
-
-  const hint = element(self, "p", "composer-hint");
-  hint.textContent = self.availability
-    ? (self.availability.message ?? "지금은 상담원 연결 시간이 아닙니다.")
-    : "상담 가능 시간을 확인하고 있습니다.";
-  self.body.append(hint);
+export function updateConnectState(self: HospitalChatbot): void {
+  self.body?.querySelectorAll<HTMLButtonElement>('[data-role="connect"]').forEach((button) => {
+    button.disabled = self.consultationPending || self.availability?.is_available !== true;
+  });
 }
 
 /**
@@ -286,17 +182,16 @@ export function renderConsultation(self: HospitalChatbot): void {
 
   const waiting = consultation.status === "WAITING";
 
-  const notice = element(self, "p", "notice");
-  if (waiting) {
-    notice.append(text(self, "상담원을 연결하고 있습니다. 잠시만 기다려 주세요."));
-    const dots = element(self, "span", "waiting-dots");
-    dots.innerHTML = "<i></i><i></i><i></i>";
-    notice.append(dots);
-  } else {
+  if (self.qnaTranscript.length) appendQnaTranscript(self);
+  else appendQnaContext(self);
+  appendConnectionRequest(self, waiting);
+
+  if (!waiting) {
+    const notice = element(self, "p", "consultation-status");
     const name = consultation.assigned_staff_name;
     notice.append(text(self, name ? `${name} 상담원과 연결되었습니다.` : "상담원과 연결되었습니다."));
+    self.body.append(notice);
   }
-  self.body.append(notice);
 
   const elapsed = element(self, "p", "elapsed");
   elapsed.dataset.role = "elapsed";
@@ -310,15 +205,29 @@ export function renderConsultation(self: HospitalChatbot): void {
     self.body.append(error);
   }
 
-  // 무엇을 묻다가 사람을 불렀는지는 대기 중에도 보여야 한다.
-  appendQnaContext(self);
-
   // 연결 후에는 대화가 본문의 주인공이다. 입력 영역은 renderComposer가 패널 바닥에 그린다.
   if (!waiting) {
     appendConversation(self);
-    // 새 메시지가 보이도록 아래로 붙인다.
-    self.body.scrollTop = self.body.scrollHeight;
   }
+}
+
+function appendConnectionRequest(self: HospitalChatbot, waiting: boolean): void {
+  if (!self.body) return;
+  const log = element(self, "div", "log connection-request");
+  const request = element(self, "p", "bubble mine bubble-text");
+  request.textContent = "상담원 연결";
+  log.append(request);
+  if (waiting) {
+    const status = element(self, "div", "bubble theirs connection-waiting");
+    status.setAttribute("role", "status");
+    status.append(text(self, self.consultation ? "상담원을 기다리고 있어요." : "상담 연결을 요청하고 있어요."));
+    const dots = element(self, "span", "waiting-dots");
+    dots.setAttribute("aria-hidden", "true");
+    dots.innerHTML = "<i></i><i></i><i></i>";
+    status.append(dots);
+    log.append(status);
+  }
+  self.body.append(log);
 }
 
 /**
@@ -328,22 +237,41 @@ export function renderConsultation(self: HospitalChatbot): void {
  * 상담 중이 아닐 때는 비워 두고, 비면 CSS가 영역째 감춘다.
  */
 export function renderComposer(self: HospitalChatbot): void {
+  renderConsultationActions(self);
   const dock = self.composerDock;
   if (!dock) return;
 
-  dock.replaceChildren();
-
   const consultation = self.consultation;
-  if (!consultation || (self.state !== "waiting" && self.state !== "connected")) return;
+  if (!consultation || (self.state !== "waiting" && self.state !== "connected")) {
+    dock.replaceChildren();
+    return;
+  }
 
   const waiting = consultation.status === "WAITING";
   const canSend = !waiting && Boolean(self.config.sendMessage);
 
-  const composer = element(self, "div", "composer");
-  const input = document.createElement("input");
+  // 메시지 갱신 중에도 입력창과 한글 조합·커서 위치를 유지한다.
+  let composer = dock.querySelector<HTMLElement>(".composer");
+  let input = composer?.querySelector<HTMLInputElement>("input");
+  if (!composer || !input) {
+    composer = element(self, "div", "composer");
+    input = document.createElement("input");
+    const field = input;
+    field.addEventListener("input", () => {
+      self.draft = field.value;
+      updateSendState(self);
+    });
+    field.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" || event.isComposing) return;
+      event.preventDefault();
+      void sendMessage(self);
+    });
+    composer.append(input);
+    dock.replaceChildren(composer);
+  }
   input.type = "text";
   input.disabled = !canSend;
-  input.value = self.draft;
+  if (input.value !== self.draft) input.value = self.draft;
   input.maxLength = MAX_MESSAGE_LENGTH;
   input.placeholder = waiting
     ? "상담원이 연결되면 입력할 수 있습니다."
@@ -351,37 +279,28 @@ export function renderComposer(self: HospitalChatbot): void {
       ? "메시지를 입력하세요."
       : "메시지를 보낼 수 없습니다.";
   input.setAttribute("aria-label", "상담 메시지 입력");
-  // 매 글자마다 다시 그리면 포커스가 날아간다. 값만 들고 있는다.
-  input.addEventListener("input", () => {
-    self.draft = input.value;
-    updateSendState(self);
-  });
-  input.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter" || event.isComposing) return;
-    event.preventDefault();
-    void sendMessage(self);
-  });
-  composer.append(input);
-
-  if (canSend) {
+  const existingSend = composer.querySelector<HTMLButtonElement>('[data-role="send"]');
+  if (!canSend) existingSend?.remove();
+  if (canSend && !existingSend) {
     const send = element(self, "button", "send") as HTMLButtonElement;
     send.type = "button";
     send.dataset.role = "send";
     send.textContent = "전송";
-    send.disabled = self.draft.trim() === "";
+    send.disabled = self.draft.trim() === "" || self.sendController !== null;
     send.addEventListener("click", () => void sendMessage(self));
     composer.append(send);
   }
 
-  dock.append(composer);
+  updateSendState(self);
+}
 
-  // 끝내기 버튼을 입력 줄에 같이 두면 340px 패널에서 입력칸이 손가락만 해진다.
-  // 안내 문구 줄로 내려 보내 입력칸이 줄 전체를 쓰게 한다.
-  const foot = element(self, "div", "composer-foot");
-
-  const hint = element(self, "p", "composer-hint");
-  hint.textContent = waiting ? "창을 닫아도 요청은 유지됩니다." : "창을 닫아도 상담은 유지됩니다.";
-  foot.append(hint);
+function renderConsultationActions(self: HospitalChatbot): void {
+  const actions = self.panel?.querySelector(".consultation-actions");
+  if (!actions) return;
+  actions.replaceChildren();
+  const consultation = self.consultation;
+  if (!consultation || !isActiveConsultation(consultation)) return;
+  const waiting = consultation.status === "WAITING";
 
   // 대기 중에는 요청 취소, 연결 후에는 상담 종료. 서버에 남는 사유도 서로 다르다.
   const intent = waiting ? "cancel" : "end";
@@ -394,18 +313,10 @@ export function renderComposer(self: HospitalChatbot): void {
     // 연결을 요청하는 동안에도 이 버튼은 잠긴다. 그때 "취소 중..."이라고 쓰면
     // 누르지도 않은 취소가 돌아가는 것처럼 보인다. 끝내기를 누른 경우에만 바꾼다.
     const closing = self.consultationIntent === "cancel" || self.consultationIntent === "end";
-    close.textContent = closing
-      ? waiting
-        ? "취소 중..."
-        : "종료 중..."
-      : waiting
-        ? "요청 취소"
-        : "상담 종료";
+    close.textContent = closing ? (waiting ? "취소 중..." : "종료 중...") : waiting ? "요청 취소" : "상담 종료";
     close.addEventListener("click", () => void closeConsultation(self, intent));
-    foot.append(close);
+    actions.append(close);
   }
-
-  dock.append(foot);
 }
 
 /**
@@ -437,9 +348,10 @@ export function renderClosed(self: HospitalChatbot): void {
   back.addEventListener("click", () => {
     self.closedNotice = null;
     self.consultationError = null;
-    self.selectedCategory = null;
     // 목록에서 바로 다시 연결하면 지난 상담 때 보던 질문이 새 상담의 맥락으로 붙는다. 여기서 끊는다.
     self.selectedQnaId = null;
+    self.qnaParentId = null;
+    self.qnaTranscript = [];
     self.state = "categories";
     render(self);
     self.renderFooter();
@@ -457,6 +369,20 @@ export function appendConversation(self: HospitalChatbot): void {
   const log = element(self, "div", "log");
   log.setAttribute("role", "log");
   log.setAttribute("aria-live", "polite");
+  if (self.hasOlder) {
+    const older = element(self, "button", "back") as HTMLButtonElement;
+    older.type = "button";
+    older.textContent = self.loadingOlder ? "불러오는 중..." : "이전 대화 불러오기";
+    older.disabled = self.loadingOlder;
+    older.addEventListener("click", () => void loadOlderMessages(self));
+    log.append(older);
+  }
+  if (self.olderError) {
+    const error = element(self, "p", "alert");
+    error.setAttribute("role", "alert");
+    error.textContent = self.olderError;
+    log.append(error);
+  }
 
   if (self.messages.length === 0 && self.pendingMessages.length === 0) {
     const empty = element(self, "p", "log-empty");
@@ -495,7 +421,7 @@ export function appendConversation(self: HospitalChatbot): void {
     if (pending.failed) {
       const retry = element(self, "button", "bubble-retry") as HTMLButtonElement;
       retry.type = "button";
-      retry.textContent = "전송 실패 · 다시 쓰기";
+      retry.textContent = "전송 실패 · 다시 보내기";
       retry.addEventListener("click", () => retryPending(self, pending.clientMessageId));
       bubble.append(retry);
     } else {
@@ -560,7 +486,7 @@ function contextQna(self: HospitalChatbot): { question: string; answer: string |
 /** 전송 버튼만 켜고 끈다. 입력할 때마다 전체를 다시 그리지 않기 위해서다. */
 export function updateSendState(self: HospitalChatbot): void {
   const send = self.composerDock?.querySelector<HTMLButtonElement>('[data-role="send"]');
-  if (send) send.disabled = self.draft.trim() === "";
+  if (send) send.disabled = self.draft.trim() === "" || self.sendController !== null;
 }
 
 /** 경과 시간만 갈아 끼운다. 매초 전체를 다시 그리면 포커스가 날아간다. */
@@ -578,9 +504,7 @@ export function renderElapsed(self: HospitalChatbot): void {
   }
 
   target.textContent =
-    consultation.status === "WAITING"
-      ? `대기 시간 ${formatDuration(seconds)}`
-      : `상담 시간 ${formatDuration(seconds)}`;
+    consultation.status === "WAITING" ? `대기 시간 ${formatDuration(seconds)}` : `상담 시간 ${formatDuration(seconds)}`;
 }
 
 export function element(self: HospitalChatbot, tag: string, className: string): HTMLElement {

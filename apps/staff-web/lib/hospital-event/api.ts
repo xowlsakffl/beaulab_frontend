@@ -22,6 +22,6 @@ export async function fetchHospitalEventPreviewContext(
     { hospital_id: filters.hospital_id, "doctor_ids[]": filters.doctor_ids },
     { signal },
   );
-  if (!isApiSuccess(response)) throw new Error(response.error.message || "병원 정보를 불러오지 못했습니다.");
+  if (!isApiSuccess(response)) throw new Error(response.error.message || "병의원 정보를 불러오지 못했습니다.");
   return response.data;
 }

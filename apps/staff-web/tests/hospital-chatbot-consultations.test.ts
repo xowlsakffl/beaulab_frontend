@@ -20,7 +20,7 @@ function apiItem(overrides: Partial<HospitalChatbotConsultationApiItem> = {}): H
   return {
     id: 7,
     status: "WAITING",
-    hospital: { id: 3, name: "  뷰랩 병원  " },
+    hospital: { id: 3, name: "  뷰랩 병의원  " },
     requester: { account_hospital_id: 11, name: "홍길동" },
     assigned_staff: { id: null, name: null },
     requested_at: "2026-09-24T10:00:00+09:00",
@@ -44,7 +44,7 @@ describe("hospital chatbot consultations", () => {
   it("normalizes an API row and trims the hospital name", () => {
     const row = normalizeHospitalChatbotConsultation(apiItem());
 
-    expect(row.hospitalName).toBe("뷰랩 병원");
+    expect(row.hospitalName).toBe("뷰랩 병의원");
     expect(row.statusLabel).toBe("대기");
     expect(row.statusColor).toBe("warning");
     expect(row.waitingLabel).toBe("1분 35초");
@@ -54,7 +54,7 @@ describe("hospital chatbot consultations", () => {
   it("falls back to the hospital id when the snapshot name is missing", () => {
     const row = normalizeHospitalChatbotConsultation(apiItem({ hospital: { id: 42, name: null } }));
 
-    expect(row.hospitalName).toBe("병원 #42");
+    expect(row.hospitalName).toBe("병의원 #42");
   });
 
   it("shows the connect button only while waiting", () => {

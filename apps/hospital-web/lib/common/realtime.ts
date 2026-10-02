@@ -5,13 +5,29 @@ import Pusher from "pusher-js";
  * Reverb 연결을 앱당 한 번만 만든다.
  *
  * 채널 인가는 `/api/v1/hospital/broadcasting/auth`로 간다. 공용 `/broadcasting/auth`는
- * actor:user 전용이라 병원 세션으로는 통하지 않는다. Next rewrite를 거치므로
+ * actor:user 전용이라 병의원 세션으로는 통하지 않는다. Next rewrite를 거치므로
  * 같은 오리진이고 세션 쿠키가 그대로 실린다.
  */
 
-type EchoClient = InstanceType<typeof Echo>;
+type EchoClient = Echo<"reverb">;
 
 let client: EchoClient | null = null;
+let csrfToken: string | null = null;
+
+async function ensureCsrfToken(): Promise<string> {
+  if (csrfToken) return csrfToken;
+  const response = await fetch("/api/v1/hospital/auth/csrf", {
+    credentials: "include",
+    cache: "no-store",
+    referrerPolicy: "strict-origin",
+    headers: { Accept: "application/json", "X-Beaulab-Client": "web" },
+  });
+  const payload = (await response.json()) as { data?: { csrf_token?: string } };
+  const token = payload.data?.csrf_token;
+  if (!response.ok || !token) throw new Error("CSRF 토큰을 받지 못했습니다.");
+  csrfToken = token;
+  return token;
+}
 
 function reverbConfig() {
   const key = process.env.NEXT_PUBLIC_REVERB_APP_KEY;
@@ -36,7 +52,7 @@ export function realtime(): EchoClient | null {
   const config = reverbConfig();
   if (!config) return null;
 
-  client = new Echo({
+  client = new Echo<"reverb">({
     broadcaster: "reverb",
     Pusher,
     key: config.key,
@@ -45,7 +61,35 @@ export function realtime(): EchoClient | null {
     wssPort: config.port,
     forceTLS: config.scheme === "https",
     enabledTransports: ["ws", "wss"],
-    authEndpoint: "/api/v1/hospital/broadcasting/auth",
+    authorizer: (channel: { name: string }) => ({
+      authorize(socketId: string, callback: (error: Error | null, data: { auth: string } | null) => void): void {
+        void (async () => {
+          try {
+            const token = await ensureCsrfToken();
+            const response = await fetch("/api/v1/hospital/broadcasting/auth", {
+              method: "POST",
+              credentials: "include",
+              cache: "no-store",
+              referrerPolicy: "strict-origin",
+              headers: {
+                Accept: "application/json",
+                "Content-Type": "application/json",
+                "X-Beaulab-Client": "web",
+                "X-CSRF-TOKEN": token,
+              },
+              body: JSON.stringify({ socket_id: socketId, channel_name: channel.name }),
+            });
+            if (!response.ok) {
+              csrfToken = null;
+              throw new Error(`채널 인가에 실패했습니다 (${response.status})`);
+            }
+            callback(null, (await response.json()) as { auth: string });
+          } catch (error) {
+            callback(error instanceof Error ? error : new Error("채널 인가에 실패했습니다."), null);
+          }
+        })();
+      },
+    }),
   });
 
   return client;

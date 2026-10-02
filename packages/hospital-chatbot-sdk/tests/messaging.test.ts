@@ -12,8 +12,18 @@ import {
 } from "../src/index";
 
 const QNAS: HospitalChatbotQna[] = [
-  { id: 1, folder_id: 10, parent_folder_id: null, folder_name: "병원회원",
-          parent_folder_name: null, parent_folder_name: null, category: "병원회원", question: "가입은?", answer: "가입 답변", sort_order: 1 },
+  {
+    id: 1,
+    folder_id: 10,
+    parent_folder_id: null,
+    folder_name: "병의원회원",
+    parent_folder_name: null,
+    parent_folder_name: null,
+    category: "병의원회원",
+    question: "가입은?",
+    answer: "가입 답변",
+    sort_order: 1,
+  },
 ];
 
 const OPEN: HospitalChatbotAvailability = {
@@ -65,7 +75,7 @@ function shadow(): ShadowRoot {
 }
 
 function bubbles(): string[] {
-  return [...shadow().querySelectorAll(".bubble-text")].map((node) => node.textContent ?? "");
+  return [...shadow().querySelectorAll('[role="log"] .bubble-text')].map((node) => node.textContent ?? "");
 }
 
 function input(): HTMLInputElement {
@@ -155,6 +165,63 @@ async function mountConnected(
 }
 
 describe("상담 채팅", () => {
+  it("운영시간 응답이 늦어도 연결 버튼 상태를 갱신한다", async () => {
+    let resolve!: (value: HospitalChatbotAvailability) => void;
+    await mountConnected({
+      loadActiveConsultation: async () => null,
+      requestConsultation: async () => waiting(),
+      loadAvailability: () =>
+        new Promise((done) => {
+          resolve = done;
+        }),
+    });
+    const button = shadow().querySelector<HTMLButtonElement>('[data-role="connect"]')!;
+    expect(button.disabled).toBe(true);
+    resolve(OPEN);
+    await flush();
+    expect(button.disabled).toBe(false);
+    button.click();
+    await flush();
+    expect(shadow().textContent).toContain("상담원을 기다리고 있어요.");
+  });
+
+  it("수신 중에도 입력창과 포커스 및 선택 영역을 유지한다", async () => {
+    const harness = await mountConnected();
+    await type("작성 중인 문의");
+    const field = input();
+    field.focus();
+    field.setSelectionRange(2, 4);
+    field.dispatchEvent(new CompositionEvent("compositionstart"));
+    harness.push(message());
+    await flush();
+    expect(input()).toBe(field);
+    expect(shadow().activeElement).toBe(field);
+    expect(field.value).toBe("작성 중인 문의");
+    expect([field.selectionStart, field.selectionEnd]).toEqual([2, 4]);
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", isComposing: true }));
+    expect(harness.sent).toEqual([]);
+  });
+
+  it("누락 메시지가 200개를 넘으면 마지막 페이지까지 복구한다", async () => {
+    const cursors: (number | null)[] = [];
+    const harness = await mountConnected({
+      loadMessages: async ({ afterSequence }) => {
+        cursors.push(afterSequence);
+        const start = afterSequence === null ? 1 : afterSequence + 1;
+        const end = afterSequence === null ? 1 : Math.min(start + 199, 452);
+        const items = Array.from({ length: Math.max(0, end - start + 1) }, (_, i) =>
+          message({ id: start + i, sequence: start + i, content: `대화 ${start + i}` }),
+        );
+        return { items, lastSequence: end };
+      },
+    });
+    harness.push(message({ sequence: 452 }));
+    await flush(20);
+    expect(cursors).toEqual([null, 1, 201, 401]);
+    expect(bubbles()).toHaveLength(452);
+    expect(bubbles()).toContain("대화 452");
+  });
+
   it("연결되면 기존 대화를 불러와 보여준다", async () => {
     await mountConnected({}, [message({ sequence: 1, content: "먼저 와 있던 메시지" })]);
 
@@ -179,10 +246,13 @@ describe("상담 채팅", () => {
     expect(input().value).toBe("");
   });
 
-  it("전송이 실패하면 말풍선을 남기고 다시 쓸 수 있게 한다", async () => {
+  it("저장 후 응답이 유실되어도 같은 ID로 재전송하고 말풍선은 하나만 남긴다", async () => {
+    const ids: string[] = [];
     await mountConnected({
-      sendMessage: async () => {
-        throw new Error("네트워크 오류");
+      sendMessage: async ({ clientMessageId, content }) => {
+        ids.push(clientMessageId);
+        if (ids.length === 1) throw new Error("응답 유실");
+        return message({ content, client_message_id: clientMessageId, sender_type: "HOSPITAL_USER" });
       },
     });
 
@@ -194,8 +264,39 @@ describe("상담 채팅", () => {
     expect(retry?.textContent).toContain("전송 실패");
 
     retry?.click();
-    // 내용을 잃지 않고 입력창으로 되돌린다.
-    expect(input().value).toBe("실패할 메시지");
+    await flush();
+    expect(ids).toHaveLength(2);
+    expect(ids[1]).toBe(ids[0]);
+    expect(bubbles()).toEqual(["실패할 메시지"]);
+    expect(shadow().querySelector(".bubble-retry")).toBeNull();
+  });
+
+  it("이전 대화를 별도 커서로 읽고 최신 메시지와 합친다", async () => {
+    const cursors: (number | undefined)[] = [];
+    await mountConnected({
+      loadMessages: async ({ beforeSequence }) => {
+        cursors.push(beforeSequence);
+        return beforeSequence
+          ? { items: [message({ sequence: 1, content: "처음 문의" })], lastSequence: 1, hasOlder: false }
+          : { items: [message({ sequence: 201, content: "최근 답변" })], lastSequence: 201, hasOlder: true };
+      },
+    });
+    const older = [...shadow().querySelectorAll("button")].find(
+      (button) => button.textContent === "이전 대화 불러오기",
+    );
+    expect(older).toBeTruthy();
+    older?.click();
+    await flush();
+    expect(cursors).toEqual([undefined, 201]);
+    expect(bubbles()).toEqual(["처음 문의", "최근 답변"]);
+    expect(shadow().textContent).not.toContain("이전 대화 불러오기");
+  });
+
+  it("테마는 SDK 호스트에만 적용한다", async () => {
+    await mountConnected({ theme: { primary: "#123456", fontFamily: "sans-serif" } });
+    const host = document.querySelector<HTMLElement>("[data-beaulab-hospital-chatbot]");
+    expect(host?.style.getPropertyValue("--beaulab-primary")).toBe("#123456");
+    expect(document.body.style.getPropertyValue("--beaulab-primary")).toBe("");
   });
 
   it("빈 메시지는 보내지 않는다", async () => {
@@ -297,9 +398,7 @@ describe("상담 전 보던 질문", () => {
       requestConsultation: async () => waiting(),
     });
 
-    // 분류 → 질문 → 답변까지 들어간 뒤 상담원 연결을 누른다.
-    const categories = [...shadow().querySelectorAll<HTMLButtonElement>(".category")];
-    categories[0]?.click();
+    // 선택한 질문과 답변은 상담 연결 후에도 대화에 남는다.
     const questions = [...shadow().querySelectorAll<HTMLButtonElement>(".question:not(.category)")];
     questions[0]?.click();
 
@@ -309,8 +408,8 @@ describe("상담 전 보던 질문", () => {
     connect?.click();
     await flush();
 
-    expect(shadow().querySelector(".qna-context-question")?.textContent).toBe("가입은?");
-    expect(shadow().querySelector(".qna-context-answer")?.textContent).toBe("가입 답변");
+    expect(shadow().querySelector(".bubble.mine")?.textContent).toBe("가입은?");
+    expect([...shadow().querySelectorAll(".bubble.theirs")].map((node) => node.textContent)).toContain("가입 답변");
   });
 
   it("보던 질문 id를 상담 요청에 실어 보낸다", async () => {

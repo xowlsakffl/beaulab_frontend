@@ -5,13 +5,33 @@ import {
   MAX_HOSPITAL_CHATBOT_QNA_SORT_ORDER,
   buildHospitalChatbotQnaPayload,
   buildHospitalChatbotQnaQuery,
+  buildHospitalChatbotQnaQueryString,
   normalizeHospitalChatbotQna,
   parseHospitalChatbotQnaTableState,
   validateHospitalChatbotQnaForm,
+  qnaValidationMessage,
 } from "@/lib/hospital-chatbot/qna";
 import { getStaticRoutePermissions } from "@/lib/common/routing/route-permissions";
 
 describe("hospital chatbot Q&A management", () => {
+  it("대분류 필터를 URL과 페이지 조회에 유지한다", () => {
+    const state = parseHospitalChatbotQnaTableState(new URLSearchParams("root_id=73&page=2&q=사진"));
+    const query = buildHospitalChatbotQnaQuery(state);
+    expect(query).toMatchObject({ root_id: 73, page: 2, q: "사진" });
+    expect(new URLSearchParams(buildHospitalChatbotQnaQueryString(query)).get("root_id")).toBe("73");
+    expect(parseHospitalChatbotQnaTableState(new URLSearchParams("root_id=-1")).rootId).toBeNull();
+    expect(parseHospitalChatbotQnaTableState(new URLSearchParams("root_id=1.5")).rootId).toBeNull();
+  });
+  it("답변 없는 상위 항목을 등록하고 상위 선택을 서버에 전달한다", () => {
+    const form = { ...DEFAULT_HOSPITAL_CHATBOT_QNA_FORM, parentId: 7, question: "의료진 프로필" };
+    expect(validateHospitalChatbotQnaForm(form)).toBeNull();
+    expect(buildHospitalChatbotQnaPayload(form)).toMatchObject({ parent_id: 7, answer: "" });
+    expect(buildHospitalChatbotQnaPayload(form)).not.toHaveProperty("folder_id");
+    expect(qnaValidationMessage({ errors: { parent_id: ["하위 항목까지 포함하면 3단계를 초과합니다."] } })).toBe(
+      "하위 항목까지 포함하면 3단계를 초과합니다.",
+    );
+    expect(qnaValidationMessage(null)).toBe("");
+  });
   it("uses the existing common staff access permission", () => {
     expect(getStaticRoutePermissions("/hospital-chatbot/qnas")).toEqual(["common.access"]);
   });
@@ -20,8 +40,8 @@ describe("hospital chatbot Q&A management", () => {
     const row = normalizeHospitalChatbotQna({
       id: 7,
       folder_id: 11,
-      folder_name: " 병원회원 ",
-      category: "  병원회원 ",
+      folder_name: " 병의원회원 ",
+      category: "  병의원회원 ",
       question: " 비밀번호는 어떻게 변경하나요? ",
       answer: " 계정 메뉴에서 변경해 주세요. ",
       status: "ACTIVE",
@@ -34,7 +54,7 @@ describe("hospital chatbot Q&A management", () => {
 
     expect(row).toMatchObject({
       id: 7,
-      folderId: 11,
+      parentId: null,
       question: "비밀번호는 어떻게 변경하나요?",
       answer: "계정 메뉴에서 변경해 주세요.",
       status: "ACTIVE",
@@ -43,10 +63,10 @@ describe("hospital chatbot Q&A management", () => {
   });
 
   it("validates required plain-text fields and a non-negative order", () => {
-    expect(validateHospitalChatbotQnaForm(DEFAULT_HOSPITAL_CHATBOT_QNA_FORM)).toBe("폴더를 선택해 주세요.");
+    expect(validateHospitalChatbotQnaForm(DEFAULT_HOSPITAL_CHATBOT_QNA_FORM)).toBe("질문을 입력해 주세요.");
     expect(
       validateHospitalChatbotQnaForm({
-        folderId: 11,
+        parentId: 11,
         question: "질문",
         answer: "답변",
         status: "ACTIVE",
@@ -56,14 +76,14 @@ describe("hospital chatbot Q&A management", () => {
 
     expect(
       buildHospitalChatbotQnaPayload({
-        folderId: 11,
+        parentId: 11,
         question: " 질문 ",
         answer: " 답변 ",
         status: "INACTIVE",
         sortOrder: "12",
       }),
     ).toEqual({
-      folder_id: 11,
+      parent_id: 11,
       question: "질문",
       answer: "답변",
       status: "INACTIVE",
@@ -72,13 +92,15 @@ describe("hospital chatbot Q&A management", () => {
   });
 
   it("rejects an empty or out-of-range display order", () => {
-    const base = { folderId: 11, question: "질문", answer: "답변", status: "ACTIVE" } as const;
+    const base = { parentId: 11, question: "질문", answer: "답변", status: "ACTIVE" } as const;
 
     expect(validateHospitalChatbotQnaForm({ ...base, sortOrder: "  " })).toBe("노출 순서를 입력해 주세요.");
-    expect(validateHospitalChatbotQnaForm({ ...base, sortOrder: String(MAX_HOSPITAL_CHATBOT_QNA_SORT_ORDER + 1) })).toBe(
-      "노출 순서는 4,294,967,295 이하로 입력해 주세요.",
-    );
-    expect(validateHospitalChatbotQnaForm({ ...base, sortOrder: String(MAX_HOSPITAL_CHATBOT_QNA_SORT_ORDER) })).toBeNull();
+    expect(
+      validateHospitalChatbotQnaForm({ ...base, sortOrder: String(MAX_HOSPITAL_CHATBOT_QNA_SORT_ORDER + 1) }),
+    ).toBe("노출 순서는 4,294,967,295 이하로 입력해 주세요.");
+    expect(
+      validateHospitalChatbotQnaForm({ ...base, sortOrder: String(MAX_HOSPITAL_CHATBOT_QNA_SORT_ORDER) }),
+    ).toBeNull();
   });
 
   it("falls back to the first page when the page query is not a positive integer", () => {
@@ -100,7 +122,6 @@ describe("hospital chatbot Q&A management", () => {
 
     expect(buildHospitalChatbotQnaQuery({ ...state, sortState: state.sortState })).toEqual({
       q: "비밀번호",
-      folder_id: 11,
       status: "ACTIVE",
       sort: "updated_at",
       direction: "desc",

@@ -1,14 +1,16 @@
 export type HospitalChatbotQna = {
   id: number;
-  /** 속한 폴더. 없으면 "기타"로 모은다. */
-  folder_id: number | null;
+  parent_id?: number | null;
+  depth?: number;
+  /** 이전 서버 응답 호환용. 대화 분기는 parent_id를 사용한다. */
+  folder_id?: number | null;
   /** 폴더가 소분류면 그 대분류. 최상위면 비어 있다. */
-  parent_folder_id: number | null;
-  folder_name: string | null;
+  parent_folder_id?: number | null;
+  folder_name?: string | null;
   /** 소분류면 그 대분류 이름. 최상위면 비어 있다. */
-  parent_folder_name: string | null;
+  parent_folder_name?: string | null;
   /** folder_id가 정본이다. 이 값은 이관 전 데이터의 사본이다. */
-  category: string;
+  category?: string;
   question: string;
   answer: string;
   sort_order: number;
@@ -23,6 +25,15 @@ export type HospitalChatbotAvailabilityReason =
   | "FORCE_CLOSED";
 
 export type HospitalChatbotAvailability = {
+  operating_schedule?: {
+    periods: { days: number[]; opens_at: string; closes_at: string }[];
+    break_starts_at: string | null;
+    break_ends_at: string | null;
+    holidays: string[];
+    from: string;
+    to: string;
+  } | null;
+  welcome_message?: string;
   timezone: string;
   checked_at: string;
   is_available: boolean;
@@ -102,6 +113,17 @@ export type HospitalChatbotEvent =
  * 주지 않으면 SDK는 Q&A 전용으로 동작하고 상담원 연결 버튼을 노출하지 않는다.
  */
 export type HospitalChatbotConfig = {
+  /** 호스트 디자인 토큰. 생략하면 뷰랩 기본 브랜드를 사용한다. */
+  theme?: {
+    primary?: string;
+    accent?: string;
+    surface?: string;
+    canvas?: string;
+    text?: string;
+    muted?: string;
+    line?: string;
+    fontFamily?: string;
+  };
   loadQnas: (context: { signal: AbortSignal }) => Promise<HospitalChatbotQna[]>;
   /** 상담원 연결 가능 여부. 주지 않으면 상태 영역에 기본 안내만 표시한다. */
   loadAvailability?: (context: { signal: AbortSignal }) => Promise<HospitalChatbotAvailability>;
@@ -130,8 +152,9 @@ export type HospitalChatbotConfig = {
   loadMessages?: (context: {
     consultationId: number;
     afterSequence: number | null;
+    beforeSequence?: number;
     signal: AbortSignal;
-  }) => Promise<{ items: HospitalChatbotMessage[]; lastSequence: number }>;
+  }) => Promise<{ items: HospitalChatbotMessage[]; lastSequence: number; hasOlder?: boolean }>;
   /** 메시지 전송. 같은 clientMessageId로 재시도해도 서버가 한 건만 남긴다. */
   sendMessage?: (context: {
     consultationId: number;
@@ -148,6 +171,7 @@ export type HospitalChatbotConfig = {
   subscribeConsultation?: (context: {
     consultationId: number;
     onMessage: (message: HospitalChatbotMessage) => void;
+    onConnectionChange?: (ready: boolean) => void;
     onConsultationChanged: (consultation: HospitalChatbotConsultation) => void;
   }) => () => void;
   title?: string;
@@ -166,11 +190,4 @@ export type HospitalChatbotInstance = {
 
 /** SDK가 한 번에 하나만 그리는 화면 상태. */
 export type ViewState =
-  | "loading"
-  | "categories"
-  | "questions"
-  | "answer"
-  | "error"
-  | "waiting"
-  | "connected"
-  | "closed";
+  "loading" | "categories" | "questions" | "answer" | "error" | "waiting" | "connected" | "closed";

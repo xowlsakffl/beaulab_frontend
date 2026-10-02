@@ -1,6 +1,6 @@
 import type { DateRange } from "react-day-picker";
 
-import { buildPresetDateRange, formatLocalDate } from "@/lib/common/date-range-filter";
+import { formatLocalDate } from "@/lib/common/date-range-filter";
 import { buildRecordQuery, type HospitalChatbotRecordFilters } from "@/lib/hospital-chatbot/consultation-records";
 import type { HospitalChatbotConsultationStatus } from "@/lib/hospital-chatbot/consultations";
 
@@ -12,20 +12,22 @@ import type { HospitalChatbotConsultationStatus } from "@/lib/hospital-chatbot/c
  * 자리로 와야 하고, 상담 하나를 가리키는 링크를 그대로 건넬 수 있어야 한다.
  */
 
-export type HospitalChatbotManageTabKey = "active" | "closed" | "all";
+export type HospitalChatbotManageTabKey = "waiting" | "connected" | "ended" | "canceled" | "all";
 
 export type HospitalChatbotManageTab = {
   key: HospitalChatbotManageTabKey;
   label: string;
   statuses: HospitalChatbotConsultationStatus[];
   /** 대기 목록은 오래 기다린 순, 지난 상담은 최근 순으로 본다. 서버가 아는 두 정렬이다. */
-  sort: "queue" | "recent";
+  sort: "manage";
 };
 
 export const MANAGE_TABS: HospitalChatbotManageTab[] = [
-  { key: "active", label: "대기·진행", statuses: ["WAITING", "CONNECTED"], sort: "queue" },
-  { key: "closed", label: "종료·취소", statuses: ["ENDED", "CANCELED"], sort: "recent" },
-  { key: "all", label: "전체", statuses: ["WAITING", "CONNECTED", "ENDED", "CANCELED"], sort: "recent" },
+  { key: "all", label: "전체", statuses: ["WAITING", "CONNECTED", "ENDED", "CANCELED"], sort: "manage" },
+  { key: "waiting", label: "대기", statuses: ["WAITING"], sort: "manage" },
+  { key: "connected", label: "상담 중", statuses: ["CONNECTED"], sort: "manage" },
+  { key: "ended", label: "종료", statuses: ["ENDED"], sort: "manage" },
+  { key: "canceled", label: "취소", statuses: ["CANCELED"], sort: "manage" },
 ];
 
 /** 상태는 탭이 정한다. 필터 폼에서 다시 고르게 하면 두 곳이 서로 다투게 된다. */
@@ -49,18 +51,22 @@ export function manageTabForStatus(status: HospitalChatbotConsultationStatus): H
 }
 
 export function emptyManageFilters(): HospitalChatbotManageFilters {
-  return { from: "", to: "", hospitalId: "", requester: "", consultationId: "", assignedStaffId: "" };
+  return {
+    from: "",
+    to: "",
+    hospitalId: "",
+    requester: "",
+    consultationId: "",
+    assignedStaffId: "",
+    q: "",
+    mine: false,
+    closeReason: "",
+  };
 }
 
-/**
- * 탭마다 시작 조건이 다르다.
- *
- * 진행 중인 상담은 기간과 무관하게 전부 보여야 한다. 지난 상담은 기간이 없으면
- * 끝없이 쌓인 것을 다 보게 되므로 최근 30일로 시작한다(PRD ADM-S05 권장안).
- */
-export function defaultManageFilters(tab: HospitalChatbotManageTabKey): HospitalChatbotManageFilters {
-  if (tab === "active") return emptyManageFilters();
-  return rangeToManageFilters(buildPresetDateRange("recent30"), emptyManageFilters());
+/** 모든 범위는 요청 기간 제한 없이 시작한다. */
+export function defaultManageFilters(): HospitalChatbotManageFilters {
+  return emptyManageFilters();
 }
 
 export function rangeToManageFilters(
@@ -84,7 +90,9 @@ export function manageFiltersToRange(filters: HospitalChatbotManageFilters): Dat
 }
 
 /** 내보내기와 같은 조건 함수를 쓴다. 화면 목록과 받은 파일이 달라지면 안 된다(ADM-S06). */
-export function toRecordFilters(state: Pick<HospitalChatbotManageState, "tab" | "filters">): HospitalChatbotRecordFilters {
+export function toRecordFilters(
+  state: Pick<HospitalChatbotManageState, "tab" | "filters">,
+): HospitalChatbotRecordFilters {
   return { ...state.filters, status: [...manageTab(state.tab).statuses] };
 }
 
@@ -107,6 +115,9 @@ export function buildManageQueryString(state: HospitalChatbotManageState): strin
   if (state.tab !== MANAGE_TABS[0].key) params.set("tab", state.tab);
 
   const entries: [string, string][] = [
+    ["q", state.filters.q ?? ""],
+    ["mine", state.filters.mine ? "1" : ""],
+    ["close_reason", state.filters.closeReason ?? ""],
     ["from", state.filters.from],
     ["to", state.filters.to],
     ["hospital_id", state.filters.hospitalId],
@@ -117,7 +128,7 @@ export function buildManageQueryString(state: HospitalChatbotManageState): strin
 
   for (const [key, value] of entries) {
     const trimmed = value.trim();
-    if (trimmed !== "" && Number(trimmed) !== 0) params.set(key, trimmed);
+    if (trimmed !== "" && !(key.endsWith("_id") && Number(trimmed) === 0)) params.set(key, trimmed);
   }
 
   if (state.page > 1) params.set("page", String(state.page));
@@ -134,7 +145,7 @@ function isTabKey(value: string | null): value is HospitalChatbotManageTabKey {
 export function parseManageState(params: URLSearchParams): HospitalChatbotManageState {
   const tabParam = params.get("tab");
   const tab: HospitalChatbotManageTabKey = isTabKey(tabParam) ? tabParam : MANAGE_TABS[0].key;
-  const fallback = defaultManageFilters(tab);
+  const fallback = defaultManageFilters();
 
   const page = Number(params.get("page"));
   const id = Number(params.get("id"));
@@ -142,6 +153,9 @@ export function parseManageState(params: URLSearchParams): HospitalChatbotManage
   return {
     tab,
     filters: {
+      q: params.get("q") ?? "",
+      mine: params.get("mine") === "1",
+      closeReason: "",
       from: params.get("from") ?? fallback.from,
       to: params.get("to") ?? fallback.to,
       hospitalId: params.get("hospital_id") ?? "",

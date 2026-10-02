@@ -11,21 +11,21 @@ export type AdminPageDefinition = {
 export const ADMIN_PAGE_DEFINITIONS: AdminPageDefinition[] = [
   {
     slug: ["hospital-chatbot", "consultations"],
-    title: "상담 관리",
-    headerTitle: "병원 챗봇 상담 관리",
-    group: "병원 챗봇",
+    title: "병의원 상담",
+    headerTitle: "병의원 상담",
+    group: "병의원 챗봇",
   },
   {
     slug: ["hospital-chatbot", "qnas"],
     title: "Q&A 관리",
-    headerTitle: "병원 챗봇 Q&A",
-    group: "병원 챗봇",
+    headerTitle: "병의원 챗봇 Q&A",
+    group: "병의원 챗봇",
   },
   {
     slug: ["hospital-chatbot", "operating-hours"],
-    title: "상담 운영시간",
-    headerTitle: "병원 챗봇 상담 운영시간",
-    group: "병원 챗봇",
+    title: "상담 운영 관리",
+    headerTitle: "상담 운영 관리",
+    group: "병의원 챗봇",
   },
   {
     slug: ["video-manage", "consents"],

@@ -188,7 +188,7 @@ export function HospitalEventAppPreviewModal({
 
         <div className="grid shrink-0 grid-cols-[4.25rem_minmax(0,1fr)] gap-2 border-t border-gray-100 bg-white px-4 py-3">
           <Button type="button" variant="outline" size="auth" className="rounded-xl font-bold text-gray-700">
-            병원
+            병의원
           </Button>
           <Button type="button" variant="brand" size="auth" className="rounded-xl font-bold">
             상담 신청

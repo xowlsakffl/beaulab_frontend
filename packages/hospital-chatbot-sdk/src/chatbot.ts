@@ -3,7 +3,8 @@ import { BRAND_ICON, CHAT_ICON, CLOSE_ICON } from "./icons";
 import { SDK_STYLES } from "./styles";
 import { syncConsultation } from "./consultation";
 import { stopRealtime } from "./messaging";
-import { render, renderElapsed } from "./views";
+import { render, renderElapsed, updateConnectState } from "./views";
+import { openOperatingHours } from "./operating-hours";
 import type {
   HospitalChatbotAvailability,
   HospitalChatbotConfig,
@@ -32,13 +33,17 @@ export class HospitalChatbot implements HospitalChatbotInstance {
   abortController: AbortController | null = null;
   qnas: HospitalChatbotQna[] = [];
   selectedQnaId: number | null = null;
-  selectedCategory: string | null = null;
+  qnaParentId: number | null = null;
+  qnaTranscript: Pick<HospitalChatbotQna, "id" | "question" | "answer">[] = [];
   /** 상담을 요청할 때 보고 있던 질문. 대화 맨 위에 맥락으로 남긴다. */
   contextQnaId: number | null = null;
   state: ViewState = "loading";
   isOpen = false;
   hasLoaded = false;
   availability: HospitalChatbotAvailability | null = null;
+  availabilityPending: Promise<void> | null = null;
+  availabilitySignal: AbortSignal | null = null;
+  closeOperatingHours: (() => void) | null = null;
   footerStatus: HTMLElement | null = null;
   errorMessage: string | null = null;
   lastFocused: Element | null = null;
@@ -60,11 +65,16 @@ export class HospitalChatbot implements HospitalChatbotInstance {
   messages: HospitalChatbotMessage[] = [];
   pendingMessages: PendingMessage[] = [];
   lastSequence = 0;
+  hasOlder = false;
+  loadingOlder = false;
+  olderError: string | null = null;
+  olderController: AbortController | null = null;
   draft = "";
   messagesController: AbortController | null = null;
   /** 메시지 전송. destroy()가 끊을 수 있도록 인스턴스에 둔다. */
   sendController: AbortController | null = null;
   unsubscribe: (() => void) | null = null;
+  realtimeReady = false;
   pollTimer: ReturnType<typeof setInterval> | null = null;
   elapsedTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -78,9 +88,13 @@ export class HospitalChatbot implements HospitalChatbotInstance {
 
     this.host = document.createElement("div");
     this.host.dataset.beaulabHospitalChatbot = "";
+    for (const [key, value] of Object.entries(this.config.theme ?? {})) {
+      if (value) this.host.style.setProperty(`--beaulab-${key === "fontFamily" ? "font" : key}`, value);
+    }
     this.shadow = this.host.attachShadow({ mode: "open" });
     this.shadow.append(this.createStyle(), this.createRoot());
     this.host.addEventListener("keydown", this.handleKeyDown);
+    document.addEventListener("visibilitychange", this.handleVisibility);
     (target ?? document.body).append(this.host);
 
     if (this.isOpen) void this.loadQnas();
@@ -104,6 +118,7 @@ export class HospitalChatbot implements HospitalChatbotInstance {
   }
 
   close(): void {
+    this.closeOperatingHours?.();
     this.isOpen = false;
     // 닫혀 있는 동안은 폴링하지 않는다. open()이 어차피 다시 읽는다.
     this.stopConsultationTimers();
@@ -116,6 +131,7 @@ export class HospitalChatbot implements HospitalChatbotInstance {
   }
 
   destroy(): void {
+    this.closeOperatingHours?.();
     this.abortController?.abort();
     this.abortController = null;
     this.consultationController?.abort();
@@ -124,11 +140,17 @@ export class HospitalChatbot implements HospitalChatbotInstance {
     this.actionController = null;
     this.messagesController?.abort();
     this.messagesController = null;
+    this.olderController?.abort();
+    this.olderController = null;
+    this.hasOlder = false;
+    this.loadingOlder = false;
+    this.olderError = null;
     this.sendController?.abort();
     this.sendController = null;
     stopRealtime(this);
     this.stopConsultationTimers();
     this.host?.removeEventListener("keydown", this.handleKeyDown);
+    document.removeEventListener("visibilitychange", this.handleVisibility);
     this.host?.remove();
     this.host = null;
     this.shadow = null;
@@ -138,10 +160,13 @@ export class HospitalChatbot implements HospitalChatbotInstance {
     this.launcher = null;
     this.qnas = [];
     this.selectedQnaId = null;
-    this.selectedCategory = null;
+    this.qnaParentId = null;
+    this.qnaTranscript = [];
     this.contextQnaId = null;
     this.hasLoaded = false;
     this.availability = null;
+    this.availabilityPending = null;
+    this.availabilitySignal = null;
     this.footerStatus = null;
     this.errorMessage = null;
     this.lastFocused = null;
@@ -167,9 +192,17 @@ export class HospitalChatbot implements HospitalChatbotInstance {
     return syncConsultation(this);
   }
 
+  private readonly handleVisibility = (): void => {
+    if (!document.hidden && this.isOpen) void syncConsultation(this);
+  };
+
   private readonly handleKeyDown = (event: KeyboardEvent): void => {
     if (event.key !== "Escape" || !this.isOpen) return;
     event.stopPropagation();
+    if (this.closeOperatingHours) {
+      this.closeOperatingHours();
+      return;
+    }
     this.close();
   };
 
@@ -245,7 +278,19 @@ export class HospitalChatbot implements HospitalChatbotInstance {
     const title = document.createElement("h2");
     title.className = "title";
     title.textContent = this.title();
-    brand.append(mark, title);
+    const heading = document.createElement("div");
+    heading.className = "brand-heading";
+    heading.append(title);
+    if (this.config.loadAvailability) {
+      const hours = document.createElement("button");
+      hours.type = "button";
+      hours.className = "hours-trigger";
+      hours.textContent = "운영시간 보기";
+      hours.setAttribute("aria-haspopup", "dialog");
+      hours.addEventListener("click", () => openOperatingHours(this, hours));
+      heading.append(hours);
+    }
+    brand.append(mark, heading);
 
     const close = document.createElement("button");
     close.type = "button";
@@ -253,7 +298,12 @@ export class HospitalChatbot implements HospitalChatbotInstance {
     close.setAttribute("aria-label", `${this.title()} 닫기`);
     close.innerHTML = CLOSE_ICON;
     close.addEventListener("click", () => this.close());
-    header.append(brand, close);
+    const actions = document.createElement("div");
+    actions.className = "header-actions";
+    const consultationActions = document.createElement("div");
+    consultationActions.className = "consultation-actions";
+    actions.append(consultationActions, close);
+    header.append(brand, actions);
     return header;
   }
 
@@ -263,7 +313,7 @@ export class HospitalChatbot implements HospitalChatbotInstance {
 
     if (this.consultation && isActiveConsultation(this.consultation)) {
       this.footerStatus.textContent =
-        this.consultation.status === "WAITING" ? "상담원을 기다리는 중입니다." : "상담원과 연결되었습니다.";
+        this.consultation.status === "WAITING" ? "창을 닫아도 요청은 유지됩니다." : "창을 닫아도 상담은 유지됩니다.";
       return;
     }
 
@@ -280,14 +330,25 @@ export class HospitalChatbot implements HospitalChatbotInstance {
       : (this.availability.message ?? "상담원 연결 시간이 아닙니다.");
   }
 
-  async loadAvailability(signal: AbortSignal): Promise<void> {
+  loadAvailability(signal: AbortSignal): Promise<void> {
+    if (this.availabilityPending && !this.availabilitySignal?.aborted) return this.availabilityPending;
+    this.availabilitySignal = signal;
+    this.availabilityPending = this.fetchAvailability(signal).finally(() => {
+      if (this.availabilitySignal === signal) this.availabilityPending = null;
+    });
+    return this.availabilityPending;
+  }
+
+  private async fetchAvailability(signal: AbortSignal): Promise<void> {
     const load = this.config.loadAvailability;
     if (!load) return;
 
     try {
       const availability = await load({ signal });
-      if (signal.aborted) return;
+      if (signal.aborted || this.availabilitySignal !== signal) return;
       this.availability = availability;
+      const intro = this.body?.querySelector<HTMLElement>("[data-chatbot-welcome]");
+      if (intro && availability.welcome_message) intro.textContent = availability.welcome_message;
       this.config.onEvent?.({
         type: "availability-loaded",
         isAvailable: availability.is_available,
@@ -295,10 +356,13 @@ export class HospitalChatbot implements HospitalChatbotInstance {
       });
     } catch {
       // 운영시간 조회 실패는 Q&A 사용을 막지 않는다. 확인 불가 상태로 둔다.
-      if (signal.aborted) return;
+      if (signal.aborted || this.availabilitySignal !== signal) return;
       this.availability = null;
     } finally {
-      if (!signal.aborted) this.renderFooter();
+      if (!signal.aborted && this.availabilitySignal === signal) {
+        updateConnectState(this);
+        this.renderFooter();
+      }
     }
   }
 
@@ -308,7 +372,9 @@ export class HospitalChatbot implements HospitalChatbotInstance {
    */
   startConsultationTimers(): void {
     if (this.pollTimer === null && this.config.loadActiveConsultation) {
-      this.pollTimer = setInterval(() => void syncConsultation(this), CONSULTATION_POLL_INTERVAL_MS);
+      this.pollTimer = setInterval(() => {
+        if (!this.realtimeReady && !document.hidden) void syncConsultation(this);
+      }, CONSULTATION_POLL_INTERVAL_MS);
     }
     // 대기 경과 시간만 1초마다 다시 그린다. 전체 화면을 다시 만들지 않는다.
     if (this.elapsedTimer === null) {
@@ -343,7 +409,7 @@ export class HospitalChatbot implements HospitalChatbotInstance {
       this.errorMessage = null;
       this.config.onEvent?.({ type: "qnas-loaded", count: this.qnas.length });
       render(this);
-      if (this.isOpen) this.panel?.focus();
+      if (this.isOpen && !this.closeOperatingHours) this.panel?.focus();
       void this.loadAvailability(controller.signal);
       void syncConsultation(this);
     } catch (error) {
@@ -356,5 +422,4 @@ export class HospitalChatbot implements HospitalChatbotInstance {
       render(this);
     }
   }
-
 }

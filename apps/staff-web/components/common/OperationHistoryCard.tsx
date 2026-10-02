@@ -28,6 +28,7 @@ type OperationHistoryCardProps = {
   onPageChange: (page: number) => void;
   cardClassName?: string;
   title?: string;
+  variant?: "card" | "content";
   formatDateTime: (value?: string | null) => string;
   actionLabelOverride?: (history: OperationHistoryLike, label: string) => string | null | undefined;
   statusLabel?: (status: string, fallbackLabel?: string) => string;
@@ -47,6 +48,7 @@ export function OperationHistoryCard({
   onPageChange,
   cardClassName = "rounded-xl border border-gray-200 bg-white p-5",
   title = "히스토리",
+  variant = "card",
   formatDateTime,
   actionLabelOverride,
   statusLabel,
@@ -70,9 +72,13 @@ export function OperationHistoryCard({
     });
   }, []);
 
+  const Container = variant === "card" ? Card : "div";
+
   return (
-    <Card className={cardClassName}>
-      <h3 className="mb-4 border-b border-gray-200 pb-3 text-sm font-bold text-gray-900">{title}</h3>
+    <Container className={variant === "card" ? cardClassName : undefined}>
+      {variant === "card" ? (
+        <h3 className="mb-4 border-b border-gray-200 pb-3 text-sm font-bold text-gray-900">{title}</h3>
+      ) : null}
       {error ? (
         <p role="alert" className="mb-3 text-center text-xs text-error-500">
           {error}
@@ -173,7 +179,7 @@ export function OperationHistoryCard({
       ) : !error ? (
         <div className={stateBoxClassName}>등록된 히스토리가 없습니다.</div>
       ) : null}
-    </Card>
+    </Container>
   );
 }
 

@@ -152,7 +152,7 @@ export const HospitalEvaluationRatingScoreCard = React.memo(function HospitalEva
   const rows = [
     { label: "직원 친절도", value: ratings.staff_kindness },
     { label: "수술 만족도", value: ratings.surgery_satisfaction },
-    { label: "병원시설", value: ratings.facility },
+    { label: "병의원시설", value: ratings.facility },
     { label: "사후관리", value: ratings.aftercare },
     { label: "비용", value: ratings.cost },
   ];

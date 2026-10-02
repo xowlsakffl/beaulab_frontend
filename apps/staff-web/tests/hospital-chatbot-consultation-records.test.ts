@@ -113,7 +113,7 @@ describe("기록 행", () => {
   const base = {
     id: 7,
     status: "ENDED" as const,
-    hospital: { id: 3, name: "뷰랩 병원" },
+    hospital: { id: 3, name: "뷰랩 병의원" },
     requester: { account_hospital_id: 11, name: "홍길동" },
     assigned_staff: { id: 5, name: "김상담" },
     requested_at: "2026-09-24T10:00:00+09:00",

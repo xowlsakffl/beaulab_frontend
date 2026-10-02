@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { SignupChannelLabel } from "../SignupChannelLabel";
-import { ArrowDownRight, ArrowUpRight, LineChartOne, SpinnerBlock } from "@beaulab/ui-admin";
+import { ArrowDownRight, ArrowUpRight, LineChartOne, SegmentedTabs, SpinnerBlock } from "@beaulab/ui-admin";
 import { DashboardSummary } from "@/components/common/DashboardSummary";
 import { DashboardCard } from "@/components/common/DashboardCard";
 import { isApiSuccess } from "@beaulab/types";
@@ -63,17 +63,7 @@ function Change({ value, label }: { value: number | null; label: string }) {
   );
 }
 
-const channelColors: Record<string, string> = {
-  KAKAO: "bg-amber-400",
-  NAVER: "bg-emerald-500",
-  GOOGLE: "bg-blue-500",
-  INSTAGRAM: "bg-rose-500",
-  APPLE: "bg-gray-800",
-  FACEBOOK: "bg-blue-500",
-  EMAIL: "bg-brand-400",
-  EMAIL_NO_CONTACT: "bg-gray-400",
-  UNKNOWN: "bg-gray-300",
-};
+const VISIT_CHART_HEIGHT = 460;
 
 export default function AccountUserStatistics() {
   const [period, setPeriod] = useState<"daily" | "monthly">("daily");
@@ -154,48 +144,38 @@ export default function AccountUserStatistics() {
           titleId="visits-title"
           description={period === "daily" ? "최근 30일 일별 방문자 수" : "최근 12개월 월별 방문자 수"}
           action={
-            <div role="tablist" aria-label="방문자 조회 단위" className="flex gap-1 rounded-lg bg-gray-100 p-1">
-              {(
-                [
-                  ["daily", "일별"],
-                  ["monthly", "월별"],
-                ] as const
-              ).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="tab"
-                  aria-selected={period === value}
-                  aria-controls="visit-chart"
-                  id={`visit-tab-${value}`}
-                  onClick={() => setPeriod(value)}
-                  className={`rounded-md px-3 py-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-brand-500 ${period === value ? "bg-white text-brand-500 shadow-sm" : "text-gray-500 hover:text-gray-800"}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <SegmentedTabs
+              items={[
+                { value: "daily", label: "일별" },
+                { value: "monthly", label: "월별" },
+              ]}
+              value={period}
+              onValueChange={setPeriod}
+              className="w-[132px]"
+              tabClassName="h-9 px-3 py-1.5"
+            />
           }
         >
           <div
             role="tabpanel"
             id="visit-chart"
-            aria-labelledby={`visit-tab-${period}`}
-            className="mt-4 min-h-[300px]"
+            aria-labelledby="visits-title"
+            className="mt-4"
+            style={{ height: VISIT_CHART_HEIGHT }}
             aria-busy={visits.loading}
           >
             {visits.loading ? (
-              <SpinnerBlock className="h-[300px]" label="방문자 추이를 불러오는 중" />
+              <SpinnerBlock className="h-full" label="방문자 추이를 불러오는 중" />
             ) : visits.error ? (
-              <p role="alert" className="flex h-[300px] items-center justify-center text-sm text-red-600">
+              <p role="alert" className="flex h-full items-center justify-center text-sm text-red-600">
                 방문자 추이를 불러오지 못했습니다.
               </p>
             ) : !visits.data?.has_data ? (
-              <p className="flex h-[300px] items-center justify-center text-sm text-gray-500">데이터가 아직 없어요</p>
+              <p className="flex h-full items-center justify-center text-sm text-gray-500">데이터가 아직 없어요</p>
             ) : (
               <>
                 <LineChartOne
-                  height={300}
+                  height={VISIT_CHART_HEIGHT}
                   name="방문자"
                   categories={visits.data.points.map((point) => point.label)}
                   tooltipLabels={visits.data.points.map((point) => point.date)}
@@ -250,7 +230,7 @@ export default function AccountUserStatistics() {
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-gray-100" aria-hidden="true">
                     <div
-                      className={`h-full rounded-full ${channelColors[item.channel] ?? "bg-gray-400"}`}
+                      className="h-full rounded-full bg-brand-600"
                       style={{ width: `${(item.count / maxChannel) * 100}%` }}
                     />
                   </div>

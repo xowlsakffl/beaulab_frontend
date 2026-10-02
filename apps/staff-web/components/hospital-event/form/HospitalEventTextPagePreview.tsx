@@ -68,7 +68,7 @@ export function HospitalEventTextPage({
         <PreviewTextList items={form.procedure_targets} />
       </section>
       <section className="min-w-0 space-y-4">
-        <SectionTitle>병원 장점</SectionTitle>
+        <SectionTitle>병의원 장점</SectionTitle>
         {context.isLoading ? (
           <EmptyText>불러오는 중...</EmptyText>
         ) : context.error ? (
@@ -79,8 +79,8 @@ export function HospitalEventTextPage({
               variant="ghost"
               size="icon"
               className="size-6 shrink-0"
-              title="병원 정보 다시 불러오기"
-              aria-label="병원 정보 다시 불러오기"
+              title="병의원 정보 다시 불러오기"
+              aria-label="병의원 정보 다시 불러오기"
               onClick={context.retry}
             >
               <RefreshCw className="size-3.5" />
@@ -89,7 +89,7 @@ export function HospitalEventTextPage({
         ) : context.data?.features.length ? (
           <HospitalFeatures features={context.data.features} />
         ) : (
-          <EmptyText>{form.hospital_id ? "등록된 병원 장점이 없습니다." : "병의원 미선택"}</EmptyText>
+          <EmptyText>{form.hospital_id ? "등록된 병의원 장점이 없습니다." : "병의원 미선택"}</EmptyText>
         )}
       </section>
       <section {...regionProps("procedure_benefits")}>
@@ -216,7 +216,7 @@ function HospitalFeatures({ features }: { features: HospitalFeatureItem[] }) {
   return (
     <div className="min-w-0 bg-gray-50">
       <ul
-        aria-label="병원 장점 목록"
+        aria-label="병의원 장점 목록"
         tabIndex={0}
         className={`no-scrollbar grid min-w-0 cursor-grab grid-flow-col overflow-x-auto overscroll-x-contain py-4 select-none active:cursor-grabbing ${features.length > 5 ? "auto-cols-[calc((100%-1.5rem)/5)]" : "auto-cols-[20%]"}`}
         onPointerDown={(event) => {

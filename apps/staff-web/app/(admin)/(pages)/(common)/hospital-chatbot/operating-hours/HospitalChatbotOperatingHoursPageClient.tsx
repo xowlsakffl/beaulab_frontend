@@ -1,14 +1,20 @@
 "use client";
 
 import React from "react";
+import { Clock3, MessageSquare, Hash } from "@beaulab/ui-admin";
 import { isApiSuccess } from "@beaulab/types";
 import { Button, SpinnerBlock, useGlobalAlert } from "@beaulab/ui-admin";
 
 import { LoadErrorState } from "@/components/common/LoadErrorState";
+import { HospitalChatbotMessageSettings } from "@/components/hospital-chatbot/operating-hours/HospitalChatbotMessageSettings";
 
 import { HospitalChatbotForceCloseCard } from "@/components/hospital-chatbot/operating-hours/HospitalChatbotForceCloseCard";
 import { HospitalChatbotClosureDatesCard } from "@/components/hospital-chatbot/operating-hours/HospitalChatbotClosureDatesCard";
-import { HospitalChatbotWeeklyScheduleCard } from "@/components/hospital-chatbot/operating-hours/HospitalChatbotWeeklyScheduleCard";
+import {
+  HospitalChatbotWeeklyScheduleCard,
+  HospitalChatbotLunchTime,
+} from "@/components/hospital-chatbot/operating-hours/HospitalChatbotWeeklyScheduleCard";
+import { HospitalChatbotPublicHolidays } from "@/components/hospital-chatbot/operating-hours/HospitalChatbotPublicHolidays";
 import { api, isApiRequestCanceledError } from "@/lib/common/api";
 import {
   buildHospitalChatbotOperatingHoursPayload,
@@ -23,6 +29,7 @@ import {
 } from "@/lib/hospital-chatbot/operating-hours";
 
 export default function HospitalChatbotOperatingHoursPageClient() {
+  const [section, setSection] = React.useState<"hours" | "messages" | "macros">("hours");
   const { showAlert } = useGlobalAlert();
   const [form, setForm] = React.useState<HospitalChatbotOperatingHoursForm>(emptyHospitalChatbotOperatingHoursForm);
   const [configured, setConfigured] = React.useState(false);
@@ -30,6 +37,8 @@ export default function HospitalChatbotOperatingHoursPageClient() {
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [saveError, setSaveError] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
+  const [savedForm, setSavedForm] = React.useState<HospitalChatbotOperatingHoursForm | null>(null);
+  const isDirty = savedForm !== null && JSON.stringify(form) !== JSON.stringify(savedForm);
 
   const load = React.useCallback(async () => {
     setLoading(true);
@@ -50,6 +59,7 @@ export default function HospitalChatbotOperatingHoursPageClient() {
       }
 
       setForm(normalizeHospitalChatbotOperatingHours(response.data));
+      setSavedForm(normalizeHospitalChatbotOperatingHours(response.data));
       setConfigured(response.data.configured);
     } catch (error) {
       if (isApiRequestCanceledError(error)) {
@@ -96,6 +106,7 @@ export default function HospitalChatbotOperatingHoursPageClient() {
   }, []);
 
   const submit = React.useCallback(async () => {
+    if (saving) return;
     const localError = validateHospitalChatbotOperatingHoursForm(form);
     if (localError) {
       setSaveError(localError);
@@ -117,18 +128,19 @@ export default function HospitalChatbotOperatingHoursPageClient() {
       }
 
       setForm(normalizeHospitalChatbotOperatingHours(response.data));
+      setSavedForm(normalizeHospitalChatbotOperatingHours(response.data));
       setConfigured(response.data.configured);
       showAlert({
         variant: "success",
         title: "운영시간 저장 완료",
-        message: "병원 챗봇의 상담원 연결 시간에 반영했습니다.",
+        message: "병의원 챗봇의 상담원 연결 시간에 반영했습니다.",
       });
     } catch {
       setSaveError("운영시간 설정을 저장하는 중 오류가 발생했습니다.");
     } finally {
       setSaving(false);
     }
-  }, [form, showAlert]);
+  }, [form, saving, showAlert]);
 
   if (loading) return <SpinnerBlock className="min-h-[320px]" label="운영시간 설정 불러오는 중" />;
   if (loadError) {
@@ -145,48 +157,113 @@ export default function HospitalChatbotOperatingHoursPageClient() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3 text-sm text-blue-900">
-        모든 병원에 공통으로 적용되는 상담원 연결 시간입니다. 기준 시간대는 한국 시간(Asia/Seoul)이며, Q&A는
-        운영시간과 무관하게 항상 이용할 수 있습니다.
-      </div>
-
-      {form.isForceClosed ? (
-        <div className="rounded-xl border border-error-200 bg-error-50 px-4 py-3 text-sm text-error-700">
-          상담원 연결이 중단된 상태입니다. 아래 스위치를 끄기 전까지 병원 관리자는 상담원과 연결할 수 없습니다.
+    <div className="@container min-w-0 rounded-lg border border-gray-200 bg-white">
+      <div className="grid min-w-0 @min-[680px]:grid-cols-[260px_minmax(0,1fr)]">
+        <aside className="min-w-0 border-b border-gray-200 p-3 @min-[680px]:border-r @min-[680px]:border-b-0">
+          <div className="border-b border-gray-100 px-3 py-3 text-sm font-semibold text-gray-900">상담 운영 관리</div>
+          <nav aria-label="상담 운영 관리 메뉴" className="mt-2">
+            <ul className="grid grid-cols-2 gap-1 @min-[480px]:grid-cols-3 @min-[680px]:grid-cols-1">
+              {(
+                [
+                  { key: "hours", label: "운영설정", icon: Clock3 },
+                  { key: "messages", label: "안내문구", icon: MessageSquare },
+                  { key: "macros", label: "매크로 설정", icon: Hash },
+                ] as const
+              ).map(({ key, label, icon: Icon }) => (
+                <li key={key}>
+                  <button
+                    type="button"
+                    aria-current={section === key ? "page" : undefined}
+                    className={`flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-brand-300 ${section === key ? "bg-brand-50 text-brand-700" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"}`}
+                    onClick={() => setSection(key)}
+                  >
+                    <Icon aria-hidden className="size-4 shrink-0" />
+                    <span>{label}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </aside>
+        <div className="@container min-w-0">
+          <section aria-label="운영시간 설정" className={section === "hours" ? "space-y-6" : "hidden"}>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 pt-7 pb-6 md:px-9 sm:px-6 md:pt-9">
+              <div className="flex items-center gap-3">
+                <h2 className="text-lg font-semibold text-gray-800">운영설정</h2>
+                {!configured && <span className="text-xs text-gray-400">미설정</span>}
+                {isDirty && <span className="text-xs text-brand-500">저장되지 않은 변경사항</span>}
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="brand"
+                  disabled={saving || (configured && !isDirty)}
+                  onClick={() => void submit()}
+                >
+                  {saving ? "저장 중..." : "저장"}
+                </Button>
+              </div>
+            </div>
+            <div className="px-5 md:px-9 sm:px-6">
+              <HospitalChatbotForceCloseCard
+                isForceClosed={form.isForceClosed}
+                forceClosedReason={form.forceClosedReason}
+                disabled={saving}
+                onToggle={changeForceClosed}
+                onReasonChange={changeForceClosedReason}
+              />
+            </div>
+            {saveError && (
+              <p role="alert" className="px-5 text-xs leading-5 text-error-500 md:px-9 sm:px-6">
+                {saveError}
+              </p>
+            )}
+            {!hasOpenDay(form) && <p className="text-xs text-gray-500">모든 요일이 휴무로 설정되어 있습니다.</p>}
+            <div>
+              <div className="border-b border-gray-200 px-5 pb-7 md:px-9 sm:px-6 md:pb-9">
+                <h2 className="mb-6 text-lg font-semibold text-gray-900">운영시간</h2>
+                <HospitalChatbotWeeklyScheduleCard
+                  weeklySchedule={form.weeklySchedule}
+                  disabled={saving}
+                  onChange={changeDay}
+                />
+                <div className="mt-6">
+                  <h3 className="mb-4 text-base font-semibold text-gray-800">점심시간</h3>
+                  <HospitalChatbotLunchTime
+                    startsAt={form.breakStartsAt ?? ""}
+                    endsAt={form.breakEndsAt ?? ""}
+                    disabled={saving}
+                    onChange={(breakStartsAt, breakEndsAt) => {
+                      setSaveError(null);
+                      setForm((current) => ({ ...current, breakStartsAt, breakEndsAt }));
+                    }}
+                  />
+                </div>
+              </div>
+              <div className="border-b border-gray-200 px-5 py-7 md:px-9 sm:px-6 md:py-9">
+                <h2 className="mb-6 text-lg font-semibold text-gray-900">휴무일</h2>
+                <HospitalChatbotPublicHolidays
+                  value={form.publicHolidayCodes ?? []}
+                  disabled={saving}
+                  onChange={(publicHolidayCodes) => {
+                    setSaveError(null);
+                    setForm((current) => ({ ...current, publicHolidayCodes }));
+                  }}
+                />
+                <div className="mt-6 min-w-0">
+                  <HospitalChatbotClosureDatesCard
+                    closureDates={form.closureDates}
+                    disabled={saving}
+                    onChange={changeClosureDates}
+                  />
+                </div>
+              </div>
+            </div>
+          </section>
+          <div hidden={section === "hours"} className="px-5 py-7 md:px-9 sm:px-6 md:py-9">
+            <HospitalChatbotMessageSettings mode={section === "macros" ? "macros" : "messages"} />
+          </div>
         </div>
-      ) : null}
-
-      <HospitalChatbotForceCloseCard
-        isForceClosed={form.isForceClosed}
-        forceClosedReason={form.forceClosedReason}
-        disabled={saving}
-        onToggle={changeForceClosed}
-        onReasonChange={changeForceClosedReason}
-      />
-
-      {!configured || !hasOpenDay(form) ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          현재 설정으로는 상담원 연결이 계속 닫힙니다. 운영 요일을 하나 이상 켜고 시간을 입력해 주세요.
-        </div>
-      ) : null}
-
-      <HospitalChatbotWeeklyScheduleCard weeklySchedule={form.weeklySchedule} disabled={saving} onChange={changeDay} />
-      <HospitalChatbotClosureDatesCard closureDates={form.closureDates} disabled={saving} onChange={changeClosureDates} />
-
-      {saveError ? (
-        <p role="alert" className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">
-          {saveError}
-        </p>
-      ) : null}
-
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" disabled={saving} onClick={() => void load()}>
-          되돌리기
-        </Button>
-        <Button type="button" variant="brand" disabled={saving} onClick={() => void submit()}>
-          {saving ? "저장 중..." : "저장"}
-        </Button>
       </div>
     </div>
   );

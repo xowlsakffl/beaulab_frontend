@@ -26,6 +26,7 @@ type DataTableProps<T> = {
   title?: React.ReactNode;
   description?: React.ReactNode;
   rightActions?: React.ReactNode;
+  toolbar?: React.ReactNode;
   footerLeft?: React.ReactNode;
   footerCenter?: React.ReactNode;
   footerRight?: React.ReactNode;
@@ -46,6 +47,7 @@ type DataTableProps<T> = {
   onRowClick?: (row: T) => void;
   getRowClassName?: (row: T) => string | undefined;
   getRowPlaceholder?: (row: T) => React.ReactNode;
+  getRowProps?: (row: T) => Pick<React.HTMLAttributes<HTMLTableRowElement>, "onDragOver" | "onDrop" | "onDragLeave">;
 };
 
 const DEFAULT_HEADER_CELL = "px-5 py-3 font-semibold text-gray-600 text-left text-theme-xs ";
@@ -55,6 +57,7 @@ function Skeleton({ className = "h-4 w-[70%]" }: { className?: string }) {
 }
 
 type DataTableBodyContentProps<T> = {
+  getRowProps?: DataTableProps<T>["getRowProps"];
   columns: DataTableColumn<T>[];
   rows: T[];
   getRowKey: (row: T) => string | number;
@@ -71,6 +74,7 @@ type DataTableBodyContentProps<T> = {
 };
 
 function DataTableBodyContentComponent<T>({
+  getRowProps,
   columns,
   rows,
   getRowKey,
@@ -141,6 +145,7 @@ function DataTableBodyContentComponent<T>({
 
             return (
               <TableRow
+                {...getRowProps?.(row)}
                 key={getRowKey(row)}
                 className={rowClassName}
                 onClick={isPlaceholder ? undefined : () => onRowClick(row)}
@@ -167,6 +172,8 @@ function DataTableBodyContentComponent<T>({
 const DataTableBodyContent = React.memo(DataTableBodyContentComponent) as typeof DataTableBodyContentComponent;
 
 export function DataTable<T>({
+  toolbar,
+  getRowProps,
   headerClassName,
   title,
   description,
@@ -264,6 +271,7 @@ export function DataTable<T>({
 
   return (
     <div className="relative overflow-hidden rounded-xl border border-gray-200 bg-white">
+      {toolbar && <div className="px-4 py-4">{toolbar}</div>}
       {(title || description || rightActions) && (
         <div className={cn("flex items-center justify-between gap-3 px-4 py-4 sm:px-4", headerClassName)}>
           <div className="flex shrink-0 items-center gap-3">
@@ -297,6 +305,7 @@ export function DataTable<T>({
             </TableHeader>
 
             <DataTableBodyContent
+              getRowProps={getRowProps}
               columns={columns}
               rows={rows}
               getRowKey={getRowKey}

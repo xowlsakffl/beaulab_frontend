@@ -27,7 +27,7 @@ Next.js 16 / React 19 / TypeScript / pnpm workspace / Turborepo를 사용합니�
 | 목록·폼·공통 UI 작업, 검증 명령              | [화면 개발 규칙](doc/development.md)    |
 | API 호출, 웹 세션, 권한, 캐시, 중복 요청     | [API와 인증](doc/api.md)                |
 | 병의원 계정, 충전금, 이벤트 등 업무별 주의점 | [도메인 주의사항](doc/domain-pages.md)  |
-| 병원관리자 챗봇·상담 요구사항                | [챗봇 PRD](doc/hospital-chatbot-prd.md) |
+| 병의원관리자 챗봇·상담 요구사항                | [챗봇 PRD](doc/hospital-chatbot-prd.md) |
 
 추가 업무 기준:
 

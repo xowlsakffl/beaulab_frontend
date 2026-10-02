@@ -1,3 +1,4 @@
+import { resolveMediaAssetUrl } from "@/lib/common/media";
 export const HOSPITAL_CHATBOT_CONSULTATION_STATUSES = [
   { value: "WAITING", label: "대기", color: "warning" },
   { value: "CONNECTED", label: "상담 중", color: "success" },
@@ -11,9 +12,10 @@ export type HospitalChatbotConsultationStatus = (typeof HOSPITAL_CHATBOT_CONSULT
 export const ACTIVE_CONSULTATION_STATUSES: HospitalChatbotConsultationStatus[] = ["WAITING", "CONNECTED"];
 
 export type HospitalChatbotConsultationApiItem = {
+  unread_count?: number;
   id: number;
   status: HospitalChatbotConsultationStatus;
-  hospital: { id: number; name: string | null };
+  hospital: { id: number; name: string | null; logo?: { path?: string | null } | null };
   requester: { account_hospital_id: number | null; name: string | null };
   assigned_staff: { id: number | null; name: string | null };
   requested_at: string | null;
@@ -25,6 +27,7 @@ export type HospitalChatbotConsultationApiItem = {
   /** 연결→종료. 연결되지 않은 상담은 null이다. */
   duration_seconds?: number | null;
   last_message_at: string | null;
+  last_message?: string | null;
   last_message_sequence: number;
   source_page_path: string | null;
   /** 상담을 부르기 직전에 요청자가 보던 Q&A. 서버가 요청 시점 본문을 복사해 둔다. */
@@ -42,6 +45,12 @@ export type HospitalChatbotConsultationRow = {
   statusLabel: string;
   statusColor: (typeof HOSPITAL_CHATBOT_CONSULTATION_STATUSES)[number]["color"];
   hospitalName: string;
+  hospitalId?: number;
+  logoUrl?: string | null;
+  unreadCount?: number;
+  lastMessage?: string | null;
+  lastActivityAt?: string | null;
+  requestedAtRaw?: string | null;
   requesterName: string;
   assignedStaffId: number | null;
   assignedStaffName: string;
@@ -108,7 +117,13 @@ export function normalizeHospitalChatbotConsultation(
     status: item.status,
     statusLabel: status?.label ?? item.status,
     statusColor: status?.color ?? "gray",
-    hospitalName: item.hospital.name?.trim() || `병원 #${item.hospital.id}`,
+    unreadCount: item.unread_count ?? 0,
+    hospitalId: item.hospital.id,
+    logoUrl: resolveMediaAssetUrl(item.hospital.logo),
+    lastMessage: item.last_message,
+    lastActivityAt: item.last_message_at || item.requested_at,
+    requestedAtRaw: item.requested_at,
+    hospitalName: item.hospital.name?.trim() || `병의원 #${item.hospital.id}`,
     requesterName: item.requester.name?.trim() || "-",
     assignedStaffId: item.assigned_staff.id,
     assignedStaffName: item.assigned_staff.name?.trim() || "-",
@@ -188,7 +203,9 @@ export function formatMessageTime(value: string | null): string {
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return "";
 
-  return new Intl.DateTimeFormat("ko-KR", { hour: "2-digit", minute: "2-digit" }).format(parsed);
+  return new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit" }).format(
+    parsed,
+  );
 }
 
 export function normalizeHospitalChatbotMessage(item: HospitalChatbotMessageApiItem): HospitalChatbotMessageRow {

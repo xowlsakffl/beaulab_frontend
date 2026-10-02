@@ -43,6 +43,10 @@ export function folderTotalCount(folder: HospitalChatbotQnaFolderNode): number {
 }
 
 export type HospitalChatbotQnaApiItem = {
+  parent_id?: number | null;
+  depth?: number;
+  parent_path?: string;
+  ancestor_ids?: number[];
   id: number;
   folder_id: number | null;
   folder_name: string | null;
@@ -59,6 +63,10 @@ export type HospitalChatbotQnaApiItem = {
 };
 
 export type HospitalChatbotQnaRow = {
+  parentId?: number | null;
+  depth?: number;
+  parentPath?: string;
+  ancestorIds?: number[];
   folderId: number | null;
   folderName: string;
   id: number;
@@ -70,8 +78,13 @@ export type HospitalChatbotQnaRow = {
   updatedAt: string;
 };
 
+export type HospitalChatbotQnaTreeItem = Pick<
+  HospitalChatbotQnaApiItem,
+  "id" | "parent_id" | "depth" | "parent_path" | "ancestor_ids" | "question" | "status"
+>;
+
 export type HospitalChatbotQnaForm = {
-  folderId: number | null;
+  parentId: number | null;
   question: string;
   answer: string;
   status: HospitalChatbotQnaStatus;
@@ -88,7 +101,7 @@ export type HospitalChatbotQnaSortState = {
 };
 
 export type HospitalChatbotQnaQuery = {
-  folder_id?: number;
+  root_id?: number;
   q?: string;
   category?: string;
   status?: string;
@@ -102,7 +115,7 @@ export type HospitalChatbotQnaQuery = {
 export const MAX_HOSPITAL_CHATBOT_QNA_SORT_ORDER = 4_294_967_295;
 
 export const DEFAULT_HOSPITAL_CHATBOT_QNA_FORM: HospitalChatbotQnaForm = {
-  folderId: null,
+  parentId: null,
   question: "",
   answer: "",
   status: "ACTIVE",
@@ -120,6 +133,10 @@ export function normalizeHospitalChatbotQna(item: HospitalChatbotQnaApiItem): Ho
 
   return {
     id: item.id,
+    parentId: item.parent_id ?? null,
+    depth: item.depth ?? 1,
+    parentPath: item.parent_path ?? "",
+    ancestorIds: item.ancestor_ids ?? [],
     folderId: item.folder_id,
     folderName: item.folder_name?.trim() || item.category.trim() || "-",
     category: item.category.trim(),
@@ -136,7 +153,7 @@ export function normalizeHospitalChatbotQna(item: HospitalChatbotQnaApiItem): Ho
 
 export function qnaRowToForm(row: HospitalChatbotQnaRow): HospitalChatbotQnaForm {
   return {
-    folderId: row.folderId,
+    parentId: row.parentId ?? null,
     question: row.question,
     answer: row.answer,
     status: row.status,
@@ -145,9 +162,7 @@ export function qnaRowToForm(row: HospitalChatbotQnaRow): HospitalChatbotQnaForm
 }
 
 export function validateHospitalChatbotQnaForm(form: HospitalChatbotQnaForm) {
-  if (form.folderId === null) return "폴더를 선택해 주세요.";
   if (!form.question.trim()) return "질문을 입력해 주세요.";
-  if (!form.answer.trim()) return "답변을 입력해 주세요.";
   if (form.question.trim().length > 255) return "질문은 255자 이하로 입력해 주세요.";
   if (form.answer.trim().length > 10_000) return "답변은 10,000자 이하로 입력해 주세요.";
 
@@ -165,7 +180,7 @@ export function validateHospitalChatbotQnaForm(form: HospitalChatbotQnaForm) {
 
 export function buildHospitalChatbotQnaPayload(form: HospitalChatbotQnaForm) {
   return {
-    folder_id: form.folderId,
+    parent_id: form.parentId ?? null,
     question: form.question.trim(),
     answer: form.answer.trim(),
     status: form.status,
@@ -173,9 +188,21 @@ export function buildHospitalChatbotQnaPayload(form: HospitalChatbotQnaForm) {
   };
 }
 
+export function qnaValidationMessage(details: unknown): string {
+  if (!details || typeof details !== "object" || !("errors" in details)) return "";
+  const errors = details.errors;
+  if (!errors || typeof errors !== "object") return "";
+  return Object.values(errors)
+    .flat()
+    .filter((value): value is string => typeof value === "string")
+    .join(" ");
+}
+
 export function parseHospitalChatbotQnaTableState(searchParams: URLSearchParams) {
   const statusParam = searchParams.get("status") ?? "";
-  const status = HOSPITAL_CHATBOT_QNA_STATUSES.some((item) => item.value === statusParam) ? statusParam : "";
+  const status = HOSPITAL_CHATBOT_QNA_STATUSES.filter((item) => statusParam.split(",").includes(item.value))
+    .map((item) => item.value)
+    .join(",");
   const pageParam = Number(searchParams.get("page"));
   const allowedSorts = new Set<HospitalChatbotQnaSortField>([
     "id",
@@ -191,7 +218,10 @@ export function parseHospitalChatbotQnaTableState(searchParams: URLSearchParams)
 
   return {
     q: searchParams.get("q")?.trim() ?? "",
-    folderId: Number(searchParams.get("folder_id")) || null,
+    rootId:
+      Number.isSafeInteger(Number(searchParams.get("root_id"))) && Number(searchParams.get("root_id")) > 0
+        ? Number(searchParams.get("root_id"))
+        : null,
     status,
     page: Number.isInteger(pageParam) && pageParam > 0 ? pageParam : 1,
     sortState: {
@@ -207,20 +237,20 @@ export function parseHospitalChatbotQnaTableState(searchParams: URLSearchParams)
 
 export function buildHospitalChatbotQnaQuery({
   q,
-  folderId,
+  rootId,
   status,
   sortState,
   page,
 }: {
   q: string;
-  folderId: number | null;
+  rootId?: number | null;
   status: string;
   sortState: HospitalChatbotQnaSortState;
   page: number;
 }): HospitalChatbotQnaQuery {
   return {
     ...(q.trim() ? { q: q.trim() } : {}),
-    ...(folderId !== null ? { folder_id: folderId } : {}),
+    ...(rootId ? { root_id: rootId } : {}),
     ...(status ? { status } : {}),
     sort: sortState.field,
     direction: sortState.direction,
@@ -232,7 +262,7 @@ export function buildHospitalChatbotQnaQuery({
 export function buildHospitalChatbotQnaQueryString(query: HospitalChatbotQnaQuery) {
   const params = new URLSearchParams();
   if (query.q) params.set("q", query.q);
-  if (query.folder_id) params.set("folder_id", String(query.folder_id));
+  if (query.root_id) params.set("root_id", String(query.root_id));
   if (query.status) params.set("status", query.status);
   if (query.sort !== DEFAULT_HOSPITAL_CHATBOT_QNA_SORT.field) params.set("sort", query.sort);
   if (query.direction !== DEFAULT_HOSPITAL_CHATBOT_QNA_SORT.direction) params.set("direction", query.direction);

@@ -19,15 +19,28 @@ export async function syncMessages(self: HospitalChatbot, consultationId: number
   self.messagesController = controller;
 
   try {
-    const result = await load({
-      consultationId,
-      afterSequence: self.lastSequence > 0 ? self.lastSequence : null,
-      signal: controller.signal,
-    });
-    if (controller.signal.aborted || self.messagesController !== controller) return;
+    const initial = self.lastSequence === 0;
+    let cursor = self.lastSequence;
+    while (true) {
+      const result = await load({
+        consultationId,
+        afterSequence: cursor > 0 ? cursor : null,
+        signal: controller.signal,
+      });
+      if (
+        controller.signal.aborted ||
+        self.messagesController !== controller ||
+        self.consultation?.id !== consultationId
+      )
+        return;
 
-    result.items.forEach((message) => acceptMessage(self, message, { silent: true }));
-    render(self);
+      if (initial) self.hasOlder = result.hasOlder ?? false;
+      result.items.forEach((message) => acceptMessage(self, message, { silent: true }));
+      render(self);
+      const nextCursor = result.items.reduce((latest, message) => Math.max(latest, message.sequence), cursor);
+      if (initial || result.items.length < 200 || nextCursor <= cursor) break;
+      cursor = nextCursor;
+    }
   } catch {
     // 조회 실패는 대화를 막지 않는다. 다음 구독 이벤트나 재조회에서 다시 맞춘다.
   }
@@ -38,7 +51,17 @@ export async function syncMessages(self: HospitalChatbot, consultationId: number
  *
  * 순번으로 중복을 걸러내므로 실시간과 재조회가 같은 메시지를 줘도 한 번만 남는다.
  */
-export function acceptMessage(self: HospitalChatbot, message: HospitalChatbotMessage, options: { silent?: boolean } = {}): void {
+export function acceptMessage(
+  self: HospitalChatbot,
+  message: HospitalChatbotMessage,
+  options: { silent?: boolean } = {},
+): void {
+  if (self.consultation?.id !== message.consultation_id) return;
+  if (message.client_message_id !== null) {
+    self.pendingMessages = self.pendingMessages.filter(
+      (pending) => pending.clientMessageId !== message.client_message_id,
+    );
+  }
   if (self.messages.some((item) => item.sequence === message.sequence)) return;
 
   self.messages.push(message);
@@ -67,6 +90,10 @@ export function startRealtime(self: HospitalChatbot, consultationId: number): vo
 
   self.unsubscribe = subscribe({
     consultationId,
+    onConnectionChange: (ready) => {
+      self.realtimeReady = ready;
+      if (ready && self.isOpen) void self.syncConsultation();
+    },
     onMessage: (message) => {
       // 끊겼다 붙는 사이에 놓친 것이 있으면 먼저 메운다.
       if (message.sequence > self.lastSequence + 1) {
@@ -82,6 +109,7 @@ export function startRealtime(self: HospitalChatbot, consultationId: number): vo
 }
 
 export function stopRealtime(self: HospitalChatbot): void {
+  self.realtimeReady = false;
   if (self.unsubscribe === null) return;
 
   try {
@@ -93,19 +121,31 @@ export function stopRealtime(self: HospitalChatbot): void {
   self.unsubscribe = null;
 }
 
-export async function sendMessage(self: HospitalChatbot): Promise<void> {
+export async function sendMessage(self: HospitalChatbot, retryId?: string): Promise<void> {
   const send = self.config.sendMessage;
   const consultation = self.consultation;
-  const content = self.draft.trim();
-  if (!send || !consultation || content === "" || content.length > MAX_MESSAGE_LENGTH) return;
+  const retry = retryId ? self.pendingMessages.find((item) => item.clientMessageId === retryId && item.failed) : null;
+  if (retryId && !retry) return;
+  const content = retry?.content ?? self.draft.trim();
+  if (
+    self.sendController ||
+    !send ||
+    !consultation ||
+    consultation.status !== "CONNECTED" ||
+    content === "" ||
+    content.length > MAX_MESSAGE_LENGTH
+  )
+    return;
 
-  const clientMessageId = randomClientMessageId();
-  self.pendingMessages.push({ clientMessageId, content, failed: false });
-  self.draft = "";
-  render(self);
-
+  const clientMessageId = retry?.clientMessageId ?? randomClientMessageId();
+  if (retry) retry.failed = false;
+  else {
+    self.pendingMessages.push({ clientMessageId, content, failed: false });
+    self.draft = "";
+  }
   const controller = new AbortController();
   self.sendController = controller;
+  render(self);
 
   try {
     const message = await send({
@@ -138,7 +178,40 @@ export function retryPending(self: HospitalChatbot, clientMessageId: string): vo
   const pending = self.pendingMessages.find((item) => item.clientMessageId === clientMessageId);
   if (!pending) return;
 
-  self.pendingMessages = self.pendingMessages.filter((item) => item.clientMessageId !== clientMessageId);
-  self.draft = pending.content;
+  void sendMessage(self, clientMessageId);
+}
+
+export async function loadOlderMessages(self: HospitalChatbot): Promise<void> {
+  const load = self.config.loadMessages;
+  const consultation = self.consultation;
+  const before = self.messages[0]?.sequence;
+  if (!load || !consultation || !before || !self.hasOlder || self.loadingOlder) return;
+  self.loadingOlder = true;
+  self.olderError = null;
   render(self);
+  const controller = new AbortController();
+  self.olderController = controller;
+  try {
+    const result = await load({
+      consultationId: consultation.id,
+      afterSequence: null,
+      beforeSequence: before,
+      signal: controller.signal,
+    });
+    if (controller.signal.aborted || self.consultation?.id !== consultation.id) return;
+    const height = self.body?.scrollHeight ?? 0;
+    const top = self.body?.scrollTop ?? 0;
+    result.items.forEach((message) => acceptMessage(self, message, { silent: true }));
+    self.hasOlder = result.hasOlder ?? false;
+    self.loadingOlder = false;
+    render(self);
+    if (self.body) self.body.scrollTop = top + self.body.scrollHeight - height;
+  } catch {
+    if (!controller.signal.aborted) self.olderError = "이전 대화를 불러오지 못했습니다. 다시 시도해 주세요.";
+  } finally {
+    if (!controller.signal.aborted) {
+      self.loadingOlder = false;
+      render(self);
+    }
+  }
 }

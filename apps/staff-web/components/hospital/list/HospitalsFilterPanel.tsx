@@ -160,7 +160,7 @@ export function HospitalsFilterPanel({
                     onApplyFilters();
                   }
                 }}
-                placeholder="HID, 병의원명, 병원아이디를 입력해 주세요."
+                placeholder="HID, 병의원명, 병의원아이디를 입력해 주세요."
                 className="bg-white"
               />
             </div>

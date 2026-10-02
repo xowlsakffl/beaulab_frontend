@@ -72,6 +72,13 @@ export function applyConsultation(self: HospitalChatbot, next: HospitalChatbotCo
     self.messages = [];
     self.pendingMessages = [];
     self.lastSequence = 0;
+    self.messagesController?.abort();
+    self.olderController?.abort();
+    self.sendController?.abort();
+    self.sendController = null;
+    self.hasOlder = false;
+    self.loadingOlder = false;
+    self.olderError = null;
     self.draft = "";
     self.contextQnaId = null;
     const closed = next ?? previous;
@@ -103,7 +110,8 @@ export async function requestConsultation(self: HospitalChatbot): Promise<void> 
   self.consultationIntent = "request";
   self.consultationError = null;
   // 종료 화면에서 누른 재시도도 버튼 상태가 즉시 바뀌어야 한다.
-  if (self.state === "closed") render(self);
+  render(self);
+  if (self.body) self.body.scrollTop = self.body.scrollHeight;
   self.renderFooter();
 
   self.actionController?.abort();
@@ -117,8 +125,7 @@ export async function requestConsultation(self: HospitalChatbot): Promise<void> 
     applyConsultation(self, consultation);
   } catch (error) {
     if (controller.signal.aborted) return;
-    const message =
-      error instanceof Error && error.message ? error.message : "상담원 연결을 요청하지 못했습니다.";
+    const message = error instanceof Error && error.message ? error.message : "상담원 연결을 요청하지 못했습니다.";
     self.consultationError = message;
     self.config.onEvent?.({ type: "error", message });
     // 운영시간이 막 끝났을 수도 있으니 서버 상태를 다시 읽어 안내를 맞춘다.
@@ -134,7 +141,7 @@ export async function requestConsultation(self: HospitalChatbot): Promise<void> 
        * 않으면 "요청 취소" 버튼이 다음 폴링까지 잠긴 채 남는다. 푸터만 그리는 것으로는
        * 입력 dock이 바뀌지 않는다.
        */
-      if (self.state === "closed" || self.state === "waiting" || self.state === "connected") render(self);
+      render(self);
       self.renderFooter();
     }
   }
@@ -150,6 +157,7 @@ export async function closeConsultation(self: HospitalChatbot, intent: "cancel" 
   if (!close || !consultation || self.consultationPending) return;
 
   self.consultationPending = true;
+  self.consultationIntent = intent;
   self.consultationError = null;
   render(self);
 
@@ -167,8 +175,7 @@ export async function closeConsultation(self: HospitalChatbot, intent: "cancel" 
     applyConsultation(self, next);
   } catch (error) {
     if (controller.signal.aborted) return;
-    const fallback =
-      intent === "cancel" ? "상담 요청을 취소하지 못했습니다." : "상담을 종료하지 못했습니다.";
+    const fallback = intent === "cancel" ? "상담 요청을 취소하지 못했습니다." : "상담을 종료하지 못했습니다.";
     const message = error instanceof Error && error.message ? error.message : fallback;
     self.consultationError = message;
     self.config.onEvent?.({ type: "error", message });
@@ -180,6 +187,7 @@ export async function closeConsultation(self: HospitalChatbot, intent: "cancel" 
       self.actionController = null;
       self.consultationPending = false;
       self.consultationIntent = null;
+      render(self);
       self.renderFooter();
     }
   }

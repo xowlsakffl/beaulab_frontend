@@ -26,6 +26,12 @@ type GlobalAlertContextValue = {
 
 const GlobalAlertContext = React.createContext<GlobalAlertContextValue | undefined>(undefined);
 const DEFAULT_ALERT_DURATION_MS = 5000;
+const ALERT_ACCENT = {
+  success: "border-l-success-500",
+  error: "border-l-error-500",
+  warning: "border-l-warning-500",
+  info: "border-l-blue-light-500",
+};
 
 function createAlertId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
@@ -121,16 +127,16 @@ export function GlobalAlertProvider({ children }: { children: ReactNode }) {
       <div
         aria-live="polite"
         aria-atomic="false"
-        className="pointer-events-none fixed inset-x-0 bottom-4 z-[140] flex flex-col items-center gap-3 px-4"
+        className="pointer-events-none fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[140] flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-sm flex-col gap-3 overflow-y-auto sm:right-6 sm:bottom-6"
       >
         {alerts.map((alert) => (
-          <div key={alert.id} className="pointer-events-auto w-full max-w-3xl">
+          <div key={alert.id} className="pointer-events-auto w-full">
             <Alert
               variant={alert.variant}
               title={alert.title}
               message={alert.message}
               onDismiss={() => dismissAlert(alert.id)}
-              className="border shadow-lg shadow-black/10 backdrop-blur-sm"
+              className={`rounded-lg border border-l-4 border-gray-200 bg-white p-4 shadow-lg shadow-black/10 [&_h4]:break-words [&_p]:break-words ${ALERT_ACCENT[alert.variant]}`}
             />
           </div>
         ))}

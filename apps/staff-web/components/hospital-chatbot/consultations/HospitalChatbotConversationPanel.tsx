@@ -1,25 +1,35 @@
 "use client";
 
 import React from "react";
-import { isApiSuccess } from "@beaulab/types";
-import { Button, SpinnerBlock, StatusValueBadge, useGlobalAlert } from "@beaulab/ui-admin";
-
+import {
+  Button,
+  SpinnerBlock,
+  StatusValueBadge,
+  Building2,
+  History,
+  Send,
+  Modal,
+  ModalPanel,
+  ModalHeader,
+  ModalTitle,
+  ModalBody,
+  Spinner,
+  MessageCircleQuestion,
+  ChevronDown,
+  ArrowDown,
+  MessageSquareText,
+} from "@beaulab/ui-admin";
+import { messageDateLabel } from "@/lib/hospital-chatbot/conversation-display";
+import { macroTokenAt, insertMacro, type HospitalChatbotMacro } from "@/lib/hospital-chatbot/message-settings";
+import { useHospitalChatbotMacros } from "@/hooks/hospital-chatbot/useHospitalChatbotMacros";
+import { OperationHistoryCard } from "@/components/common/OperationHistoryCard";
 import { LoadErrorState } from "@/components/common/LoadErrorState";
-import { api, isApiRequestCanceledError } from "@/lib/common/api";
-import { getSession } from "@/lib/common/auth/session";
-import { realtime } from "@/lib/common/realtime";
+import { useHospitalChatbotConversation } from "@/hooks/hospital-chatbot/useHospitalChatbotConversation";
 import {
   closeReasonLabel,
+  HOSPITAL_CHATBOT_CONSULTATION_STATUSES,
   formatDateTime,
-  lastSequenceOf,
-  mergeMessages,
-  normalizeHospitalChatbotConsultation,
-  normalizeHospitalChatbotMessage,
-  randomClientMessageId,
-  type HospitalChatbotConsultationApiItem,
   type HospitalChatbotConsultationRow,
-  type HospitalChatbotMessageApiItem,
-  type HospitalChatbotMessageRow,
 } from "@/lib/hospital-chatbot/consultations";
 
 /** 백엔드 검증과 같은 값이어야 한다(PRD D-17). */
@@ -27,13 +37,13 @@ const MAX_MESSAGE_LENGTH = 2000;
 
 const STATUS_HISTORY_LABELS: Record<string, string> = {
   WAITING: "대기",
-  CONNECTED: "진행",
+  CONNECTED: "상담 중",
   ENDED: "종료",
   CANCELED: "취소",
 };
 
 const ACTOR_LABELS: Record<string, string> = {
-  HOSPITAL_USER: "병원 사용자",
+  HOSPITAL_USER: "병의원 사용자",
   AGENT: "상담원",
   SYSTEM: "시스템",
 };
@@ -47,27 +57,6 @@ function statusHistoryLabel(status: string | null): string {
 function actorLabel(actor: string): string {
   return ACTOR_LABELS[actor] ?? actor;
 }
-
-/** 실시간이 끊겨 있어도 대화가 멈추지 않도록 받쳐 주는 주기. */
-const FALLBACK_POLL_MS = 5000;
-
-/**
- * 폴링·실시간에서 부르는 새로고침은 실패해도 삼킨다.
- * 다음 주기가 다시 맞춰 주고, 여기서 새는 rejection은 개발 오버레이만 띄운다.
- */
-function ignoreRefreshFailure(): void {}
-
-type StatusHistoryApiItem = {
-  from_status: string | null;
-  to_status: string;
-  actor_type: string;
-  reason: string | null;
-  occurred_at: string | null;
-};
-
-type DetailApiItem = HospitalChatbotConsultationApiItem & {
-  status_histories?: StatusHistoryApiItem[];
-};
 
 type HospitalChatbotConversationPanelProps = {
   consultationId: number;
@@ -87,217 +76,68 @@ export function HospitalChatbotConversationPanel({
   onChanged,
   onLoaded,
 }: HospitalChatbotConversationPanelProps) {
-  const { showAlert } = useGlobalAlert();
+  const {
+    consultation,
+    histories,
+    messages,
+    draft,
+    setDraft,
+    loading,
+    loadError,
+    sending,
+    pending,
+    logRef,
+    isAssigned,
+    canSend,
+    load,
+    send,
+    runAction,
+    hasOlder,
+    loadingOlder,
+    olderError,
+    loadOlder,
+    onLogScroll,
+    realtimeReady,
+    realtimeConfigured,
+    newMessageCount,
+    scrollToLatest,
+  } = useHospitalChatbotConversation({ consultationId, onChanged, onLoaded });
 
-  const [consultation, setConsultation] = React.useState<HospitalChatbotConsultationRow | null>(null);
-  const [histories, setHistories] = React.useState<StatusHistoryApiItem[]>([]);
-  const [messages, setMessages] = React.useState<HospitalChatbotMessageRow[]>([]);
-  const [draft, setDraft] = React.useState("");
-  const [loading, setLoading] = React.useState(true);
-  const [loadError, setLoadError] = React.useState<string | null>(null);
-  const [sending, setSending] = React.useState(false);
-  const [pending, setPending] = React.useState(false);
-
-  const logRef = React.useRef<HTMLDivElement | null>(null);
-  // 부모가 콜백을 매 렌더마다 새로 만들어도 폴링 effect가 다시 돌지 않게 ref로 든다.
-  const onLoadedRef = React.useRef(onLoaded);
-  React.useLayoutEffect(() => {
-    onLoadedRef.current = onLoaded;
-  }, [onLoaded]);
-  // 폴링 콜백이 매번 새 함수를 보지 않도록 최신 순번만 ref로 들고 있는다.
-  const lastSequenceRef = React.useRef(0);
-
-  const currentStaffId = React.useMemo(() => {
-    const id = getSession()?.profile?.id;
-    if (typeof id === "number") return id;
-    const parsed = Number(id);
-    return Number.isFinite(parsed) ? parsed : null;
-  }, []);
-
-  const isAssigned = consultation !== null && consultation.assignedStaffId === currentStaffId;
-  const canSend = consultation?.status === "CONNECTED" && isAssigned;
-
-  const loadConsultation = React.useCallback(async () => {
-    const response = await api.get<DetailApiItem>(`/hospital-chatbot/consultations/${consultationId}`, undefined, {
-      latestKey: `hospital-chatbot:consultation:${consultationId}`,
-    });
-
-    if (!isApiSuccess(response)) {
-      throw new Error(response.error.message || "상담을 불러오지 못했습니다.");
-    }
-
-    const row = normalizeHospitalChatbotConsultation(response.data);
-    setConsultation(row);
-    // 상세 응답에만 실려 온다. 목록 응답으로 갱신될 때 지워지지 않게 있을 때만 바꾼다.
-    if (response.data.status_histories) setHistories(response.data.status_histories);
-    onLoadedRef.current?.(row);
-  }, [consultationId]);
-
-  const loadMessages = React.useCallback(async () => {
-    const afterSequence = lastSequenceRef.current;
-    const response = await api.get<HospitalChatbotMessageApiItem[]>(
-      `/hospital-chatbot/consultations/${consultationId}/messages`,
-      afterSequence > 0 ? { after_sequence: afterSequence } : undefined,
-      { latestKey: `hospital-chatbot:messages:${consultationId}` },
-    );
-
-    if (!isApiSuccess(response)) {
-      throw new Error(response.error.message || "대화를 불러오지 못했습니다.");
-    }
-
-    const incoming = response.data.map(normalizeHospitalChatbotMessage);
-    if (incoming.length === 0) return;
-
-    setMessages((current) => {
-      const merged = mergeMessages(current, incoming);
-      lastSequenceRef.current = lastSequenceOf(merged);
-      return merged;
-    });
-  }, [consultationId]);
-
-  const load = React.useCallback(async () => {
-    setLoading(true);
-    setLoadError(null);
-
-    // 같은 latestKey로 뒤이어 온 요청이 앞선 요청을 끊는다. 끊긴 쪽은 실패가 아니라
-    // 화면의 주인이 바뀐 것이므로 에러로 보여 주면 안 된다(StrictMode의 이중 마운트 포함).
-    let canceled = false;
-
-    try {
-      await loadConsultation();
-      await loadMessages();
-    } catch (error) {
-      if (isApiRequestCanceledError(error)) {
-        canceled = true;
-        return;
-      }
-
-      setLoadError(error instanceof Error ? error.message : "상담을 불러오는 중 오류가 발생했습니다.");
-    } finally {
-      // 끊긴 요청이 로딩을 내리면 새 요청이 끝나기도 전에 빈 화면이 스친다.
-      if (!canceled) setLoading(false);
-    }
-  }, [loadConsultation, loadMessages]);
-
-  React.useEffect(() => {
-    void load();
-  }, [load]);
-
-  // 실시간 구독. Reverb가 없으면 아래 폴링만으로 동작한다.
-  React.useEffect(() => {
-    const echo = realtime();
-    if (!echo) return;
-
-    const name = `hospital-chatbot.consultation.${consultationId}`;
-    const channel = echo.private(name);
-
-    channel.listen(".hospital-chatbot.message.created", (payload: { message?: HospitalChatbotMessageApiItem }) => {
-      if (!payload.message) return;
-
-      // 순번이 건너뛰면 중간이 빈 것이다. 붙이지 않고 서버에서 다시 맞춘다.
-      if (payload.message.sequence > lastSequenceRef.current + 1) {
-        void loadMessages().catch(ignoreRefreshFailure);
-        return;
-      }
-
-      setMessages((current) => {
-        const merged = mergeMessages(current, [normalizeHospitalChatbotMessage(payload.message!)]);
-        lastSequenceRef.current = lastSequenceOf(merged);
-        return merged;
-      });
-    });
-
-    channel.listen(".hospital-chatbot.consultation.changed", () => {
-      void loadConsultation().catch(ignoreRefreshFailure);
-    });
-
-    return () => {
-      echo.leave(name);
-    };
-  }, [consultationId, loadConsultation, loadMessages]);
-
-  // 실시간이 끊겨 있어도 대화가 멈추지 않게 받쳐 준다.
-  React.useEffect(() => {
-    const timer = window.setInterval(() => {
-      if (document.hidden || pending) return;
-      void loadMessages().catch(ignoreRefreshFailure);
-      void loadConsultation().catch(ignoreRefreshFailure);
-    }, FALLBACK_POLL_MS);
-
-    return () => window.clearInterval(timer);
-  }, [loadConsultation, loadMessages, pending]);
-
-  React.useEffect(() => {
-    const log = logRef.current;
-    if (log) log.scrollTop = log.scrollHeight;
-  }, [messages]);
-
-  const send = React.useCallback(async () => {
-    const content = draft.trim();
-    if (content === "" || sending) return;
-
-    setSending(true);
-
-    try {
-      const response = await api.post<HospitalChatbotMessageApiItem>(
-        `/hospital-chatbot/consultations/${consultationId}/messages`,
-        { content, client_message_id: randomClientMessageId() },
-      );
-
-      if (!isApiSuccess(response)) {
-        showAlert({
-          variant: "error",
-          title: "전송 실패",
-          message: response.error.message || "메시지를 보내지 못했습니다.",
-        });
-        return;
-      }
-
-      setDraft("");
-      setMessages((current) => {
-        const merged = mergeMessages(current, [normalizeHospitalChatbotMessage(response.data)]);
-        lastSequenceRef.current = lastSequenceOf(merged);
-        return merged;
-      });
-    } catch {
-      showAlert({ variant: "error", title: "전송 실패", message: "메시지를 보내는 중 오류가 발생했습니다." });
-    } finally {
-      setSending(false);
-    }
-  }, [consultationId, draft, sending, showAlert]);
-
-  const runAction = React.useCallback(
-    async (action: "claim" | "end") => {
-      setPending(true);
-
-      try {
-        const response = await api.post(`/hospital-chatbot/consultations/${consultationId}/${action}`, {});
-
-        if (!isApiSuccess(response)) {
-          showAlert({
-            variant: "error",
-            title: action === "claim" ? "상담 연결 실패" : "상담 종료 실패",
-            message: response.error.message || "요청을 처리하지 못했습니다.",
-          });
-          return;
-        }
-
-        showAlert({
-          variant: "success",
-          title: action === "claim" ? "상담 연결 완료" : "상담 종료 완료",
-          message: action === "claim" ? "이제 메시지를 보낼 수 있습니다." : "상담을 종료했습니다.",
-        });
-      } catch {
-        showAlert({ variant: "error", title: "요청 실패", message: "요청을 처리하는 중 오류가 발생했습니다." });
-      } finally {
-        setPending(false);
-        // 성공이든 실패든 서버 상태를 다시 읽는다. 실패는 대개 다른 상담원이 먼저 가져간 경우다.
-        await loadConsultation().catch(ignoreRefreshFailure);
-        onChanged?.();
-      }
-    },
-    [consultationId, loadConsultation, onChanged, showAlert],
+  const [repliesOpen, setRepliesOpen] = React.useState(false);
+  const { macros, loading: macrosLoading, error: macrosError, reload: reloadMacros } = useHospitalChatbotMacros();
+  const [caret, setCaret] = React.useState(0);
+  const [dismissedToken, setDismissedToken] = React.useState<string | null>(null);
+  const [activeMacro, setActiveMacro] = React.useState(0);
+  const token = macroTokenAt(draft, caret);
+  const tokenKey = token ? `${draft}:${caret}` : null;
+  const shortcutOpen = token !== null && dismissedToken !== tokenKey;
+  const visibleMacros = macros.filter(
+    (macro) => !shortcutOpen || macro.shortcut.toLowerCase().startsWith(token?.query ?? ""),
   );
+  const showMacros = (repliesOpen || shortcutOpen) && canSend;
+  const composerRef = React.useRef<HTMLTextAreaElement>(null);
+  const chooseMacro = (macro: HospitalChatbotMacro) => {
+    const next = insertMacro(draft, macro.content, shortcutOpen ? token : null);
+    if (next.length > MAX_MESSAGE_LENGTH) return;
+    const position = shortcutOpen && token ? token.start + macro.content.length : next.length;
+    setDraft(next);
+    setCaret(position);
+    setRepliesOpen(false);
+    setDismissedToken(`${next}:${position}`);
+    requestAnimationFrame(() => {
+      composerRef.current?.focus();
+      composerRef.current?.setSelectionRange(position, position);
+    });
+  };
+  React.useLayoutEffect(() => {
+    const input = composerRef.current;
+    if (input) {
+      input.style.height = "44px";
+      input.style.height = Math.min(input.scrollHeight, 144) + "px";
+    }
+  }, [draft, loading]);
+  const [historyOpen, setHistoryOpen] = React.useState(false);
+  const [failedLogo, setFailedLogo] = React.useState<string | null>(null);
 
   if (loading) return <SpinnerBlock className="flex-1" label="상담 불러오는 중" />;
 
@@ -315,23 +155,44 @@ export function HospitalChatbotConversationPanel({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-none flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-4 py-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-3">
-          <StatusValueBadge label={consultation.statusLabel} color={consultation.statusColor} />
-          <span className="font-semibold text-gray-800">{consultation.hospitalName}</span>
-          <span className="text-sm text-gray-500">요청자 {consultation.requesterName}</span>
-          <span className="text-sm text-gray-500">{consultation.requestedAt}</span>
-          <span className="text-theme-xs text-gray-400">#{consultation.id}</span>
-          {consultation.closeReason ? (
-            <span className="text-sm font-medium text-error-600">{consultation.closeReason}</span>
-          ) : null}
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-100 bg-gray-50">
+            {consultation.logoUrl && failedLogo !== consultation.logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element -- 서버 미디어 URL
+              <img
+                src={consultation.logoUrl}
+                alt=""
+                className="size-full object-cover"
+                onError={() => setFailedLogo(consultation.logoUrl ?? null)}
+              />
+            ) : (
+              <Building2 aria-hidden="true" className="size-6 text-gray-400" />
+            )}
+          </span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="truncate text-sm font-semibold text-gray-800">{consultation.hospitalName}</span>
+              <StatusValueBadge label={consultation.statusLabel} color={consultation.statusColor} />
+            </div>
+            <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-400">
+              <span>요청자: {consultation.requesterName}</span>
+              <span>요청시간: {consultation.requestedAt}</span>
+              {consultation.closeReason ? <span className="text-error-600">{consultation.closeReason}</span> : null}
+            </div>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          {consultation.status === "WAITING" ? (
-            <Button type="button" variant="brand" size="sm" disabled={pending} onClick={() => void runAction("claim")}>
-              {pending ? "연결 중..." : "상담 연결"}
-            </Button>
-          ) : null}
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            title="히스토리"
+            aria-label="히스토리"
+            aria-haspopup="dialog"
+            onClick={() => setHistoryOpen(true)}
+            className="flex size-9 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-brand-500"
+          >
+            <History className="size-5" />
+          </button>
           {consultation.status === "CONNECTED" && isAssigned ? (
             <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => void runAction("end")}>
               {pending ? "종료 중..." : "상담 종료"}
@@ -340,78 +201,234 @@ export function HospitalChatbotConversationPanel({
         </div>
       </div>
 
-      {consultation.status === "CONNECTED" && !isAssigned ? (
-        <div className="flex-none border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">
-          {consultation.assignedStaffName} 상담원이 담당하는 상담입니다. 읽기만 가능합니다.
+      {consultation.status === "CONNECTED" && !realtimeReady ? (
+        <div role="status" className="flex-none border-b border-gray-100 bg-gray-50 px-5 py-2 text-xs text-gray-500">
+          {realtimeConfigured
+            ? "실시간 연결 중 · 연결 전까지 10초마다 확인합니다."
+            : "실시간 연결 미설정 · 10초마다 확인합니다."}
         </div>
       ) : null}
 
       {consultation.contextQna ? (
-        <details className="flex-none border-b border-gray-200 bg-white px-4 py-2.5" open>
-          <summary className="cursor-pointer text-theme-xs font-bold text-brand-600">
-            이 질문을 보다가 상담을 요청했습니다
+        <details className="group flex-none border-b border-gray-200 bg-gray-50/70 px-5 py-3 sm:px-6" open>
+          <summary className="flex cursor-pointer list-none items-center gap-2 rounded text-xs font-medium text-gray-500 focus-visible:outline-2 focus-visible:outline-brand-500 [&::-webkit-details-marker]:hidden">
+            <MessageCircleQuestion aria-hidden="true" className="size-4 shrink-0 text-gray-400" />
+            마지막으로 확인한 질문
+            <ChevronDown
+              aria-hidden="true"
+              className="ml-auto size-4 shrink-0 transition-transform group-open:rotate-180"
+            />
           </summary>
-          <p className="mt-1.5 text-sm font-semibold text-gray-800">{consultation.contextQna.question}</p>
-          {consultation.contextQna.answer ? (
-            <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-sm leading-relaxed text-gray-500">
-              {consultation.contextQna.answer}
+          <div className="mt-3 ml-1.5 border-l-2 border-brand-200 pl-4">
+            <p className="text-sm leading-6 font-medium break-words text-gray-800">
+              {consultation.contextQna.question}
             </p>
-          ) : null}
+          </div>
         </details>
       ) : null}
 
       <div
         ref={logRef}
-        className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-gray-50 p-4"
+        onScroll={onLogScroll}
+        className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto bg-white px-5 py-6 sm:px-6"
         role="log"
         aria-live="polite"
       >
+        {hasOlder ? (
+          <Button type="button" variant="outline" size="sm" disabled={loadingOlder} onClick={() => void loadOlder()}>
+            {loadingOlder ? "불러오는 중..." : "이전 대화 불러오기"}
+          </Button>
+        ) : null}
+        {olderError ? (
+          <p role="alert" className="text-sm text-error-600">
+            {olderError}
+          </p>
+        ) : null}
         {messages.length === 0 ? (
-          <p className="m-auto text-sm text-gray-400">아직 주고받은 메시지가 없습니다.</p>
+          <div className="m-auto flex flex-col items-center gap-4 py-6">
+            {consultation.status === "WAITING" ? (
+              <>
+                <Button
+                  type="button"
+                  variant="brand"
+                  size="sm"
+                  className="h-11 min-w-36 px-6 text-sm"
+                  disabled={pending}
+                  onClick={() => void runAction("claim")}
+                >
+                  {pending ? "연결 중..." : "상담 연결"}
+                </Button>
+                <p className="text-center text-xs leading-5 text-gray-400">
+                  상담을 연결하면 병의원과 대화를 시작할 수 있습니다.
+                </p>
+              </>
+            ) : (
+              <p className="text-sm text-gray-400">아직 주고받은 메시지가 없습니다.</p>
+            )}
+          </div>
         ) : (
-          messages.map((message) => (
-            <div
-              key={message.sequence}
-              className={`flex max-w-[76%] flex-col gap-1 rounded-xl px-3.5 py-2.5 text-sm ${
-                message.mine
-                  ? "ml-auto bg-brand-500 text-white"
-                  : "mr-auto border border-gray-200 bg-white text-gray-700"
-              }`}
-            >
-              {!message.mine && message.sender_name ? (
-                <span className="text-theme-xs font-semibold text-gray-500">{message.sender_name}</span>
+          messages.map((message, index) => (
+            <React.Fragment key={message.sequence}>
+              {messageDateLabel(message.created_at) &&
+              (index === 0 ||
+                messageDateLabel(message.created_at) !== messageDateLabel(messages[index - 1].created_at)) ? (
+                <div className="my-2 flex items-center gap-4 text-xs text-gray-400">
+                  <span className="h-px flex-1 bg-gray-100" />
+                  <span>{messageDateLabel(message.created_at)}</span>
+                  <span className="h-px flex-1 bg-gray-100" />
+                </div>
               ) : null}
-              <p className="whitespace-pre-wrap break-words">{message.content}</p>
-              <span className={`self-end text-[10px] ${message.mine ? "text-white/75" : "text-gray-400"}`}>
-                {message.timeLabel}
-              </span>
-            </div>
+              <div
+                className={`flex max-w-[88%] items-start gap-2.5 sm:max-w-[78%] ${message.mine ? "ml-auto" : "mr-auto"}`}
+              >
+                {!message.mine ? (
+                  <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-100 bg-gray-50">
+                    {consultation.logoUrl && failedLogo !== consultation.logoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- 서버 미디어 URL
+                      <img
+                        src={consultation.logoUrl}
+                        alt=""
+                        className="size-full object-cover"
+                        onError={() => setFailedLogo(consultation.logoUrl ?? null)}
+                      />
+                    ) : (
+                      <Building2 aria-hidden="true" className="size-6 text-gray-400" />
+                    )}
+                  </span>
+                ) : null}
+                <div className="min-w-0">
+                  <div
+                    className={`rounded-lg px-4 py-2.5 text-sm leading-6 ${message.mine ? "rounded-tr-sm bg-brand-500 text-white" : "rounded-tl-sm bg-gray-100 text-gray-800"}`}
+                  >
+                    <p className="[overflow-wrap:anywhere] break-words whitespace-pre-wrap">{message.content}</p>
+                  </div>
+                  <div
+                    className={`mt-1.5 flex flex-wrap gap-x-2 text-[11px] leading-4 text-gray-400 ${message.mine ? "justify-end" : ""}`}
+                  >
+                    {!message.mine && message.sender_name ? <span>{message.sender_name}</span> : null}
+                    <span>{message.timeLabel}</span>
+                  </div>
+                </div>
+              </div>
+            </React.Fragment>
           ))
         )}
       </div>
 
-      {histories.length > 0 ? (
-        <details className="flex-none border-t border-gray-200 bg-white px-4 py-2.5">
-          <summary className="cursor-pointer text-sm font-semibold text-gray-700">상태 이력 {histories.length}건</summary>
-          <ol className="mt-2 max-h-40 space-y-1.5 overflow-y-auto">
-            {histories.map((history, index) => (
-              <li key={`${history.to_status}-${history.occurred_at}-${index}`} className="flex flex-wrap gap-2 text-sm">
-                <span className="w-[150px] flex-none text-gray-400">{formatDateTime(history.occurred_at)}</span>
-                <span className="font-medium text-gray-700">
-                  {statusHistoryLabel(history.from_status)} → {statusHistoryLabel(history.to_status)}
-                </span>
-                <span className="text-gray-500">{actorLabel(history.actor_type)}</span>
-                {history.reason ? <span className="text-gray-500">{closeReasonLabel(history.reason)}</span> : null}
-              </li>
-            ))}
-          </ol>
-        </details>
+      {newMessageCount > 0 ? (
+        <div className="flex justify-center py-2">
+          <button
+            type="button"
+            onClick={scrollToLatest}
+            className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2 text-xs font-medium text-brand-600 shadow-sm"
+          >
+            새 메시지 {newMessageCount}개 <ArrowDown aria-hidden="true" className="size-4" />
+          </button>
+        </div>
       ) : null}
 
-      <div className="flex flex-none items-center gap-2 border-t border-gray-200 bg-white px-4 py-3">
-        <input
+      <Modal isOpen={historyOpen} onClose={() => setHistoryOpen(false)} className="mx-4 w-[calc(100%-2rem)] max-w-3xl">
+        <ModalPanel>
+          <ModalHeader>
+            <ModalTitle>히스토리</ModalTitle>
+          </ModalHeader>
+          <ModalBody className="mt-5 overflow-x-auto">
+            <OperationHistoryCard
+              variant="content"
+              histories={histories
+                .map((history, index) => ({
+                  id: index + 1,
+                  action: "STATE_UPDATED",
+                  action_label: history.from_status ? "상태 변경" : "상담 요청",
+                  actor_label: actorLabel(history.actor_type),
+                  created_at: history.occurred_at,
+                  reason: history.reason ? closeReasonLabel(history.reason) : null,
+                  changes: [
+                    {
+                      field_key: "status",
+                      field_label: "상담 상태",
+                      before_value: history.from_status,
+                      after_value: history.to_status,
+                      before_display: statusHistoryLabel(history.from_status),
+                      after_display: statusHistoryLabel(history.to_status),
+                    },
+                  ],
+                }))
+                .reverse()}
+              meta={null}
+              loading={false}
+              onPageChange={() => {}}
+              formatDateTime={(value) => formatDateTime(value ?? null)}
+              statusLabel={statusHistoryLabel}
+              statusBadgeColor={(status) =>
+                HOSPITAL_CHATBOT_CONSULTATION_STATUSES.find((item) => item.value === status)?.color ?? "gray"
+              }
+            />
+          </ModalBody>
+        </ModalPanel>
+      </Modal>
+
+      <div className="relative flex flex-none items-end gap-2 border-t border-gray-200 bg-white px-4 py-3">
+        <button
+          type="button"
+          aria-label="자주 쓰는 답변"
+          title="자주 쓰는 답변"
+          aria-expanded={showMacros}
+          disabled={!canSend || sending}
+          onClick={() => {
+            setRepliesOpen(!showMacros);
+            setDismissedToken(tokenKey);
+            setActiveMacro(0);
+          }}
+          className="flex size-11 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 disabled:opacity-40"
+        >
+          <MessageSquareText className="size-5" />
+        </button>
+        {showMacros ? (
+          <div
+            role="dialog"
+            aria-label="자주 쓰는 답변"
+            className="absolute right-4 bottom-full left-4 z-10 mb-2 max-h-64 overflow-y-auto rounded-lg border border-gray-200 bg-white p-2 shadow-lg"
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                setRepliesOpen(false);
+                setDismissedToken(tokenKey);
+                composerRef.current?.focus();
+              }
+            }}
+          >
+            {macrosLoading ? (
+              <SpinnerBlock className="min-h-16" label="매크로 불러오는 중" />
+            ) : macrosError ? (
+              <div className="p-3 text-sm text-error-600">
+                {macrosError}
+                <button type="button" className="ml-2 underline" onClick={reloadMacros}>
+                  다시 시도
+                </button>
+              </div>
+            ) : visibleMacros.length === 0 ? (
+              <p className="p-3 text-sm text-gray-400">등록된 매크로가 없습니다.</p>
+            ) : (
+              visibleMacros.map((reply, index) => (
+                <button
+                  key={reply.shortcut}
+                  type="button"
+                  disabled={insertMacro(draft, reply.content, shortcutOpen ? token : null).length > MAX_MESSAGE_LENGTH}
+                  className={`block w-full rounded px-3 py-2 text-left hover:bg-gray-50 disabled:opacity-40 ${index === activeMacro ? "bg-gray-50" : ""}`}
+                  onClick={() => chooseMacro(reply)}
+                >
+                  <span className="block text-sm font-medium text-gray-800">#{reply.shortcut}</span>
+                  <span className="mt-1 block text-xs leading-5 text-gray-500">{reply.content}</span>
+                </button>
+              ))
+            )}
+          </div>
+        ) : null}
+        <textarea
+          ref={composerRef}
+          rows={1}
           id="hospital-chatbot-message"
-          type="text"
+          autoComplete="off"
           value={draft}
           maxLength={MAX_MESSAGE_LENGTH}
           disabled={!canSend || sending}
@@ -423,17 +440,60 @@ export function HospitalChatbotConversationPanel({
                 : "담당 상담원만 메시지를 보낼 수 있습니다."
           }
           aria-label="상담 메시지 입력"
-          className="h-11 flex-1 rounded-lg border border-gray-300 px-3.5 text-sm disabled:bg-gray-100 disabled:text-gray-400"
-          onChange={(event) => setDraft(event.target.value)}
+          className="h-11 max-h-36 min-w-0 flex-1 resize-none rounded-lg border-0 bg-transparent px-2 py-3 text-sm placeholder:text-gray-400 focus:ring-2 focus:ring-brand-100 focus:outline-none disabled:text-gray-400"
+          onChange={(event) => {
+            setDraft(event.target.value);
+            setCaret(event.target.selectionStart);
+            setActiveMacro(0);
+            setDismissedToken(null);
+          }}
+          onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
           onKeyDown={(event) => {
-            if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+            if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+            if (showMacros && event.key === "Escape") {
+              event.preventDefault();
+              setRepliesOpen(false);
+              setDismissedToken(tokenKey);
+              return;
+            }
+            if (showMacros && !macrosLoading && !macrosError && visibleMacros.length > 0 && !event.shiftKey) {
+              if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                event.preventDefault();
+                setActiveMacro(
+                  (current) =>
+                    (current + (event.key === "ArrowDown" ? 1 : -1) + visibleMacros.length) % visibleMacros.length,
+                );
+                return;
+              }
+              if (event.key === "Enter") {
+                event.preventDefault();
+                chooseMacro(visibleMacros[Math.min(activeMacro, visibleMacros.length - 1)]);
+                return;
+              }
+            }
+            if (showMacros && event.key === "Enter" && !event.shiftKey) {
+              event.preventDefault();
+              return;
+            }
+            if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
             event.preventDefault();
             void send();
           }}
         />
-        <Button type="button" variant="brand" disabled={!canSend || sending || draft.trim() === ""} onClick={() => void send()}>
-          {sending ? "전송 중..." : "전송"}
-        </Button>
+        <button
+          type="button"
+          title="전송"
+          aria-label="전송"
+          className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-white transition-colors hover:bg-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-40"
+          disabled={!canSend || sending || draft.trim() === ""}
+          onClick={() => void send()}
+        >
+          {sending ? (
+            <Spinner className="text-white" label="전송 중" />
+          ) : (
+            <Send aria-hidden="true" className="size-5" />
+          )}
+        </button>
       </div>
     </div>
   );

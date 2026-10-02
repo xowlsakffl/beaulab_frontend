@@ -58,7 +58,7 @@ afterEach(cleanup);
 it.each(["WAITING", "ANSWERED"])("only navigates to completed consultation quotes (%s)", async (status) => {
   const quote = {
     id: 8,
-    hospital_name: "클릭 병원",
+    hospital_name: "클릭 병의원",
     status,
     selection_type: "SELECTED",
     matched_categories: [],
@@ -69,7 +69,7 @@ it.each(["WAITING", "ANSWERED"])("only navigates to completed consultation quote
   };
   get.mockResolvedValue({ success: true, data: { ...detail, quotes: [quote] } });
   render(<ConsultationDetail id={1} view="quotes" />);
-  fireEvent.click(await screen.findByText("클릭 병원"));
+  fireEvent.click(await screen.findByText("클릭 병의원"));
   if (status === "WAITING") expect(push).not.toHaveBeenCalled();
   else expect(push).toHaveBeenCalledWith(expect.stringContaining("/1/quotes/8"));
 });
@@ -78,7 +78,7 @@ it("deletes a waiting quote only after confirmation", async () => {
   const quote = {
     id: 8,
     hospital_id: 9,
-    hospital_name: "배정 병원",
+    hospital_name: "배정 병의원",
     status: "WAITING",
     selection_type: "SELECTED",
     matched_categories: [],
@@ -90,11 +90,11 @@ it("deletes a waiting quote only after confirmation", async () => {
   get.mockResolvedValue({ success: true, data: { ...detail, quotes: [quote], assigned_count: 1 } });
   remove.mockResolvedValue({ success: true, data: detail });
   render(<ConsultationDetail id={1} view="quotes" />);
-  fireEvent.click(await screen.findByRole("button", { name: "배정 병원 견적 삭제" }));
+  fireEvent.click(await screen.findByRole("button", { name: "배정 병의원 견적 삭제" }));
   expect(remove).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "삭제" }));
   await waitFor(() => expect(remove).toHaveBeenCalledWith("/remote-consultations/1/quotes/8"));
-  await waitFor(() => expect(screen.queryByText("배정 병원")).toBeNull());
+  await waitFor(() => expect(screen.queryByText("배정 병의원")).toBeNull());
 });
 
 it("searches eligible hospitals and assigns the selected hospital", async () => {
@@ -104,8 +104,8 @@ it("searches eligible hospitals and assigns the selected hospital", async () => 
         ? {
             success: true,
             data: [
-              { id: 9, name: "검색 병원", categories: [{ id: 1, name: "피부과" }] },
-              { id: 10, name: "추가 병원", categories: [] },
+              { id: 9, name: "검색 병의원", business_number: "1234567890", categories: [{ id: 1, name: "피부과" }] },
+              { id: 10, name: "추가 병의원", categories: [] },
             ],
             meta: { current_page: 1, last_page: 1, total: 2, per_page: 15 },
           }
@@ -115,12 +115,25 @@ it("searches eligible hospitals and assigns the selected hospital", async () => 
   post.mockResolvedValue({ success: true, data: { ...detail, assigned_count: 1 } });
   render(<ConsultationDetail id={1} view="quotes" />);
   fireEvent.click(await screen.findByRole("button", { name: "직접 배정" }));
-  const checkbox = await screen.findByRole("checkbox", { name: "검색 병원 선택" });
+  const checkbox = await screen.findByRole("checkbox", { name: "검색 병의원 선택" });
+  expect(screen.getByText("123-45-67890")).toBeTruthy();
+  fireEvent.change(screen.getByRole("textbox", { name: "병의원 검색" }), { target: { value: "123-45-67890" } });
+  fireEvent.click(screen.getByRole("button", { name: "검색" }));
+  await waitFor(() =>
+    expect(
+      get.mock.calls.some(
+        ([path, filters]) => path === "/remote-consultations/1/hospitals" && filters?.q === "123-45-67890",
+      ),
+    ).toBe(true),
+  );
+  await waitFor(() =>
+    expect((screen.getByRole("checkbox", { name: "검색 병의원 선택" }) as HTMLInputElement).disabled).toBe(false),
+  );
   fireEvent.click(checkbox);
   expect((checkbox as HTMLInputElement).checked).toBe(true);
   expect(checkbox.closest("tr")?.classList.contains("bg-brand-50")).toBe(false);
   expect(checkbox.closest("td")).toBe(checkbox.closest("tr")?.firstElementChild);
-  fireEvent.click(screen.getByRole("checkbox", { name: "추가 병원 선택" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "추가 병의원 선택" }));
   expect((checkbox as HTMLInputElement).checked).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "배정" }));
   await waitFor(() => expect(post).toHaveBeenCalledWith("/remote-consultations/1/quotes", { hospital_ids: [9, 10] }));
@@ -155,7 +168,7 @@ it.each(["application", "quotes", "quote"] as const)(
   async (view) => {
     const quote = {
       id: 8,
-      hospital_name: "테스트 병원",
+      hospital_name: "테스트 병의원",
       status: "ANSWERED",
       selection_type: "SELECTED",
       quoted_categories: [{ id: 1, name: "피부과" }],
@@ -183,7 +196,7 @@ it.each(["application", "quotes", "quote"] as const)(
       for (const label of ["스타일 1", "스타일 2", "스타일 3", "스타일 4"]) {
         expect(screen.getByText(label)).toBeTruthy();
       }
-      expect(screen.queryByRole("heading", { name: "병원 배정 · 승인" })).toBeNull();
+      expect(screen.queryByRole("heading", { name: "병의원 배정 · 승인" })).toBeNull();
       const notes = screen.getByRole("heading", { name: "회원 특이사항" }).closest("section");
       const inquiry = screen.getByRole("heading", { name: "문의사항" }).closest("section");
       expect(notes?.parentElement).toBe(inquiry?.parentElement);
@@ -205,7 +218,7 @@ it.each(["application", "quotes", "quote"] as const)(
         "ID",
         "신청일",
         "상담완료일",
-        "병원선택",
+        "병의원선택",
         "병의원",
         "수술부위",
         "상담여부",
@@ -215,8 +228,8 @@ it.each(["application", "quotes", "quote"] as const)(
       ]);
       expect(screen.getByText("상담")).toBeTruthy();
       expect(screen.queryByText("신청", { exact: true })).toBeNull();
-      expect(screen.queryByText(/병원마다 견적 대상 부위/)).toBeNull();
-      expect(screen.queryByText(/관리자 승인 후 병원이 배정/)).toBeNull();
+      expect(screen.queryByText(/병의원마다 견적 대상 부위/)).toBeNull();
+      expect(screen.queryByText(/관리자 승인 후 병의원이 배정/)).toBeNull();
     }
   },
 );

@@ -1,7 +1,7 @@
 {
   "name": "@beaulab/hospital-chatbot-sdk",
   "version": "0.1.0",
-  "description": "병원 관리자용 뷰랩 Q&A·상담 챗봇 SDK",
+  "description": "병의원 관리자용 뷰랩 Q&A·상담 챗봇 SDK",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

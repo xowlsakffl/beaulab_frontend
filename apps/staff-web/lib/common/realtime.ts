@@ -7,14 +7,12 @@ import Pusher from "pusher-js";
  * 채널 인가는 `/api/v1/staff/broadcasting/auth`로 간다. 공용 `/broadcasting/auth`는
  * actor:user 전용이라 직원 세션으로는 통하지 않는다.
  *
- * staff-web은 API와 오리진이 다르므로 인가 요청에 쿠키와 CSRF 토큰을 직접 실어야 한다.
- * api-client와 같은 방식(`/auth/csrf` → `X-CSRF-TOKEN`)을 쓴다.
+ * 로그인과 같은 Next rewrite 경로로 쿠키와 CSRF 토큰을 전달한다.
  */
 
-type EchoClient = InstanceType<typeof Echo>;
+type EchoClient = Echo<"reverb">;
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "";
-const STAFF_BASE = `${API_BASE}/api/v1/staff`;
+const STAFF_BASE = "/api/v1/staff";
 
 let client: EchoClient | null = null;
 let csrfToken: string | null = null;
@@ -24,6 +22,8 @@ async function ensureCsrfToken(): Promise<string> {
 
   const response = await fetch(`${STAFF_BASE}/auth/csrf`, {
     credentials: "include",
+    cache: "no-store",
+    referrerPolicy: "strict-origin",
     headers: { Accept: "application/json", "X-Beaulab-Client": "web" },
   });
 
@@ -58,7 +58,7 @@ export function realtime(): EchoClient | null {
   const config = reverbConfig();
   if (!config) return null;
 
-  client = new Echo({
+  client = new Echo<"reverb">({
     broadcaster: "reverb",
     Pusher,
     key: config.key,
@@ -68,16 +68,15 @@ export function realtime(): EchoClient | null {
     forceTLS: config.scheme === "https",
     enabledTransports: ["ws", "wss"],
     authorizer: (channel: { name: string }) => ({
-      authorize(
-        socketId: string,
-        callback: (error: Error | null, data: { auth: string } | null) => void,
-      ): void {
+      authorize(socketId: string, callback: (error: Error | null, data: { auth: string } | null) => void): void {
         void (async () => {
           try {
             const token = await ensureCsrfToken();
             const response = await fetch(`${STAFF_BASE}/broadcasting/auth`, {
               method: "POST",
               credentials: "include",
+              cache: "no-store",
+              referrerPolicy: "strict-origin",
               headers: {
                 Accept: "application/json",
                 "Content-Type": "application/json",

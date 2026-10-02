@@ -1,139 +1,199 @@
 import React from "react";
-import { Pagination, SpinnerBlock, StatusValueBadge, type DataTableMeta } from "@beaulab/ui-admin";
+import { Building2, RefreshCw, SpinnerBlock, StatusValueBadge } from "@beaulab/ui-admin";
+import { formatWaitingDuration, type HospitalChatbotConsultationRow } from "@/lib/hospital-chatbot/consultations";
+import { useHospitalChatbotPresence } from "@/hooks/hospital-chatbot/useHospitalChatbotPresence";
 
-import { LoadErrorState } from "@/components/common/LoadErrorState";
-import type { HospitalChatbotConsultationRow } from "@/lib/hospital-chatbot/consultations";
-
-type HospitalChatbotConsultationListProps = {
+type Props = {
   rows: HospitalChatbotConsultationRow[];
-  meta: DataTableMeta | null;
+  hasMore: boolean;
+  changed: boolean;
   loading: boolean;
   refreshing: boolean;
   error: string | null;
   selectedId: number | null;
+  listRef: React.RefObject<HTMLDivElement | null>;
   onSelect: (row: HospitalChatbotConsultationRow) => void;
-  onGoPage: (page: number) => void;
+  onLoadMore: () => void;
+  onRefresh: () => void;
+  onScroll: (top: number) => void;
 };
 
-/**
- * 한 줄에 실을 시각.
- *
- * 대기 중이면 얼마나 기다렸는지가 요청 시각보다 급하다. 나머지는 마지막으로
- * 상태가 바뀐 때를 보여 준다.
- */
-function trailingLabel(row: HospitalChatbotConsultationRow): { text: string; urgent: boolean } {
-  if (row.status === "WAITING") return { text: `${row.waitingLabel} 대기`, urgent: true };
-  if (row.status === "CONNECTED") return { text: row.connectedAt, urgent: false };
-  return { text: row.closedAt, urgent: false };
+function relativeTime(value: string | null | undefined, now: number): string {
+  if (!value) return "";
+  const minutes = Math.max(0, Math.floor((now - Date.parse(value)) / 60000));
+  if (!Number.isFinite(minutes)) return "";
+  if (minutes < 1) return "방금";
+  if (minutes < 60) return `${minutes}분 전`;
+  if (minutes < 1440) return `${Math.floor(minutes / 60)}시간 전`;
+  return `${Math.floor(minutes / 1440)}일 전`;
 }
 
 function ListItem({
   row,
   selected,
   onSelect,
+  now,
 }: {
   row: HospitalChatbotConsultationRow;
   selected: boolean;
-  onSelect: (row: HospitalChatbotConsultationRow) => void;
+  now: number;
+  onSelect: Props["onSelect"];
 }) {
-  const trailing = trailingLabel(row);
-
+  const ref = React.useRef<HTMLLIElement>(null);
+  const [visible, setVisible] = React.useState(false);
+  const [failedLogo, setFailedLogo] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { rootMargin: "100px" });
+    if (ref.current) observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, []);
+  const online = useHospitalChatbotPresence(row.hospitalId, visible);
   return (
-    <li>
+    <li ref={ref}>
       <button
         type="button"
         aria-current={selected ? "true" : undefined}
-        className={`flex w-full flex-col gap-1.5 border-l-[3px] px-4 py-3 text-left transition ${
-          selected
-            ? "border-l-brand-500 bg-brand-50/60"
-            : row.status === "WAITING"
-              ? "border-l-amber-400 bg-amber-50/40 hover:bg-amber-50"
-              : "border-l-transparent hover:bg-gray-50"
-        }`}
+        className={`flex min-h-28 w-full items-center gap-3.5 px-4 py-4 text-left transition-colors focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:outline-none focus-visible:ring-inset ${selected ? "bg-brand-50/60" : "hover:bg-gray-50"}`}
         onClick={() => onSelect(row)}
       >
-        <div className="flex items-center justify-between gap-2">
-          <span className="min-w-0 truncate font-semibold text-gray-800">{row.hospitalName}</span>
-          <StatusValueBadge label={row.statusLabel} color={row.statusColor} />
-        </div>
-
-        <div className="flex items-center justify-between gap-2 text-theme-xs text-gray-500">
-          <span className="min-w-0 truncate">
-            {row.requesterName}
-            {row.assignedStaffName !== "-" ? ` · 담당 ${row.assignedStaffName}` : ""}
+        <span className="relative block size-14 shrink-0">
+          <span className="flex size-full items-center justify-center overflow-hidden rounded-full border border-gray-100 bg-gray-50">
+            {row.logoUrl && failedLogo !== row.logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element -- 서버 미디어 URL
+              <img
+                src={row.logoUrl}
+                alt=""
+                className="size-full object-cover"
+                onError={() => setFailedLogo(row.logoUrl ?? null)}
+              />
+            ) : (
+              <Building2 className="size-6 text-gray-400" />
+            )}
           </span>
-          <span className={`flex-none ${trailing.urgent ? "font-semibold text-amber-700" : ""}`}>{trailing.text}</span>
-        </div>
-
-        {/* 무엇을 보다 불렀는지가 어느 상담부터 잡을지를 가른다. */}
-        {row.contextQna ? (
-          <p className="truncate text-theme-xs text-gray-400">Q. {row.contextQna.question}</p>
-        ) : null}
-
-        {row.closeReason ? (
-          <p
-            className={`text-theme-xs ${
-              row.closeReason === "대기 시간 초과" ? "font-medium text-error-600" : "text-gray-400"
-            }`}
-          >
-            {row.closeReason}
-          </p>
-        ) : null}
+          {online !== null && (
+            <span
+              role="img"
+              aria-label={online ? "병의원관리자 온라인" : "병의원관리자 오프라인"}
+              title={online ? "병의원관리자 탭을 보고 있습니다" : "병의원관리자 탭이 비활성 상태입니다"}
+              className={`absolute right-0 bottom-0 size-3.5 rounded-full border-2 border-white ${online ? "bg-success-500" : "bg-gray-300"}`}
+            />
+          )}
+        </span>
+        <span className="block min-w-0 flex-1">
+          <span className="flex items-center justify-between gap-2">
+            <span className="truncate text-sm font-semibold text-gray-800">{row.hospitalName}</span>
+            <span
+              className="shrink-0 text-[11px] text-gray-400"
+              title={row.lastActivityAt ? new Date(row.lastActivityAt).toLocaleString("ko-KR") : undefined}
+            >
+              {relativeTime(row.lastActivityAt, now)}
+            </span>
+          </span>
+          {(row.unreadCount ?? 0) > 0 ? (
+            <span
+              className="float-right mt-1 ml-2 inline-flex min-w-5 items-center justify-center rounded-full bg-brand-500 px-1.5 text-[11px] leading-5 font-semibold text-white"
+              aria-label={`미확인 메시지 ${row.unreadCount}개`}
+            >
+              {row.unreadCount! > 99 ? "99+" : row.unreadCount}
+            </span>
+          ) : null}
+          <span className="mt-1.5 block truncate text-sm leading-5 text-gray-500">
+            {row.lastMessage || "상담을 요청했습니다"}
+          </span>
+          <span className="mt-2 flex min-h-6 items-center justify-between gap-2">
+            <span className="min-w-0 truncate text-xs text-gray-400">
+              {row.status === "WAITING"
+                ? `${row.requestedAtRaw ? formatWaitingDuration(Math.max(0, (now - Date.parse(row.requestedAtRaw)) / 1000)) : row.waitingLabel} 대기`
+                : row.assignedStaffName !== "-"
+                  ? `담당자: ${row.assignedStaffName}`
+                  : ""}
+            </span>
+            <span className="ml-auto shrink-0">
+              <StatusValueBadge label={row.statusLabel} color={row.statusColor} />
+            </span>
+          </span>
+        </span>
       </button>
     </li>
   );
 }
 
-/** 왼쪽 목록. 한 줄이 상담 하나이고, 누르면 오른쪽에 대화가 열린다. */
 export function HospitalChatbotConsultationList({
   rows,
-  meta,
+  hasMore,
+  changed,
   loading,
   refreshing,
   error,
   selectedId,
+  listRef,
   onSelect,
-  onGoPage,
-}: HospitalChatbotConsultationListProps) {
-  if (loading) return <SpinnerBlock className="flex-1" label="상담 목록 불러오는 중" />;
-
-  if (error) {
-    return (
-      <div className="flex flex-1 items-center justify-center p-4">
-        <LoadErrorState title="상담 목록을 불러오지 못했습니다" message={error} />
-      </div>
+  onLoadMore,
+  onRefresh,
+  onScroll,
+}: Props) {
+  const sentinel = React.useRef<HTMLDivElement>(null);
+  const [now, setNow] = React.useState(() => Date.now());
+  React.useEffect(() => {
+    const timer = setInterval(() => {
+      if (!document.hidden) setNow(Date.now());
+    }, 30_000);
+    return () => clearInterval(timer);
+  }, []);
+  React.useEffect(() => {
+    if (!hasMore || changed || refreshing || error || loading) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) onLoadMore();
+      },
+      { root: listRef.current, rootMargin: "120px" },
     );
-  }
-
-  if (rows.length === 0) {
-    return (
-      <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-gray-400">
-        조건에 맞는 상담이 없습니다.
-      </div>
-    );
-  }
-
-  const totalPages = meta ? Math.max(1, meta.last_page) : 1;
-
+    if (sentinel.current) observer.observe(sentinel.current);
+    return () => observer.disconnect();
+  }, [hasMore, changed, refreshing, error, loading, onLoadMore, listRef]);
   return (
-    <>
-      <ul className={`min-h-0 flex-1 divide-y divide-gray-100 overflow-y-auto ${refreshing ? "opacity-70" : ""}`}>
-        {rows.map((row) => (
-          <ListItem key={row.id} row={row} selected={row.id === selectedId} onSelect={onSelect} />
-        ))}
-      </ul>
-
-      {totalPages > 1 && meta ? (
-        <div className="flex flex-none items-center justify-between border-t border-gray-200 px-3 py-2">
-          <span className="text-theme-xs text-gray-500">총 {meta.total}건</span>
-          <Pagination
-            currentPage={meta.current_page}
-            totalPages={totalPages}
-            onPageChange={onGoPage}
+    <div
+      ref={listRef}
+      className="min-h-0 flex-1 overflow-y-auto"
+      onScroll={(event) => onScroll(event.currentTarget.scrollTop)}
+    >
+      {changed && (
+        <div className="sticky top-0 z-10 flex justify-center border-b border-gray-100 bg-white/95 px-4 py-2">
+          <button
+            type="button"
             disabled={refreshing}
-          />
+            className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-50"
+            onClick={onRefresh}
+          >
+            <RefreshCw aria-hidden="true" className={`size-3.5 ${refreshing ? "animate-spin" : ""}`} />
+            목록 새로고침
+          </button>
         </div>
-      ) : null}
-    </>
+      )}
+      {loading ? (
+        <SpinnerBlock className="py-10" label="상담 목록 불러오는 중" />
+      ) : (
+        <>
+          <ul className="divide-y divide-gray-100">
+            {rows.map((row) => (
+              <ListItem now={now} key={row.id} row={row} selected={selectedId === row.id} onSelect={onSelect} />
+            ))}
+          </ul>
+          {!rows.length && !error && (
+            <p className="p-6 text-center text-sm text-gray-400">조건에 맞는 상담이 없습니다.</p>
+          )}
+          {error && (
+            <div role="alert" className="p-4 text-center text-xs text-error-500">
+              {error}
+              <button onClick={rows.length && hasMore && !changed ? onLoadMore : onRefresh} className="ml-2 underline">
+                다시 시도
+              </button>
+            </div>
+          )}
+          {refreshing && <SpinnerBlock className="py-5" label="상담 목록 불러오는 중" />}
+          <div ref={sentinel} className="h-1" />
+        </>
+      )}
+    </div>
   );
 }

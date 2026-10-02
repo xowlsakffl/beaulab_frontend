@@ -4,8 +4,8 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  title: "뷰랩 병원 관리자",
-  description: "뷰랩 병원 관리자 계정 생성",
+  title: "뷰랩 병의원 관리자",
+  description: "뷰랩 병의원 관리자 계정 생성",
   referrer: "no-referrer",
 };
 

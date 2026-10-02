@@ -65,7 +65,7 @@ export function VideoConsentsDataTable({
       column("total_video_count", "총 동영상", "w-[14%]", (row) => row.total_video_count.toLocaleString()),
       column("visible_video_count", "노출동영상", "w-[14%]", (row) => row.visible_video_count.toLocaleString()),
       column("video_consented_at", "허용일", "w-[16%]", (row) => formatLocalDateTime(row.video_consented_at)),
-      column("status", "병원상태", "w-[12%]", (row) => (
+      column("status", "병의원상태", "w-[12%]", (row) => (
         <StatusValueBadge label={row.status_label} color={hospitalStatusBadgeColor(row.status)} />
       )),
     ];

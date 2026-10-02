@@ -1,69 +1,140 @@
 "use client";
 
-import { Card, FormSettingToggleRow, InputField } from "@beaulab/ui-admin";
+import { Select, Switch } from "@beaulab/ui-admin";
+import { HOSPITAL_CHATBOT_WEEKDAYS, type HospitalChatbotDaySchedule } from "@/lib/hospital-chatbot/operating-hours";
 
-import {
-  HOSPITAL_CHATBOT_WEEKDAYS,
-  type HospitalChatbotDaySchedule,
-} from "@/lib/hospital-chatbot/operating-hours";
+const times = Array.from({ length: 48 }, (_, i) => {
+  const value = `${String(Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`;
+  return { value, label: value };
+});
 
-type HospitalChatbotWeeklyScheduleCardProps = {
-  weeklySchedule: HospitalChatbotDaySchedule[];
+function TimeSelect({
+  label,
+  value,
+  disabled,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
   disabled: boolean;
-  onChange: (dayOfWeek: number, next: Partial<HospitalChatbotDaySchedule>) => void;
-};
+  options: typeof times;
+  onChange: (value: string) => void;
+}) {
+  const available =
+    value && !options.some((item) => item.value === value)
+      ? [...options, { value, label: value }].sort((a, b) => a.value.localeCompare(b.value))
+      : options;
+  return (
+    <Select
+      aria-label={label}
+      value={value}
+      options={available}
+      placeholder="시간"
+      disabled={disabled}
+      className="h-10! bg-white px-3 py-2 pr-8 text-xs"
+      onChange={onChange}
+    />
+  );
+}
 
 export function HospitalChatbotWeeklyScheduleCard({
   weeklySchedule,
   disabled,
   onChange,
-}: HospitalChatbotWeeklyScheduleCardProps) {
+}: {
+  weeklySchedule: HospitalChatbotDaySchedule[];
+  disabled: boolean;
+  onChange: (dayOfWeek: number, next: Partial<HospitalChatbotDaySchedule>) => void;
+}) {
   return (
-    <Card className="min-w-0 rounded-xl p-0">
-      <div className="border-b border-gray-200 px-4 py-3">
-        <h2 className="text-sm font-semibold text-gray-800">요일별 상담 운영시간</h2>
-        <p className="mt-1 text-xs text-gray-500">
-          시작 시간은 포함하고 종료 시간은 제외합니다. 자정을 넘기는 구간은 설정할 수 없습니다.
-        </p>
-      </div>
-
-      {weeklySchedule.map((day, index) => {
+    <div className="divide-y divide-gray-200 overflow-hidden rounded-lg border border-gray-200">
+      {weeklySchedule.map((day) => {
         const label = HOSPITAL_CHATBOT_WEEKDAYS.find((item) => item.day === day.dayOfWeek)?.label ?? `${day.dayOfWeek}`;
-
         return (
-          <FormSettingToggleRow
-            key={day.dayOfWeek}
-            title={label}
-            description={day.isOpen ? "상담원 연결을 받는 요일입니다." : "이 요일은 상담원 연결을 받지 않습니다."}
-            checked={day.isOpen}
-            disabled={disabled}
-            isLast={index === weeklySchedule.length - 1}
-            onChange={(checked) => onChange(day.dayOfWeek, { isOpen: checked })}
-          >
-            {day.isOpen ? (
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <InputField
-                  id={`chatbot-opens-at-${day.dayOfWeek}`}
-                  type="time"
-                  value={day.opensAt}
-                  disabled={disabled}
-                  className="w-[140px]"
-                  onChange={(event) => onChange(day.dayOfWeek, { opensAt: event.target.value })}
-                />
-                <span className="text-sm text-gray-400">~</span>
-                <InputField
-                  id={`chatbot-closes-at-${day.dayOfWeek}`}
-                  type="time"
-                  value={day.closesAt}
-                  disabled={disabled}
-                  className="w-[140px]"
-                  onChange={(event) => onChange(day.dayOfWeek, { closesAt: event.target.value })}
-                />
+          <div key={day.dayOfWeek} className="px-3 py-3 sm:px-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <Switch
+                ariaLabel={`${label} 상담 운영`}
+                checked={day.isOpen}
+                disabled={disabled}
+                onChange={(isOpen) => onChange(day.dayOfWeek, { isOpen })}
+              />
+              <div className="grid min-w-0 flex-1 grid-cols-[1.5rem_minmax(0,1fr)_1rem_minmax(0,1fr)] items-center gap-2 sm:flex-none sm:grid-cols-[1.5rem_7.5rem_1rem_7.5rem]">
+                <span className="text-sm font-semibold text-gray-700">{label.slice(0, 1)}</span>
+                {day.isOpen ? (
+                  <>
+                    <TimeSelect
+                      label={`${label} 시작 시간`}
+                      value={day.opensAt}
+                      options={times}
+                      disabled={disabled}
+                      onChange={(opensAt) => onChange(day.dayOfWeek, { opensAt })}
+                    />
+                    <span className="text-center text-sm text-gray-400">~</span>
+                    <TimeSelect
+                      label={`${label} 종료 시간`}
+                      value={day.closesAt}
+                      options={times.filter((item) => item.value > day.opensAt)}
+                      disabled={disabled}
+                      onChange={(closesAt) => onChange(day.dayOfWeek, { closesAt })}
+                    />
+                  </>
+                ) : (
+                  <span className="col-span-3 min-h-10 content-center text-sm font-medium text-gray-500">
+                    운영 없음
+                  </span>
+                )}
               </div>
-            ) : null}
-          </FormSettingToggleRow>
+            </div>
+          </div>
         );
       })}
-    </Card>
+    </div>
+  );
+}
+
+export function HospitalChatbotLunchTime({
+  startsAt,
+  endsAt,
+  disabled,
+  onChange,
+}: {
+  startsAt: string;
+  endsAt: string;
+  disabled: boolean;
+  onChange: (startsAt: string, endsAt: string) => void;
+}) {
+  const enabled = Boolean(startsAt || endsAt);
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Switch
+        ariaLabel="점심시간 사용"
+        checked={enabled}
+        disabled={disabled}
+        onChange={(checked) => onChange(checked ? "12:00" : "", checked ? "13:00" : "")}
+      />
+      {enabled ? (
+        <div className="grid min-w-0 grid-cols-[minmax(0,7.5rem)_1rem_minmax(0,7.5rem)] items-center gap-2">
+          <TimeSelect
+            label="점심 시작 시간"
+            value={startsAt}
+            options={times}
+            disabled={disabled}
+            onChange={(value) => onChange(value, endsAt)}
+          />
+          <span className="text-center text-sm text-gray-400">~</span>
+          <TimeSelect
+            label="점심 종료 시간"
+            value={endsAt}
+            options={times.filter((item) => item.value > startsAt)}
+            disabled={disabled}
+            onChange={(value) => onChange(startsAt, value)}
+          />
+        </div>
+      ) : (
+        <span className="text-sm text-gray-500">점심시간 없음</span>
+      )}
+    </div>
   );
 }

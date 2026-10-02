@@ -190,20 +190,22 @@ export function DateRangeFilterDropdown({
       onMouseDown={(event) => event.stopPropagation()}
     >
       <Card className="rounded-lg p-3 shadow-lg">
-        <div className="mb-3 flex flex-wrap gap-2 border-b border-gray-100 pb-3">
-          {presetOptions.map((preset) => (
-            <Button
-              key={preset.key}
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => onPresetSelect(preset.key)}
-              className="h-8 px-3 text-xs"
-            >
-              {preset.label}
-            </Button>
-          ))}
-        </div>
+        {presetOptions.length > 0 && (
+          <div className="mb-3 flex flex-wrap gap-2 border-b border-gray-100 pb-3">
+            {presetOptions.map((preset) => (
+              <Button
+                key={preset.key}
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => onPresetSelect(preset.key)}
+                className="h-8 px-3 text-xs"
+              >
+                {preset.label}
+              </Button>
+            ))}
+          </div>
+        )}
         <DayPicker
           mode="range"
           selected={selected}

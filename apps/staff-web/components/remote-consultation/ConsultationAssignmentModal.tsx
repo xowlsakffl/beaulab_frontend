@@ -17,10 +17,11 @@ import {
   type DataTableMeta,
 } from "@beaulab/ui-admin";
 import { api } from "@/lib/common/api";
+import { formatBusinessNumberInput } from "@/lib/common/business-number";
 import { useListData } from "@/hooks/common/useListData";
 import type { Category } from "@/lib/remote-consultation/types";
 
-type Hospital = { id: number; name: string; categories: Category[] };
+type Hospital = { id: number; name: string; business_number: string | null; categories: Category[] };
 
 export function ConsultationAssignmentModal({
   consultationId,
@@ -61,7 +62,7 @@ export function ConsultationAssignmentModal({
     query,
     fetchRows,
     cacheTtlMs: 0,
-    errorMessage: "병원을 불러오지 못했습니다.",
+    errorMessage: "병의원을 불러오지 못했습니다.",
   });
   return (
     <Modal
@@ -86,8 +87,8 @@ export function ConsultationAssignmentModal({
           >
             <div className="min-w-0 flex-1">
               <InputField
-                aria-label="병원 검색"
-                placeholder="병원 ID, 병의원명 검색"
+                aria-label="병의원 검색"
+                placeholder="병의원 ID, 병의원명, 사업자번호 검색"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 disabled={pending}
@@ -105,7 +106,7 @@ export function ConsultationAssignmentModal({
             refreshing={refreshing}
             loadingVariant="spinner"
             error={error}
-            emptyText="배정 가능한 병원이 없습니다."
+            emptyText="배정 가능한 병의원이 없습니다."
             onGoPage={(page) => {
               if (!pending) {
                 setQuery((current) => ({ ...current, page }));
@@ -137,6 +138,12 @@ export function ConsultationAssignmentModal({
                 key: "name",
                 header: "병의원",
                 render: (row) => row.name,
+              },
+              {
+                key: "business_number",
+                header: "사업자번호",
+                cellClassName: "whitespace-nowrap",
+                render: (row) => (row.business_number ? formatBusinessNumberInput(row.business_number) : "—"),
               },
               {
                 key: "categories",
