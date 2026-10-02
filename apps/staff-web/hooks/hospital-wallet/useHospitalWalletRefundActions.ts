@@ -80,7 +80,6 @@ export function useHospitalWalletRefundActions({
           ? [payload.bankbookFile.name, payload.bankbookFile.size, payload.bankbookFile.lastModified]
           : null,
       });
-      const idempotencyKey = idempotency.getOrCreate(signature);
       const formData = new FormData();
       formData.append("hospital_id", String(hospital.hospitalId));
       formData.append("amount", String(payload.points));
@@ -93,12 +92,13 @@ export function useHospitalWalletRefundActions({
       if (payload.bankbookFile) {
         formData.append("bankbook_file", payload.bankbookFile);
       }
-      formData.append("idempotency_key", idempotencyKey);
 
       setSubmitting(true);
       setSubmitError(null);
 
       try {
+        const idempotencyKey = await idempotency.getOrCreate(signature);
+        formData.append("idempotency_key", idempotencyKey);
         const response = await api.post<HospitalWalletRefundCreateResult>("/hospital-wallets/refunds", formData);
         if (!isApiSuccess(response)) {
           setSubmitError(response.error.message || "충전금 환불 처리에 실패했습니다.");
@@ -121,7 +121,7 @@ export function useHospitalWalletRefundActions({
           ),
         );
         setRecentChanges(new Map([[hospital.hospitalId, { mode: "refund", amount: payload.points }]]));
-        idempotency.confirm(signature);
+        void idempotency.confirm(idempotencyKey).catch(() => undefined);
         setIsOpen(false);
         clearSelection();
         showAlert({
@@ -132,8 +132,8 @@ export function useHospitalWalletRefundActions({
             : `${hospital.hospitalName}의 충전금 환불을 신청했습니다.`,
         });
         refreshRows();
-      } catch {
-        setSubmitError("충전금 환불 처리 중 오류가 발생했습니다.");
+      } catch (error) {
+        setSubmitError(error instanceof Error ? error.message : "충전금 환불 처리 중 오류가 발생했습니다.");
       } finally {
         setSubmitting(false);
       }

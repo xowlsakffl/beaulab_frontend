@@ -218,16 +218,22 @@ export function AllowStatusCard({
 export function AdminNotesCard({
   notes,
   loading,
+  error,
+  onRetry,
   onAdd,
 }: {
   notes: AdminNoteItem[];
   loading: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   onAdd?: (() => void) | null;
 }) {
   return (
     <CommonAdminNotesCard
       notes={notes}
       loading={loading}
+      error={error}
+      onRetry={onRetry}
       onAdd={onAdd}
       formatDateTime={formatDateTime}
       className={cardClassName}

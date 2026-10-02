@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useAdminNotes } from "@/hooks/common/useAdminNotes";
 import { useOperationHistories } from "@/hooks/common/useOperationHistories";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { hasPermission } from "@beaulab/auth";
@@ -78,8 +79,12 @@ export default function HospitalDetailPageClient() {
   const [updatingHospitalStatus, setUpdatingHospitalStatus] = React.useState(false);
   const [updatingAllowStatus, setUpdatingAllowStatus] = React.useState(false);
   const [allowStatusError, setAllowStatusError] = React.useState<string | null>(null);
-  const [notes, setNotes] = React.useState<AdminNoteItem[]>([]);
-  const [notesLoading, setNotesLoading] = React.useState(false);
+  const {
+    notes,
+    loading: notesLoading,
+    error: notesError,
+    refresh: fetchNotes,
+  } = useAdminNotes<AdminNoteItem>(HOSPITAL_ADMIN_NOTE_TARGET, hospitalId);
   const [isNoteModalOpen, setIsNoteModalOpen] = React.useState(false);
   const [noteInput, setNoteInput] = React.useState("");
   const [savingNote, setSavingNote] = React.useState(false);
@@ -164,25 +169,6 @@ export default function HospitalDetailPageClient() {
       setIsLoading(false);
     }
   }, [canViewWallet, hospitalId]);
-
-  const fetchNotes = React.useCallback(async () => {
-    if (!Number.isFinite(hospitalId) || hospitalId <= 0) return;
-
-    setNotesLoading(true);
-
-    try {
-      const response = await api.get<AdminNoteItem[]>("/notes", {
-        target_type: HOSPITAL_ADMIN_NOTE_TARGET,
-        target_id: hospitalId,
-      });
-
-      if (isApiSuccess(response)) {
-        setNotes(response.data);
-      }
-    } finally {
-      setNotesLoading(false);
-    }
-  }, [hospitalId]);
 
   React.useEffect(() => {
     void fetchHospital();
@@ -496,6 +482,8 @@ export default function HospitalDetailPageClient() {
         <AdminNotesCard
           notes={notes}
           loading={notesLoading}
+          error={notesError}
+          onRetry={() => void fetchNotes()}
           onAdd={canWriteAdminNote ? () => setIsNoteModalOpen(true) : undefined}
           formatDateTime={formatHospitalDetailDateTime}
           className={hospitalDetailCardClassName}

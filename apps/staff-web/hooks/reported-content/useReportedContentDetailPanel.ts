@@ -100,6 +100,24 @@ export function useReportedContentDetailPanel({
   const [modalError, setModalError] = React.useState<string | null>(null);
   const [warningModalError, setWarningModalError] = React.useState<string | null>(null);
 
+  const generation = React.useRef(0);
+  const detailController = React.useRef<AbortController | null>(null);
+  React.useLayoutEffect(() => {
+    generation.current += 1;
+    setUpdatingStatus(null);
+    setPendingStatus(null);
+    setUpdatingWarningStatus(null);
+    setPendingWarningStatus(null);
+    setIsWarningUnavailableModalOpen(false);
+    setProcessReason("");
+    setModalError(null);
+    setWarningModalError(null);
+    return () => {
+      generation.current += 1;
+      detailController.current?.abort();
+    };
+  }, [targetType, targetId]);
+
   const reportsState = useReportedContentReports({
     targetType,
     targetId,
@@ -110,6 +128,11 @@ export function useReportedContentDetailPanel({
   const fetchDetail = React.useCallback(async () => {
     if (!isValidTarget(targetId)) return;
 
+    detailController.current?.abort();
+    const controller = new AbortController();
+    detailController.current = controller;
+    const version = generation.current;
+    const isCurrent = () => generation.current === version && !controller.signal.aborted;
     setLoading(true);
     setError(null);
 
@@ -117,8 +140,10 @@ export function useReportedContentDetailPanel({
       const response = await api.get<ReportedContentDetailResponse>(
         `/reported-contents/detail/${targetType}/${targetId}`,
         { include_target: 0 },
+        { signal: controller.signal },
       );
 
+      if (!isCurrent()) return;
       if (!isApiSuccess(response)) {
         setError(response.error.message || "신고 상세 조회에 실패했습니다.");
         return;
@@ -126,9 +151,9 @@ export function useReportedContentDetailPanel({
 
       setDetail(response.data);
     } catch {
-      setError("신고 상세 조회 중 오류가 발생했습니다.");
+      if (isCurrent()) setError("신고 상세 조회 중 오류가 발생했습니다.");
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
   }, [targetId, targetType]);
 
@@ -149,18 +174,22 @@ export function useReportedContentDetailPanel({
     if (hasInitialDetail) return;
 
     void fetchDetail();
+    return () => detailController.current?.abort();
   }, [fetchDetail, hasInitialDetail]);
 
-  const reportState = detail?.report ?? null;
+  const currentDetail = isMatchingInitialDetail(detail, targetType, targetId) ? detail : null;
+  const reportState = currentDetail?.report ?? null;
   const reportsTotal = Number(reportsState.meta?.total ?? reportsState.reports.length);
   const reportsCurrentPage = Number(reportsState.meta?.current_page ?? reportsState.page);
   const reportsLastPage = Math.max(1, Number(reportsState.meta?.last_page ?? 1));
   const reportStatus = reportState?.status?.trim() || "";
   const warningStatus = reportState?.warning_status?.trim() || "NONE";
-  const warningCount = Number(detail?.author?.warning_count ?? 0);
+  const warningCount = Number(currentDetail?.author?.warning_count ?? 0);
 
   const updateReportStatus = React.useCallback(
     async (nextReportStatus: ReportActionStatus, reason?: string) => {
+      const version = generation.current;
+      const isCurrent = () => generation.current === version;
       setUpdatingStatus(nextReportStatus);
       setModalError(null);
 
@@ -175,6 +204,7 @@ export function useReportedContentDetailPanel({
       try {
         const response = await api.patch<ReportedContentDetailReportState>("/reported-contents/status", payload);
 
+        if (!isCurrent()) return;
         if (!isApiSuccess(response)) {
           setModalError(response.error.message || "신고 처리 상태 변경에 실패했습니다.");
           return;
@@ -185,9 +215,9 @@ export function useReportedContentDetailPanel({
         setPendingStatus(null);
         setProcessReason("");
       } catch {
-        setModalError("신고 처리 상태 변경 중 오류가 발생했습니다.");
+        if (isCurrent()) setModalError("신고 처리 상태 변경 중 오류가 발생했습니다.");
       } finally {
-        setUpdatingStatus(null);
+        if (isCurrent()) setUpdatingStatus(null);
       }
     },
     [onStatusUpdated, targetId, targetType],
@@ -195,6 +225,8 @@ export function useReportedContentDetailPanel({
 
   const updateWarningStatus = React.useCallback(
     async (nextWarningStatus: WarningActionStatus) => {
+      const version = generation.current;
+      const isCurrent = () => generation.current === version;
       setUpdatingWarningStatus(nextWarningStatus);
       setWarningModalError(null);
 
@@ -211,6 +243,7 @@ export function useReportedContentDetailPanel({
           payload,
         );
 
+        if (!isCurrent()) return;
         if (!isApiSuccess(response)) {
           setWarningModalError(response.error.message || "경고 처리 상태 변경에 실패했습니다.");
           return;
@@ -220,9 +253,9 @@ export function useReportedContentDetailPanel({
         onStatusUpdated?.();
         setPendingWarningStatus(null);
       } catch {
-        setWarningModalError("경고 처리 상태 변경 중 오류가 발생했습니다.");
+        if (isCurrent()) setWarningModalError("경고 처리 상태 변경 중 오류가 발생했습니다.");
       } finally {
-        setUpdatingWarningStatus(null);
+        if (isCurrent()) setUpdatingWarningStatus(null);
       }
     },
     [onStatusUpdated, targetId, targetType, warningStatus],
@@ -285,7 +318,7 @@ export function useReportedContentDetailPanel({
   }, [pendingWarningStatus, updateWarningStatus]);
 
   return {
-    detail,
+    detail: currentDetail,
     loading,
     error,
     reports: reportsState.reports,

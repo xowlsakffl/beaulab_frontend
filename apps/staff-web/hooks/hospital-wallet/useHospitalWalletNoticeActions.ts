@@ -48,12 +48,12 @@ export function useHospitalWalletNoticeActions({ selectedHospitalIds, clearSelec
 
       const hospitalIds = Array.from(selectedHospitalIds).sort((a, b) => a - b);
       const signature = JSON.stringify({ hospitalIds, messageParts, sendToManager, sendToRepresentative });
-      const idempotencyKey = idempotency.getOrCreate(signature);
 
       setSubmitting(true);
       setSubmitError(null);
 
       try {
+        const idempotencyKey = await idempotency.getOrCreate(signature);
         const response = await api.post<HospitalWalletNoticeBatchApiItem>("/hospital-wallets/balance-notices", {
           hospital_ids: hospitalIds,
           message_parts: messageParts,
@@ -85,7 +85,7 @@ export function useHospitalWalletNoticeActions({ selectedHospitalIds, clearSelec
           ? ` 미등록 연락처: ${skippedRecipients || `${skippedCount.toLocaleString("ko-KR")}개`}.`
           : "";
 
-        idempotency.confirm(signature);
+        void idempotency.confirm(idempotencyKey).catch(() => undefined);
         setIsOpen(false);
         clearSelection();
         showAlert({
@@ -93,8 +93,8 @@ export function useHospitalWalletNoticeActions({ selectedHospitalIds, clearSelec
           title: "충전금 안내 발송 요청 완료",
           message: `${hospitalCount.toLocaleString("ko-KR")}개 병의원의 발송 가능한 연락처 ${queuedCount.toLocaleString("ko-KR")}개를 대기열에 등록했습니다.${skippedMessage}`,
         });
-      } catch {
-        setSubmitError("충전금 안내 문자 발송 요청 중 오류가 발생했습니다.");
+      } catch (error) {
+        setSubmitError(error instanceof Error ? error.message : "충전금 안내 문자 발송 요청 중 오류가 발생했습니다.");
       } finally {
         setSubmitting(false);
       }

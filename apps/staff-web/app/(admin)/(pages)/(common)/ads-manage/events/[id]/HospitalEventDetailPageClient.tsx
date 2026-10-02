@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useAdminNotes } from "@/hooks/common/useAdminNotes";
 import { useOperationHistories } from "@/hooks/common/useOperationHistories";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { hasPermission } from "@beaulab/auth";
@@ -63,8 +64,12 @@ export default function HospitalEventDetailPageClient() {
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [previewMedia, setPreviewMedia] = React.useState<MediaPreviewState | null>(null);
   const [updatingStatus, setUpdatingStatus] = React.useState(false);
-  const [notes, setNotes] = React.useState<AdminNoteItem[]>([]);
-  const [notesLoading, setNotesLoading] = React.useState(false);
+  const {
+    notes,
+    loading: notesLoading,
+    error: notesError,
+    refresh: fetchNotes,
+  } = useAdminNotes<AdminNoteItem>(EVENT_ADMIN_NOTE_TARGET, eventId);
   const [isNoteModalOpen, setIsNoteModalOpen] = React.useState(false);
   const [noteInput, setNoteInput] = React.useState("");
   const [savingNote, setSavingNote] = React.useState(false);
@@ -138,25 +143,6 @@ export default function HospitalEventDetailPageClient() {
     },
     [eventId],
   );
-
-  const fetchNotes = React.useCallback(async () => {
-    if (!Number.isFinite(eventId) || eventId <= 0) return;
-
-    setNotesLoading(true);
-
-    try {
-      const response = await api.get<AdminNoteItem[]>("/notes", {
-        target_type: EVENT_ADMIN_NOTE_TARGET,
-        target_id: eventId,
-      });
-
-      if (isApiSuccess(response)) {
-        setNotes(response.data);
-      }
-    } finally {
-      setNotesLoading(false);
-    }
-  }, [eventId]);
 
   React.useEffect(() => {
     void fetchEvent();
@@ -384,6 +370,8 @@ export default function HospitalEventDetailPageClient() {
           <AdminNotesCard
             notes={notes}
             loading={notesLoading}
+            error={notesError}
+            onRetry={() => void fetchNotes()}
             onAdd={canWriteAdminNote ? () => setIsNoteModalOpen(true) : undefined}
           />
           <OperationHistoryCard

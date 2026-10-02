@@ -139,7 +139,12 @@ function DataTableBodyContentComponent<T>({
             const placeholder = getRowPlaceholder?.(row);
             const isPlaceholder = placeholder !== undefined && placeholder !== null;
             const rowClassName =
-              [rowClickable && !isPlaceholder ? "cursor-pointer hover:bg-gray-50 " : "", getRowClassName?.(row) ?? ""]
+              [
+                rowClickable && !isPlaceholder
+                  ? "cursor-pointer hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-brand-500 focus-visible:-outline-offset-2"
+                  : "",
+                getRowClassName?.(row) ?? "",
+              ]
                 .filter(Boolean)
                 .join(" ") || undefined;
 
@@ -148,6 +153,15 @@ function DataTableBodyContentComponent<T>({
                 {...getRowProps?.(row)}
                 key={getRowKey(row)}
                 className={rowClassName}
+                tabIndex={rowClickable && !isPlaceholder ? 0 : undefined}
+                onKeyDown={(event) => {
+                  if (!rowClickable || isPlaceholder || event.target !== event.currentTarget || event.defaultPrevented)
+                    return;
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    onRowClick(row);
+                  }
+                }}
                 onClick={isPlaceholder ? undefined : () => onRowClick(row)}
               >
                 {isPlaceholder ? (

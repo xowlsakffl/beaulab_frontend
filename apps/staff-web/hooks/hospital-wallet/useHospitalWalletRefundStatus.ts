@@ -55,11 +55,11 @@ export function useHospitalWalletRefundStatus({
     }
 
     const signature = JSON.stringify({ operationId: row.id, targetStatus, reason: trimmedReason });
-    const idempotencyKey = processIdempotency.getOrCreate(signature);
     setSubmitting(true);
     setSubmitError(null);
 
     try {
+      const idempotencyKey = await processIdempotency.getOrCreate(signature);
       const response = await api.patch<RefundProcessResponse>(`/hospital-wallet-operations/${row.id}/refund`, {
         status: targetStatus,
         rejection_reason: targetStatus === "REJECTED" ? trimmedReason : null,
@@ -71,15 +71,15 @@ export function useHospitalWalletRefundStatus({
         return;
       }
 
-      processIdempotency.confirm(signature);
+      void processIdempotency.confirm(idempotencyKey).catch(() => undefined);
       showAlert({
         variant: "success",
         title: "환불상태 변경",
         message: `환불 상태를 ${targetStatus === "COMPLETED" ? "환불완료" : "환불반려"}로 변경했습니다.`,
       });
       onProcessed();
-    } catch {
-      setSubmitError("환불 상태 변경 중 오류가 발생했습니다.");
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : "환불 상태 변경 중 오류가 발생했습니다.");
     } finally {
       setSubmitting(false);
     }

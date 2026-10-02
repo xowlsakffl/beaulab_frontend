@@ -1,6 +1,6 @@
 "use client";
 
-import { Card } from "@beaulab/ui-admin";
+import { Button, Card, Spinner } from "@beaulab/ui-admin";
 
 import { AddCircleButton } from "@/components/common/AddCircleButton";
 
@@ -14,6 +14,8 @@ export type AdminNotesCardItem = {
 type AdminNotesCardProps<TNote extends AdminNotesCardItem> = {
   notes: TNote[];
   loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   onAdd?: (() => void) | null;
   formatDateTime: (value?: string | null) => string;
   className?: string;
@@ -29,6 +31,8 @@ function noteKey(note: AdminNotesCardItem, index: number) {
 export function AdminNotesCard<TNote extends AdminNotesCardItem>({
   notes,
   loading = false,
+  error = null,
+  onRetry,
   onAdd,
   formatDateTime,
   className,
@@ -41,7 +45,20 @@ export function AdminNotesCard<TNote extends AdminNotesCardItem>({
       </div>
 
       {loading ? (
-        <div className={stateBoxClassName}>메모를 불러오는 중입니다.</div>
+        <div className={stateBoxClassName}>
+          <Spinner label="관리자 메모를 불러오는 중" className="size-6 text-brand-500" />
+        </div>
+      ) : error ? (
+        <div className="flex min-h-24 flex-col items-center justify-center gap-3 py-6">
+          <p role="alert" className="text-center text-sm text-rose-600">
+            {error}
+          </p>
+          {onRetry ? (
+            <Button type="button" size="sm" variant="outline" onClick={onRetry}>
+              다시 시도
+            </Button>
+          ) : null}
+        </div>
       ) : notes.length > 0 ? (
         <div className="max-h-44 min-h-24 space-y-3 overflow-y-auto pr-1">
           {notes.map((note, index) => (

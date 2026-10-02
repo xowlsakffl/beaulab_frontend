@@ -2,6 +2,7 @@
 import { SignupChannelLabel } from "@/components/account-user/SignupChannelLabel";
 
 import React from "react";
+import { useAdminNotes } from "@/hooks/common/useAdminNotes";
 import { useParams, useRouter } from "next/navigation";
 import { hasPermission } from "@beaulab/auth";
 import { isApiSuccess } from "@beaulab/types";
@@ -39,7 +40,6 @@ import {
   type AccountUserDetailResponse,
   type AdminNoteCreateResponse,
   type AdminNoteItem,
-  type AdminNoteListResponse,
 } from "@/lib/account-user/detail";
 
 type AccountUserStatusUpdateResponse = AccountUserDetail;
@@ -91,7 +91,12 @@ export default function AccountUserDetailPageClient() {
   const canWriteAdminNote = hasPermission(getSession()?.auth, ADMIN_NOTE_WRITE_PERMISSION);
 
   const [user, setUser] = React.useState<AccountUserDetail | null>(null);
-  const [notes, setNotes] = React.useState<AdminNoteItem[]>([]);
+  const {
+    notes,
+    loading: notesLoading,
+    error: notesError,
+    refresh: fetchNotes,
+  } = useAdminNotes<AdminNoteItem>(ACCOUNT_USER_ADMIN_NOTE_TARGET_TYPE, userId);
   const [loading, setLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [isMenuOpen, setIsMenuOpen] = React.useState(false);
@@ -129,26 +134,6 @@ export default function AccountUserDetailPageClient() {
       setLoadError("회원 상세 정보를 불러오는 중 오류가 발생했습니다.");
     } finally {
       setLoading(false);
-    }
-  }, [userId]);
-
-  const fetchNotes = React.useCallback(async () => {
-    if (!Number.isFinite(userId) || userId <= 0) return;
-
-    try {
-      const response = await api.get<AdminNoteListResponse>("/notes", {
-        target_type: ACCOUNT_USER_ADMIN_NOTE_TARGET_TYPE,
-        target_id: userId,
-      });
-
-      if (!isApiSuccess(response)) {
-        setNotes([]);
-        return;
-      }
-
-      setNotes(Array.isArray(response.data) ? response.data : []);
-    } catch {
-      setNotes([]);
     }
   }, [userId]);
 
@@ -247,9 +232,7 @@ export default function AccountUserDetailPageClient() {
         return;
       }
 
-      if (response.data) {
-        setNotes((prev) => [response.data as AdminNoteItem, ...prev]);
-      }
+      await fetchNotes();
 
       setIsNoteModalOpen(false);
     } catch {
@@ -257,7 +240,7 @@ export default function AccountUserDetailPageClient() {
     } finally {
       setSavingNote(false);
     }
-  }, [noteInput, userId]);
+  }, [fetchNotes, noteInput, userId]);
 
   if (loading) {
     return <SpinnerBlock className="min-h-[60vh]" spinnerClassName="size-10" label="회원 상세 정보를 불러오는 중" />;
@@ -287,6 +270,9 @@ export default function AccountUserDetailPageClient() {
           <NotificationSettingsCard user={user} />
           <AdminNotesCard
             notes={notes}
+            loading={notesLoading}
+            error={notesError}
+            onRetry={() => void fetchNotes()}
             onAdd={canWriteAdminNote ? openNoteModal : undefined}
             formatDateTime={formatAccountUserDetailDateTime}
           />
@@ -404,7 +390,10 @@ function MemberInfoCard({
           <DetailField label="닉네임" value={user.nickname || "-"} />
           <DetailField label="Email" value={user.email || "-"} />
           <DetailField label="이름" value={user.name || "-"} />
-          <DetailField label="가입경로" value={<SignupChannelLabel channel={user.signup_channel} label={user.signup_channel_label} />} />
+          <DetailField
+            label="가입경로"
+            value={<SignupChannelLabel channel={user.signup_channel} label={user.signup_channel_label} />}
+          />
           <DetailField label="전화번호" value={user.phone || "-"} />
           <DetailField label="가입일" value={formatAccountUserDetailDateTime(user.created_at)} />
         </div>

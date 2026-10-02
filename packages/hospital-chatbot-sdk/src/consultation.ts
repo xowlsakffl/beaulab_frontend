@@ -33,9 +33,32 @@ export async function syncConsultation(self: HospitalChatbot): Promise<void> {
 export function applyConsultation(self: HospitalChatbot, next: HospitalChatbotConsultation | null): void {
   const previous = self.consultation;
   const previousStatus = previous?.status ?? null;
+  if (previous && next && previous.id !== next.id) {
+    if (isActiveConsultation(previous)) {
+      self.actionController?.abort();
+      self.actionController = null;
+      self.consultationPending = false;
+      self.consultationIntent = null;
+    }
+    stopRealtime(self);
+    self.stopConsultationTimers();
+    self.messagesController?.abort();
+    self.olderController?.abort();
+    self.sendController?.abort();
+    self.sendController = null;
+    self.messages = [];
+    self.pendingMessages = [];
+    self.lastSequence = 0;
+    self.hasOlder = false;
+    self.loadingOlder = false;
+    self.olderError = null;
+    self.draft = "";
+    self.contextQnaId = null;
+    self.consultationError = null;
+  }
   self.consultation = next;
 
-  if (next && next.status !== previousStatus) {
+  if (next && (next.id !== previous?.id || next.status !== previousStatus)) {
     self.config.onEvent?.({
       type: "consultation-status-changed",
       consultationId: next.id,
@@ -167,7 +190,8 @@ export async function closeConsultation(self: HospitalChatbot, intent: "cancel" 
 
   try {
     const next = await close({ consultationId: consultation.id, signal: controller.signal });
-    if (controller.signal.aborted || self.actionController !== controller) return;
+    if (controller.signal.aborted || self.actionController !== controller || self.consultation?.id !== consultation.id)
+      return;
     self.config.onEvent?.({
       type: intent === "cancel" ? "consultation-canceled" : "consultation-ended",
       consultationId: consultation.id,

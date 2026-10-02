@@ -91,10 +91,12 @@ export function startRealtime(self: HospitalChatbot, consultationId: number): vo
   self.unsubscribe = subscribe({
     consultationId,
     onConnectionChange: (ready) => {
+      if (self.consultation?.id !== consultationId) return;
       self.realtimeReady = ready;
       if (ready && self.isOpen) void self.syncConsultation();
     },
     onMessage: (message) => {
+      if (self.consultation?.id !== consultationId) return;
       // 끊겼다 붙는 사이에 놓친 것이 있으면 먼저 메운다.
       if (message.sequence > self.lastSequence + 1) {
         void syncMessages(self, consultationId);
@@ -104,7 +106,9 @@ export function startRealtime(self: HospitalChatbot, consultationId: number): vo
       acceptMessage(self, message);
       render(self);
     },
-    onConsultationChanged: (consultation) => applyConsultation(self, consultation),
+    onConsultationChanged: (consultation) => {
+      if (self.consultation?.id === consultationId) applyConsultation(self, consultation);
+    },
   });
 }
 

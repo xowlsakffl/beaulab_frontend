@@ -62,13 +62,13 @@ export function useHospitalWalletServicePointActions({
 
       const hospitalIds = Array.from(selectedHospitalIds).sort((a, b) => a - b);
       const signature = JSON.stringify({ mode, hospitalIds, amount, reason });
-      const idempotencyKey = idempotency.getOrCreate(signature);
 
       setSubmitting(true);
       setSubmitError(null);
       setInsufficientHospitals([]);
 
       try {
+        const idempotencyKey = await idempotency.getOrCreate(signature);
         const response = await api.post<HospitalWalletServicePointResult>(
           mode === "grant" ? "/hospital-wallets/service-grants" : "/hospital-wallets/service-reclaims",
           {
@@ -125,7 +125,7 @@ export function useHospitalWalletServicePointActions({
           }
         });
 
-        idempotency.confirm(signature);
+        void idempotency.confirm(idempotencyKey).catch(() => undefined);
         setMode(null);
         setInsufficientHospitals([]);
         setRecentChanges(completedChanges);
@@ -136,11 +136,13 @@ export function useHospitalWalletServicePointActions({
           message: `${Number(response.data.processed_count ?? hospitalIds.length).toLocaleString("ko-KR")}개 병의원에 서비스 포인트 ${amount.toLocaleString("ko-KR")} P를 ${completedMode === "grant" ? "지급했습니다." : "회수했습니다."}`,
         });
         refreshRows();
-      } catch {
+      } catch (error) {
         setSubmitError(
-          mode === "grant"
-            ? "서비스 포인트 지급 중 오류가 발생했습니다."
-            : "서비스 포인트 회수 중 오류가 발생했습니다.",
+          error instanceof Error
+            ? error.message
+            : mode === "grant"
+              ? "서비스 포인트 지급 중 오류가 발생했습니다."
+              : "서비스 포인트 회수 중 오류가 발생했습니다.",
         );
       } finally {
         setSubmitting(false);
