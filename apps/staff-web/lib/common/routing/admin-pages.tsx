@@ -219,6 +219,11 @@ export const ADMIN_PAGE_DEFINITIONS: AdminPageDefinition[] = [
     group: "이벤트 노출설정",
   },
   {
+    slug: ["content-manage", "other-exposures"],
+    title: "기타",
+    group: "이벤트 노출설정",
+  },
+  {
     slug: ["content-manage", "reviews"],
     title: "후기",
     group: "이벤트 노출설정",

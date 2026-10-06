@@ -45,6 +45,7 @@ type DataTableProps<T> = {
   onGoPage?: (page: number) => void;
   refreshing?: boolean;
   onRowClick?: (row: T) => void;
+  isRowClickable?: (row: T) => boolean;
   getRowClassName?: (row: T) => string | undefined;
   getRowPlaceholder?: (row: T) => React.ReactNode;
   getRowProps?: (row: T) => Pick<React.HTMLAttributes<HTMLTableRowElement>, "onDragOver" | "onDrop" | "onDragLeave">;
@@ -68,6 +69,7 @@ type DataTableBodyContentProps<T> = {
   emptyText: string;
   skeletonRows: number;
   rowClickable: boolean;
+  isRowClickable?: (row: T) => boolean;
   onRowClick: (row: T) => void;
   getRowClassName?: (row: T) => string | undefined;
   getRowPlaceholder?: (row: T) => React.ReactNode;
@@ -85,6 +87,7 @@ function DataTableBodyContentComponent<T>({
   emptyText,
   skeletonRows,
   rowClickable,
+  isRowClickable,
   onRowClick,
   getRowClassName,
   getRowPlaceholder,
@@ -138,9 +141,10 @@ function DataTableBodyContentComponent<T>({
         ? rows.map((row) => {
             const placeholder = getRowPlaceholder?.(row);
             const isPlaceholder = placeholder !== undefined && placeholder !== null;
+            const clickable = rowClickable && !isPlaceholder && (isRowClickable?.(row) ?? true);
             const rowClassName =
               [
-                rowClickable && !isPlaceholder
+                clickable
                   ? "cursor-pointer hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-brand-500 focus-visible:-outline-offset-2"
                   : "",
                 getRowClassName?.(row) ?? "",
@@ -153,16 +157,15 @@ function DataTableBodyContentComponent<T>({
                 {...getRowProps?.(row)}
                 key={getRowKey(row)}
                 className={rowClassName}
-                tabIndex={rowClickable && !isPlaceholder ? 0 : undefined}
+                tabIndex={clickable ? 0 : undefined}
                 onKeyDown={(event) => {
-                  if (!rowClickable || isPlaceholder || event.target !== event.currentTarget || event.defaultPrevented)
-                    return;
+                  if (!clickable || event.target !== event.currentTarget || event.defaultPrevented) return;
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
                     onRowClick(row);
                   }
                 }}
-                onClick={isPlaceholder ? undefined : () => onRowClick(row)}
+                onClick={clickable ? () => onRowClick(row) : undefined}
               >
                 {isPlaceholder ? (
                   <TableCell colSpan={colCount} className="px-5 py-4 text-center text-theme-sm text-gray-400">
@@ -210,6 +213,7 @@ export function DataTable<T>({
   onGoPage,
   refreshing = false,
   onRowClick,
+  isRowClickable,
   getRowClassName,
   getRowPlaceholder,
 }: DataTableProps<T>) {
@@ -330,6 +334,7 @@ export function DataTable<T>({
               emptyText={emptyText}
               skeletonRows={skeletonRows}
               rowClickable={Boolean(onRowClick)}
+              isRowClickable={isRowClickable}
               onRowClick={handleRowClick}
               getRowClassName={getRowClassName}
               getRowPlaceholder={getRowPlaceholder}

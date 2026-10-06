@@ -1,4 +1,5 @@
 import React from "react";
+import { VideoThumbnail } from "./VideoThumbnail";
 import Link from "next/link";
 import {
   CategoryBadgeList,
@@ -158,20 +159,7 @@ function buildVideoColumns({
       ),
       render: (row) => (
         <div className="flex min-w-0 items-start gap-3">
-          <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-gray-200 bg-gray-50 text-[11px] font-semibold text-gray-400">
-            {row.thumbnailUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element -- runtime storage URL
-              <img
-                src={row.thumbnailUrl}
-                alt={`${row.title} 썸네일`}
-                loading="lazy"
-                decoding="async"
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              "썸네일"
-            )}
-          </div>
+          <VideoThumbnail title={row.title} url={row.thumbnailUrl} />
           <span className="line-clamp-2 min-w-0 font-medium break-words text-gray-800" title={row.title}>
             {row.title}
           </span>

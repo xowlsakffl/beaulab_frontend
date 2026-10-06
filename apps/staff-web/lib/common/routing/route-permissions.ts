@@ -13,7 +13,7 @@ export const STATIC_ADMIN_ROUTE_PERMISSIONS = {
   "/admin-settings/staff": ["beaulab.staff.show"],
   "/admin-settings/db-pricing": ["beaulab.db_pricing.manage"],
   "/admin-settings/ad-pricing": ["beaulab.ad_pricing.manage"],
-  "/admin-settings/event-display-positions": ["beaulab.hospital_event_ad.show"],
+  "/admin-settings/event-display-positions": ["beaulab.event_exposure.show"],
   "/hospital-chatbot/consultations": ["common.access"],
   "/hospital-chatbot/qnas": ["common.access"],
   "/hospital-chatbot/operating-hours": ["common.access"],
@@ -48,10 +48,11 @@ export const STATIC_ADMIN_ROUTE_PERMISSIONS = {
   "/notice-manage/hospital-notices": ["beaulab.notice.show"],
   "/notice-manage/faqs": ["beaulab.faq.show"],
   "/notice-manage/inquiries": ["beaulab.notice.show"],
-  "/content-manage/banners": ["beaulab.notice.show"],
+  "/content-manage/banners": ["beaulab.banner_exposure.show"],
+  "/content-manage/other-exposures": ["beaulab.banner_exposure.show"],
   "/content-manage/exhibitions": ["beaulab.category.manage"],
-  "/content-manage/videos": ["beaulab.video.show"],
-  "/content-manage/reviews": ["beaulab.hospital_review.show"],
+  "/content-manage/videos": ["beaulab.video_exposure.show"],
+  "/content-manage/reviews": ["beaulab.review_exposure.show"],
   "/content-manage/popups": ["beaulab.notice.show"],
   "/content-manage/hashtags": ["beaulab.hashtag.manage"],
   "/content-manage/top-titles": ["beaulab.category.manage"],
@@ -94,6 +95,9 @@ export function getStaticRoutePermissions(path: StaticAdminRoutePath): string[] 
 }
 
 export const ADMIN_ROUTE_PERMISSION_RULES: RoutePermissionRule[] = [
+  { path: "/content-manage/banners/new", requiredPermissions: ["beaulab.banner_exposure.create"] },
+  { path: "/content-manage/banners/[id]", requiredPermissions: ["beaulab.banner_exposure.show"] },
+  { path: "/content-manage/banners/[id]/edit", requiredPermissions: ["beaulab.banner_exposure.update"] },
   { path: "/promotion-manage/hospitals/new", requiredPermissions: [PROMOTION_PERMISSIONS.create] },
   { path: "/promotion-manage/hospitals/[id]", requiredPermissions: [PROMOTION_PERMISSIONS.show] },
   { path: "/promotion-manage/hospitals/[id]/edit", requiredPermissions: [PROMOTION_PERMISSIONS.update] },

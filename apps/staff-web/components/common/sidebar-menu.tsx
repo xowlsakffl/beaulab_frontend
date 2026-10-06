@@ -157,6 +157,7 @@ const hospitalDomainMenu: { main: AppNavItem[]; others: AppNavItem[] } = {
         routeSubItem({ name: "이벤트", path: "/admin-settings/event-display-positions" }),
         routeSubItem({ name: "후기", path: "/content-manage/reviews" }),
         routeSubItem({ name: "동영상", path: "/content-manage/videos" }),
+        routeSubItem({ name: "기타", path: "/content-manage/other-exposures" }),
       ],
     },
     {

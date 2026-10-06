@@ -11,6 +11,10 @@ const contentScopes = [
 const walletScopes = ["hospital-wallets", "hospital-wallet-operations", "hospitals"];
 
 const scopesByResource: Record<string, readonly string[]> = {
+  "banner-exposures": ["banner-exposures", "operation-histories"],
+  "event-exposures": ["event-exposures", "operation-histories"],
+  "review-exposures": ["review-exposures", "operation-histories"],
+  "video-exposures": ["video-exposures", "operation-histories"],
   "remote-consultations": ["remote-consultations"],
   hospitals: [
     "hospitals",

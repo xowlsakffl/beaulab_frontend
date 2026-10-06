@@ -22,6 +22,7 @@ export function ImageUploadPreviewCard({
   showHeader = true,
   required = false,
   mediaCollection,
+  unframed = false,
   className,
 }: {
   id?: string;
@@ -41,6 +42,7 @@ export function ImageUploadPreviewCard({
   showHeader?: boolean;
   required?: boolean;
   mediaCollection?: string;
+  unframed?: boolean;
   className?: string;
 }) {
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -56,7 +58,14 @@ export function ImageUploadPreviewCard({
     <Card
       data-media-collection={mediaCollection}
       tabIndex={-1}
-      className={["min-w-0 rounded-xl border border-gray-200 bg-white p-5", className].filter(Boolean).join(" ")}
+      className={[
+        unframed
+          ? "min-w-0 border-0 bg-transparent p-0 shadow-none"
+          : "min-w-0 rounded-xl border border-gray-200 bg-white p-5",
+        className,
+      ]
+        .filter(Boolean)
+        .join(" ")}
     >
       {showHeader ? (
         <div className="mb-2 min-w-0">

@@ -1,7 +1,8 @@
-import { buildAdminPageMetadata, renderAdminPage } from "@/lib/common/routing/admin-pages";
+import { buildAdminPageMetadata } from "@/lib/common/routing/admin-pages";
+import VideoExposureBoardClient from "@/components/video-exposure/VideoExposureBoardClient";
 
 export const metadata = buildAdminPageMetadata("/content-manage/videos");
 
 export default function ContentVideosPage() {
-  return renderAdminPage("/content-manage/videos");
+  return <VideoExposureBoardClient />;
 }
