@@ -164,7 +164,7 @@ const hospitalDomainMenu: { main: AppNavItem[]; others: AppNavItem[] } = {
       icon: <Settings className={iconClass} />,
       name: "운영 관리",
       subItems: [
-        routeSubItem({ name: "직원 계정 관리", path: "/admin-settings/staff" }),
+        routeSubItem({ name: "직원 관리", path: "/admin-settings/staff" }),
         routeSubItem({ name: "DB 단가비용 설정", path: "/admin-settings/db-pricing" }),
         routeSubItem({ name: "광고비용 설정", path: "/admin-settings/ad-pricing" }),
       ],

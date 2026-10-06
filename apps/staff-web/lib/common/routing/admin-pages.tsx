@@ -269,7 +269,7 @@ export const ADMIN_PAGE_DEFINITIONS: AdminPageDefinition[] = [
   },
   {
     slug: ["admin-settings", "staff"],
-    title: "직원 계정 관리",
+    title: "직원 관리",
     group: "운영 관리",
   },
   {
