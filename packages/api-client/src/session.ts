@@ -35,7 +35,9 @@ export function createWebSession<A extends ActorType>(client: Client, actor: A) 
       sessionStorage.clear(actor);
       return null;
     }
-    if (!response.payload.success || !response.payload.data) throw response.payload;
+    if (!response.payload.success)
+      throw new Error(response.payload.error.message || "로그인 정보를 확인하지 못했습니다. 다시 시도해 주세요.");
+    if (!response.payload.data) throw new Error("로그인 정보를 확인하지 못했습니다. 다시 시도해 주세요.");
     return save(response.payload.data);
   }
   return {

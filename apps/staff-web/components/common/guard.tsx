@@ -17,6 +17,7 @@ type GuardProps = {
 
 export function Guard(props: GuardProps) {
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [retryAttempt, setRetryAttempt] = useState(0);
   const [{ session, isChecking }, setGuardState] = useState<{
     session: StaffSession | null;
     isChecking: boolean;
@@ -31,6 +32,7 @@ export function Guard(props: GuardProps) {
   useEffect(
     () =>
       subscribeStaffSession(() => {
+        setLoadError(null);
         setGuardState({ session: getSession(), isChecking: false });
       }),
     [],
@@ -59,6 +61,7 @@ export function Guard(props: GuardProps) {
       const resolvedSession = session ?? getSession() ?? (await ensureSession());
 
       if (!isMounted) return;
+      setLoadError(null);
 
       if (!resolvedSession) {
         router.replace(`/login${next}`);
@@ -90,9 +93,19 @@ export function Guard(props: GuardProps) {
     return () => {
       isMounted = false;
     };
-  }, [isChecking, next, props.unauthorizedRedirectPath, requiredPermissions, router, session]);
+  }, [isChecking, next, props.unauthorizedRedirectPath, requiredPermissions, retryAttempt, router, session]);
 
-  if (loadError) return <LoadErrorState title="로그인 확인 실패" message={loadError} />;
+  if (loadError)
+    return (
+      <LoadErrorState
+        title="로그인 확인 실패"
+        message={loadError}
+        onRetry={() => {
+          setLoadError(null);
+          setRetryAttempt((attempt) => attempt + 1);
+        }}
+      />
+    );
   if (isChecking) {
     return <SpinnerBlock className="min-h-dvh bg-gray-50" spinnerClassName="size-10" label="관리자 확인 중" />;
   }
