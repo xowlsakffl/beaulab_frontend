@@ -271,12 +271,20 @@ export function formatChatbotNumber(value: number): string {
 }
 
 /**
- * 이용 지표를 보여 줄 수 있나. 수집 시작일이 기간 시작보다 뒤면 그 기간은 수집 전이다.
- * 이벤트가 하나도 없으면(null) 당연히 전이다.
+ * 이용 지표를 보여 줄 수 있나. 수집 시작일이 기간 끝보다 뒤면(또는 이벤트가 없으면) 수집 전이다.
+ *
+ * 기간 일부만 수집됐어도 숫자는 보여 준다. 배포 뒤 한 달 동안 기본 30일 화면이 "수집 전"만
+ * 보이면 쌓이는 데이터를 아무도 못 본다. 대신 어디서부터 센 것인지 옆에 적는다(usageCollectedNote).
  */
-export function usageCollectedForPeriod(collectedSince: string | null, periodFrom: string): boolean {
+export function usageCollectedForPeriod(collectedSince: string | null, periodTo: string): boolean {
   if (!collectedSince) return false;
-  return collectedSince <= periodFrom;
+  return collectedSince <= periodTo;
+}
+
+/** 기간 일부만 수집됐을 때 숫자 옆에 붙일 말. 전부 수집됐으면 null. */
+export function usageCollectedNote(collectedSince: string | null, periodFrom: string): string | null {
+  if (!collectedSince || collectedSince <= periodFrom) return null;
+  return `${collectedSince}부터 수집`;
 }
 
 export const CHATBOT_DASHBOARD_WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"] as const;

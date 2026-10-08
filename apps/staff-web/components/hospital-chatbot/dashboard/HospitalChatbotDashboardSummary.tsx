@@ -6,6 +6,7 @@ import {
   formatChatbotSeconds,
   formatChatbotTrend,
   usageCollectedForPeriod,
+  usageCollectedNote,
   type ChatbotDashboardOverview,
   type ChatbotDashboardSeconds,
 } from "@/lib/hospital-chatbot/dashboard";
@@ -59,7 +60,8 @@ export function HospitalChatbotDashboardSummary({
   }
 
   const { summary, live, funnel, period } = overview;
-  const collected = usageCollectedForPeriod(funnel.collectedSince, period.from);
+  const collected = usageCollectedForPeriod(funnel.collectedSince, period.to);
+  const collectedNote = usageCollectedNote(funnel.collectedSince, period.from);
 
   const items: DashboardSummaryItem[] = [
     {
@@ -83,10 +85,8 @@ export function HospitalChatbotDashboardSummary({
       label: "챗봇 → 상담 전환",
       value: collected ? formatChatbotRatio(funnel.requested, funnel.opened) : "수집 시작 전",
       description: collected
-        ? `열람 ${formatChatbotNumber(funnel.opened)} → 질문 ${formatChatbotNumber(funnel.qnaViewed)} → 상담 ${formatChatbotNumber(funnel.requested)}`
-        : funnel.collectedSince
-          ? `${funnel.collectedSince}부터 수집`
-          : "이용 이벤트가 아직 없습니다",
+        ? `열람 ${formatChatbotNumber(funnel.opened)} → 질문 ${formatChatbotNumber(funnel.qnaViewed)} → 상담 ${formatChatbotNumber(funnel.requested)}${collectedNote ? ` · ${collectedNote}` : ""}`
+        : "이용 이벤트가 아직 없습니다",
     },
     {
       label: "지금 대기 중",
