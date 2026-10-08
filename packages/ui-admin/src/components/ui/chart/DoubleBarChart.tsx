@@ -19,6 +19,8 @@ type DoubleBarChartProps = {
   yAxisStepSize?: number;
   valueFormatter?: (value: number) => string;
   axisValueFormatter?: (value: number) => string;
+  /** 시리즈를 나란히 두지 않고 한 막대에 쌓는다. 구간의 합이 뜻을 가질 때 쓴다. */
+  stacked?: boolean;
 };
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
@@ -91,11 +93,13 @@ export default function DoubleBarChart({
   yAxisStepSize,
   valueFormatter = (value) => `${value}`,
   axisValueFormatter = (value) => `${value}`,
+  stacked = false,
 }: DoubleBarChartProps) {
   const options: ApexOptions = {
     colors,
     chart: {
       type: "bar",
+      stacked,
       height,
       parentHeightOffset: 0,
       toolbar: {
@@ -117,7 +121,7 @@ export default function DoubleBarChart({
     plotOptions: {
       bar: {
         horizontal: false,
-        columnWidth: "32%",
+        columnWidth: stacked ? "60%" : "32%",
         borderRadius: 4,
         borderRadiusApplication: "end",
       },
