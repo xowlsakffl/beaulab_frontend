@@ -165,7 +165,7 @@ const hospitalDomainMenu: { main: AppNavItem[]; others: AppNavItem[] } = {
       name: "운영 관리",
       subItems: [
         routeSubItem({ name: "직원 관리", path: "/admin-settings/staff" }),
-        routeSubItem({ name: "DB 단가비용 설정", path: "/admin-settings/db-pricing" }),
+        routeSubItem({ name: "상담신청 단가", path: "/admin-settings/db-pricing" }),
         routeSubItem({ name: "광고비용 설정", path: "/admin-settings/ad-pricing" }),
       ],
     },

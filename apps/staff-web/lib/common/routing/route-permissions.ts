@@ -7,10 +7,13 @@ export type RoutePermissionRule = {
 };
 
 export const STATIC_ADMIN_ROUTE_PERMISSIONS = {
+  "/notifications": ["common.access"],
   "/admin-settings/profile": ["common.profile.show"],
-  "/admin-settings/harmful-words": ["beaulab.category.manage"],
-  "/admin-settings/nicknames": ["beaulab.user.show"],
+  "/admin-settings/harmful-words": ["beaulab.harmful_word.show", "beaulab.harmful_word.manage"],
+  "/admin-settings/nicknames": ["beaulab.nickname.show", "beaulab.nickname.manage"],
   "/admin-settings/staff": ["beaulab.staff.show"],
+  "/admin-settings/staff/create": ["beaulab.staff.create", "beaulab.staff.permissions_manage"],
+  "/admin-settings/staff/[id]/edit": ["beaulab.staff.show"],
   "/admin-settings/db-pricing": ["beaulab.db_pricing.manage"],
   "/admin-settings/ad-pricing": ["beaulab.ad_pricing.manage"],
   "/admin-settings/event-display-positions": ["beaulab.event_exposure.show"],
@@ -59,7 +62,7 @@ export const STATIC_ADMIN_ROUTE_PERMISSIONS = {
   "/statistics-manage/statistics": ["common.dashboard.show"],
   "/promotion-manage/hospitals": [PROMOTION_PERMISSIONS.show],
   "/promotion-manage/users": ["beaulab.user.show"],
-  "/category-hashtag-manage/categories": ["beaulab.category.manage"],
+  "/category-hashtag-manage/categories": ["beaulab.category.manage", "beaulab.category.status_update"],
   "/category-hashtag-manage/hashtags": ["beaulab.hashtag.manage"],
   "/beauty-dashboard/dashboard": ["beaulab.beauty.show"],
   "/beauty-shop-manage/beauties": ["beaulab.beauty.show"],

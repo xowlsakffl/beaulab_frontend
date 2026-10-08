@@ -6,7 +6,7 @@ import React from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { DateRange } from "react-day-picker";
 import { isApiSuccess } from "@beaulab/types";
-import type { DataTableMeta } from "@beaulab/ui-admin";
+import { X, type DataTableMeta } from "@beaulab/ui-admin";
 
 import { HospitalEventDBsDataTable } from "@/components/hospital-event-db/list/HospitalEventDBsDataTable";
 import { HospitalEventDBsFilterPanel } from "@/components/hospital-event-db/list/HospitalEventDBsFilterPanel";
@@ -184,6 +184,25 @@ export default function HospitalEventDBsTableClient() {
         onApplyFilters={applyFilters}
         onResetFilters={resetFilters}
       />
+
+      {appliedFilters.hospitalEventDBId && (
+        <div className="flex items-center gap-2 text-theme-sm text-gray-600">
+          <span>EDID {appliedFilters.hospitalEventDBId}</span>
+          <button
+            type="button"
+            aria-label="이벤트 DB ID 필터 해제"
+            title="이벤트 DB ID 필터 해제"
+            className="inline-flex size-6 items-center justify-center rounded text-gray-400 hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-2 focus-visible:outline-brand-500"
+            onClick={() => {
+              setPage(1);
+              setDraftFilters((prev) => ({ ...prev, hospitalEventDBId: "" }));
+              setAppliedFilters((prev) => ({ ...prev, hospitalEventDBId: "" }));
+            }}
+          >
+            <X className="size-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       <HospitalEventDBsDataTable
         rows={rows}

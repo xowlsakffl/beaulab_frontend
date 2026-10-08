@@ -26,6 +26,7 @@ import { resolveMediaAssetUrl } from "@/lib/common/media";
 import { api } from "@/lib/common/api";
 import { getSession } from "@/lib/common/auth/session";
 import { LoadErrorState } from "@/components/common/LoadErrorState";
+import { ALLOW_STATUS_BUTTON_CLASS_NAME } from "@/components/common/AllowStatusControls";
 import { formatLocalDateTime as dateTime } from "@/lib/common/date-time";
 import {
   CONSULTATION_PATH,
@@ -291,8 +292,7 @@ export default function ConsultationDetail({
                 <Button
                   key={status}
                   variant={data.approval_status === status ? "brand" : "outline"}
-                  size="sm"
-                  className="h-9 min-w-16 px-3 text-sm"
+                  className={ALLOW_STATUS_BUTTON_CLASS_NAME}
                   aria-label={status === "APPROVED" ? "신청 승인" : label}
                   disabled={pending || !canReview || status === "PENDING" || data.approval_status === status}
                   onClick={() => {

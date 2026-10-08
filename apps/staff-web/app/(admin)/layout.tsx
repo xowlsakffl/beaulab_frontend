@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Guard } from "@/components/common/guard";
 import { NAVIGATION_BADGE_REFRESH_EVENT } from "@/lib/common/api";
 import { subscribeHospitalChatbotQueue } from "@/lib/hospital-chatbot/queue-subscription";
-import { getSession, logout } from "@/lib/common/auth/session";
+import { getSession, logout, subscribeStaffSession } from "@/lib/common/auth/session";
 import {
   fetchNavigationBadges,
   getCachedNavigationBadges,
@@ -24,6 +24,8 @@ import { AppHeader, AppSidebar, useGlobalAlert } from "@beaulab/ui-admin";
 import { WebSessionMonitor } from "@/components/common/WebSessionMonitor";
 import { resolveAdminPageByPath } from "@/lib/common/routing/admin-pages";
 import { PageHeaderExtraProvider } from "@/lib/common/routing/page-header-extra";
+import { NotificationProvider } from "@/components/notification/NotificationProvider";
+import { NotificationDropdown } from "@/components/notification/NotificationDropdown";
 
 interface AdminLayoutProps {
   children: ReactNode;
@@ -42,7 +44,7 @@ function AdminLayoutInner({ children }: AdminLayoutProps) {
   const signingOut = React.useRef(false);
   const router = useRouter();
   const pathname = usePathname();
-  const session = React.useMemo(() => getSession(), []);
+  const session = React.useSyncExternalStore(subscribeStaffSession, getSession, () => null);
   const permissions = React.useMemo(() => session?.auth?.permissions ?? [], [session]);
   const sidebarMenus = React.useMemo(() => buildStaffSidebarMenus(permissions), [permissions]);
   const availableDomains = React.useMemo(
@@ -118,40 +120,48 @@ function AdminLayoutInner({ children }: AdminLayoutProps) {
   }, [activeDomain, availableDomains]);
 
   return (
-    <PageHeaderExtraProvider onChange={setPageHeaderExtra}>
-      <WebSessionMonitor />
-      <div className="h-dvh w-full overflow-hidden bg-gray-50">
-        <AdminSidebarNavigation
-          permissions={permissions}
-          staffId={profile?.id ?? ""}
-          activeDomain={activeDomain}
-          availableDomains={availableDomains}
-          brandHref={brandHref}
-          onDomainChange={setActiveDomain}
-        />
-        <div className="ml-[290px] flex h-dvh min-w-0 flex-col overflow-hidden">
-          <div className="flex h-full min-w-0 flex-col overflow-x-auto overflow-y-hidden">
-            <div className="flex h-full min-w-[1370px] flex-col">
-              <AppHeader
-                pageTitle={headerTitle}
-                headerActions={pageHeaderExtra}
-                showSearch={false}
-                notifications={null}
-                userMenu={{
-                  name: displayName,
-                  subtitle,
-                  description,
-                  avatarSrc: "/images/user/owner.png",
-                  actionItems: [{ label: "내 프로필", href: "/admin-settings/profile" }],
-                  signOutItem: { label: "로그아웃", onClick: handleSignOut },
-                }}
-              />
-              <main className="mx-auto min-h-0 w-full max-w-[1800px] flex-1 overflow-y-auto px-4 py-5">{children}</main>
+    <NotificationProvider key={String(profile?.id ?? "")} staffId={String(profile?.id ?? "")}>
+      <PageHeaderExtraProvider onChange={setPageHeaderExtra}>
+        <WebSessionMonitor />
+        <div className="h-dvh w-full overflow-hidden bg-white">
+          <AdminSidebarNavigation
+            permissions={permissions}
+            staffId={profile?.id ?? ""}
+            activeDomain={activeDomain}
+            availableDomains={availableDomains}
+            brandHref={brandHref}
+            onDomainChange={setActiveDomain}
+          />
+          <div className="ml-[290px] flex h-dvh min-w-0 flex-col overflow-hidden">
+            <div className="flex h-full min-w-0 flex-col overflow-x-auto overflow-y-hidden">
+              <div className="flex h-full min-w-[1370px] flex-col">
+                <AppHeader
+                  pageTitle={pathname === "/notifications" ? "전체 알림" : headerTitle}
+                  headerActions={
+                    <>
+                      {pageHeaderExtra}
+                      <NotificationDropdown />
+                    </>
+                  }
+                  showSearch={false}
+                  notifications={null}
+                  userMenu={{
+                    name: displayName,
+                    subtitle,
+                    description,
+                    actionItems: [{ label: "내 프로필", href: "/admin-settings/profile" }],
+                    signOutItem: { label: "로그아웃", onClick: handleSignOut },
+                  }}
+                />
+                <main className="mx-auto min-h-0 w-full max-w-[1800px] flex-1 overflow-y-auto px-4 py-5">
+                  {children}
+                </main>
+              </div>
             </div>
           </div>
         </div>
-      </div>
-    </PageHeaderExtraProvider>
+      </PageHeaderExtraProvider>
+    </NotificationProvider>
   );
 }
 

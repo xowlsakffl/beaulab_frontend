@@ -68,7 +68,7 @@ export async function fetchCategorySelectorItems({
         {
           domain,
           status: normalizedStatus,
-          ...(usage && parentId === null ? { usage } : {}),
+          ...(usage ? { usage } : {}),
           ...(trimmedQuery ? { q: trimmedQuery, per_page: perPage ?? 12 } : {}),
           ...(!trimmedQuery && perPage ? { per_page: perPage } : {}),
           ...(depth ? { depth } : {}),

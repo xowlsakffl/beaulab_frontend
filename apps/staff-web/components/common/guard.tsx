@@ -2,7 +2,7 @@
 
 import { ReactNode, useEffect, useMemo, useState } from "react";
 import { hasPermission, hasAnyPermission } from "@beaulab/auth";
-import { ensureSession, getSession } from "@/lib/common/auth/session";
+import { ensureSession, getSession, subscribeStaffSession } from "@/lib/common/auth/session";
 import { usePathname, useRouter } from "next/navigation";
 import { StaffSession } from "@beaulab/types";
 import { SpinnerBlock } from "@beaulab/ui-admin";
@@ -27,6 +27,14 @@ export function Guard(props: GuardProps) {
 
   const router = useRouter();
   const pathname = usePathname();
+
+  useEffect(
+    () =>
+      subscribeStaffSession(() => {
+        setGuardState({ session: getSession(), isChecking: false });
+      }),
+    [],
+  );
 
   const next = useMemo(() => (pathname ? `?next=${encodeURIComponent(pathname)}` : ""), [pathname]);
   const routePermissionRule = useMemo(

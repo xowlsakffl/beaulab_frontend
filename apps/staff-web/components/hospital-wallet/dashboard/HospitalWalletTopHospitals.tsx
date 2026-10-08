@@ -105,7 +105,7 @@ export function HospitalWalletTopHospitals() {
           series={[{ name: "소진 포인트", data: rows.map((row) => row.usedPoints) }]}
           colors={[WALLET_DASHBOARD_CHART_COLORS[3]]}
           height={320}
-          minWidth={720}
+          minWidth={0}
           barHeight="28%"
           valueFormatter={formatWalletDashboardPoints}
           axisValueFormatter={formatWalletDashboardCompactPoints}

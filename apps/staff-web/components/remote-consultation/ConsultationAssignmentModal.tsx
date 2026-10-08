@@ -21,7 +21,14 @@ import { formatBusinessNumberInput } from "@/lib/common/business-number";
 import { useListData } from "@/hooks/common/useListData";
 import type { Category } from "@/lib/remote-consultation/types";
 
-type Hospital = { id: number; name: string; business_number: string | null; categories: Category[] };
+type Hospital = {
+  id: number;
+  name: string;
+  business_number: string | null;
+  categories: Category[];
+  can_assign: boolean;
+  disabled_reason: string | null;
+};
 
 export function ConsultationAssignmentModal({
   consultationId,
@@ -113,7 +120,7 @@ export function ConsultationAssignmentModal({
               }
             }}
             onRowClick={(row) => {
-              if (!pending && !refreshing) toggle(row.id);
+              if (!pending && !refreshing && row.can_assign) toggle(row.id);
             }}
             columns={[
               {
@@ -126,7 +133,12 @@ export function ConsultationAssignmentModal({
                     <FormCheckbox
                       ariaLabel={`${row.name} 선택`}
                       checked={selected.includes(row.id)}
-                      disabled={pending || refreshing || (!selected.includes(row.id) && selected.length >= remaining)}
+                      disabled={
+                        !row.can_assign ||
+                        pending ||
+                        refreshing ||
+                        (!selected.includes(row.id) && selected.length >= remaining)
+                      }
                       onChange={() => toggle(row.id)}
                       className="size-4"
                     />
@@ -137,7 +149,12 @@ export function ConsultationAssignmentModal({
               {
                 key: "name",
                 header: "병의원",
-                render: (row) => row.name,
+                render: (row) => (
+                  <div>
+                    {row.name}
+                    {row.disabled_reason && <p className="mt-1 text-xs text-error-500">{row.disabled_reason}</p>}
+                  </div>
+                ),
               },
               {
                 key: "business_number",

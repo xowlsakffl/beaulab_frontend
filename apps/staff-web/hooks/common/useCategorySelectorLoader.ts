@@ -16,10 +16,9 @@ export function useCategorySelectorLoader() {
       depth,
     }: CategorySelectorLoadParams): Promise<CategorySelectorItem[]> => {
       try {
-        const isRootRequest = parentId === undefined || parentId === null;
         const items = await fetchCategorySelectorItems({
           domain: section.domain,
-          usage: isRootRequest ? section.usage : null,
+          usage: section.usage,
           parentId: parentId ?? null,
           query,
           perPage,

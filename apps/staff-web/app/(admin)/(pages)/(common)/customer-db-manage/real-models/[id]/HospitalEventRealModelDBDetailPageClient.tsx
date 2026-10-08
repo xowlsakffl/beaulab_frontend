@@ -24,6 +24,7 @@ import {
   type MediaPreviewState,
 } from "@/components/common/MediaPreviewModal";
 import { LoadErrorState } from "@/components/common/LoadErrorState";
+import { ALLOW_STATUS_BUTTON_CLASS_NAME } from "@/components/common/AllowStatusControls";
 import { api, isApiRequestCanceledError } from "@/lib/common/api";
 import { getSession } from "@/lib/common/auth/session";
 import { STAFF_STATUS_PERMISSIONS } from "@/lib/common/status-permissions";
@@ -322,10 +323,9 @@ function StatusButton({
     <Button
       type="button"
       variant={isCurrent ? "brand" : "outline"}
-      size="sm"
       disabled={isCurrent || updatingStatus !== null}
       onClick={() => onStatusChange(value)}
-      className="h-9 min-w-16 px-3 text-sm"
+      className={ALLOW_STATUS_BUTTON_CLASS_NAME}
     >
       {updatingStatus === value ? "처리중" : label}
     </Button>

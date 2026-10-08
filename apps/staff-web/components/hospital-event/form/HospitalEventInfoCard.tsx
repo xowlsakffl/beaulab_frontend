@@ -3,7 +3,6 @@
 import React from "react";
 import type { DateRange } from "react-day-picker";
 import {
-  Button,
   Card,
   DateRangeFilterDropdown,
   FormCheckbox,
@@ -11,14 +10,9 @@ import {
   HelpPopover,
   InputField,
   Label,
-  Modal,
-  ModalBody,
-  ModalFooter,
-  ModalHeader,
-  ModalPanel,
-  ModalTitle,
   SegmentedTabs,
 } from "@beaulab/ui-admin";
+import { EventConsultationPrice } from "@/components/consultation-pricing/EventConsultationPrice";
 
 import { HospitalEventInlineImageFileField } from "@/components/hospital-event/form/HospitalEventMediaFields";
 import { HospitalEventBeforeAfterPhotos } from "./HospitalEventBeforeAfterPhotos";
@@ -34,7 +28,6 @@ import {
   HOSPITAL_EVENT_PROCEDURE_TARGET_MAX_COUNT,
   HOSPITAL_EVENT_PAGE_IMAGE_HELPER_TEXT,
   HOSPITAL_EVENT_THUMBNAIL_HELPER_TEXT,
-  calculateHospitalEventDBBasePrice,
   formatNumberInput,
   parseNumberInput,
   type HospitalEventFieldName,
@@ -108,9 +101,7 @@ export function EventInfoCard({
 }) {
   const eventDatePickerRef = React.useRef<HTMLDivElement | null>(null);
   const [isEventDatePickerOpen, setIsEventDatePickerOpen] = React.useState(false);
-  const [consultationPriceResetValue, setConsultationPriceResetValue] = React.useState<number | null>(null);
   const eventPriceValue = parseNumberInput(form.event_price);
-  const baseConsultationPrice = calculateHospitalEventDBBasePrice(eventPriceValue);
   const eventDateRange = React.useMemo<DateRange | undefined>(() => {
     if (!form.event_start_at) return undefined;
 
@@ -158,20 +149,6 @@ export function EventInfoCard({
     },
     [form.event_start_at, onFieldChange],
   );
-
-  const handleConsultationPriceBlur = React.useCallback(() => {
-    const consultationPrice = parseNumberInput(form.consultation_price);
-    if (!form.consultation_price.trim() || consultationPrice >= baseConsultationPrice) return;
-
-    setConsultationPriceResetValue(baseConsultationPrice);
-  }, [baseConsultationPrice, form.consultation_price]);
-
-  const confirmConsultationPriceReset = React.useCallback(() => {
-    if (consultationPriceResetValue === null) return;
-
-    onFieldChange("consultation_price", formatNumberInput(String(consultationPriceResetValue)));
-    setConsultationPriceResetValue(null);
-  }, [consultationPriceResetValue, onFieldChange]);
 
   return (
     <>
@@ -323,18 +300,11 @@ export function EventInfoCard({
                 </div>
               </InlineField>
               <InlineField label="상담신청단가" error={errors.consultation_price} target="consultation_price">
-                <div className="space-y-1">
-                  <PriceInput
-                    value={form.consultation_price}
-                    onChange={(value) => onFieldChange("consultation_price", value)}
-                    onBlur={handleConsultationPriceBlur}
-                    error={Boolean(errors.consultation_price)}
-                    unit="P (POINT)"
-                  />
-                  <p className="text-xs text-gray-500">
-                    * 기준 단가보다 높게 책정하여 이벤트 진행 가능하지만, 해당 건의 환불이 불가능합니다.
-                  </p>
-                </div>
+                <EventConsultationPrice
+                  categoryId={form.primary_category_id}
+                  eventPrice={eventPriceValue}
+                  onResolved={(price) => onFieldChange("consultation_price", price)}
+                />
               </InlineField>
             </div>
           </div>
@@ -427,28 +397,6 @@ export function EventInfoCard({
           ) : null}
         </div>
       </Card>
-      <Modal
-        isOpen={consultationPriceResetValue !== null}
-        onClose={confirmConsultationPriceReset}
-        showCloseButton={false}
-        className="mx-4 w-full max-w-md"
-      >
-        <ModalPanel>
-          <ModalHeader className="pr-0">
-            <ModalTitle>상담신청단가 확인</ModalTitle>
-          </ModalHeader>
-          <ModalBody className="mt-5">
-            <p className="text-sm leading-6 font-medium text-gray-800">
-              기준 단가보다 낮게 설정할 수 없어요. 최소 기준 단가로 되돌릴게요.
-            </p>
-          </ModalBody>
-          <ModalFooter>
-            <Button type="button" variant="brand" onClick={confirmConsultationPriceReset}>
-              확인
-            </Button>
-          </ModalFooter>
-        </ModalPanel>
-      </Modal>
     </>
   );
 }

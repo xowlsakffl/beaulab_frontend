@@ -3,6 +3,7 @@ import React from "react";
 import type { DateRange } from "react-day-picker";
 
 import { Can } from "@/components/common/guard";
+import { useHospitalDepartments } from "@/hooks/hospital/useHospitalDepartments";
 import {
   Button,
   Card,
@@ -15,7 +16,6 @@ import {
 import {
   ALLOW_STATUS_OPTIONS,
   DATE_PRESET_OPTIONS,
-  HOSPITAL_DEPARTMENT_OPTIONS,
   HOSPITAL_STATUS_OPTIONS,
   type DateFilterKey,
   type DatePresetKey,
@@ -79,10 +79,16 @@ export function HospitalsFilterPanel({
   onApplyFilters,
   onResetFilters,
 }: HospitalsFilterPanelProps) {
+  const departments = useHospitalDepartments();
   const inlineLabelClass = "staff-filter-inline-label";
 
   return (
     <Card className="min-w-0 rounded-xl p-3">
+      {departments.error && (
+        <p role="alert" className="mb-3 text-sm text-error-500">
+          {departments.error}
+        </p>
+      )}
       <div className="grid min-w-0 gap-x-4 gap-y-3 md:grid-cols-2 xl:grid-cols-4">
         <div className="staff-filter-row">
           <span className={inlineLabelClass}>기간</span>
@@ -112,7 +118,7 @@ export function HospitalsFilterPanel({
             hideLabel
             containerRef={departmentDropdownRef}
             selectedValues={draftFilters.departments}
-            options={HOSPITAL_DEPARTMENT_OPTIONS}
+            options={departments.allOptions}
             isOpen={isDepartmentDropdownOpen}
             onToggleOpen={onToggleDepartmentDropdown}
             onToggleValue={onToggleDepartment}

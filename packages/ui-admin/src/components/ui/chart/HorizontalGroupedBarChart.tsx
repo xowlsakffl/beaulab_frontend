@@ -31,6 +31,7 @@ export default function HorizontalGroupedBarChart({
     chart: {
       type: "bar",
       height,
+      parentHeightOffset: 0,
       toolbar: {
         show: false,
       },
@@ -152,10 +153,12 @@ export default function HorizontalGroupedBarChart({
   };
 
   return (
-    <div className="tailadmin-chart-with-static-tooltip custom-scrollbar max-w-full overflow-x-auto">
+    <div
+      className={`tailadmin-chart-with-static-tooltip max-w-full min-w-0 ${minWidth > 0 ? "custom-scrollbar overflow-x-auto" : "overflow-visible"}`}
+    >
       <style>{CHART_TOOLTIP_STYLES}</style>
       <div style={{ minWidth }}>
-        <ReactApexChart options={options} series={series} type="bar" height={height} />
+        <ReactApexChart options={options} series={series} type="bar" height={height} width="100%" />
       </div>
     </div>
   );

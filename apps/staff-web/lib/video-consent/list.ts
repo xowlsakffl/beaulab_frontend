@@ -1,6 +1,6 @@
 import { parseDateParam } from "@/lib/common/date-range-filter";
 import { type TableSortState } from "@/lib/common/sort";
-import { HOSPITAL_DEPARTMENT_OPTIONS, HOSPITAL_STATUS_OPTIONS } from "@/lib/hospital/list";
+import { HOSPITAL_STATUS_OPTIONS } from "@/lib/hospital/list";
 
 export type VideoConsentRow = {
   id: number;
@@ -65,7 +65,9 @@ export function parseVideoConsentQuery(params: URLSearchParams): VideoConsentQue
   const page = Number(params.get("page"));
   return {
     q: (params.get("q") ?? "").trim().slice(0, 100),
-    departments: selected("department", HOSPITAL_DEPARTMENT_OPTIONS),
+    departments: [
+      ...new Set((params.get("department") ?? "").split(",").filter((value) => /^[A-Z0-9_]{1,30}$/.test(value))),
+    ],
     statuses: selected("status", HOSPITAL_STATUS_OPTIONS),
     start_date: validRange && parseDateParam(start) ? start : "",
     end_date: validRange && parseDateParam(end) ? end : "",

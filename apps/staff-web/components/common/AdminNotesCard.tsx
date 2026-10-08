@@ -41,7 +41,9 @@ export function AdminNotesCard<TNote extends AdminNotesCardItem>({
     <Card className={className}>
       <div className={`relative mb-4 min-h-7 border-b border-gray-200 pb-3 ${onAdd ? "pr-9" : ""}`}>
         <h3 className="text-sm font-bold text-gray-900">관리자 메모</h3>
-        {onAdd ? <AddCircleButton label="관리자 메모 추가" onClick={onAdd} className="absolute top-0 right-0" /> : null}
+        {onAdd ? (
+          <AddCircleButton label="관리자 메모 추가" onClick={onAdd} className="absolute -top-1 right-0" />
+        ) : null}
       </div>
 
       {loading ? (

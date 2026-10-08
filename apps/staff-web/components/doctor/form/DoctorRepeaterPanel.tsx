@@ -40,9 +40,9 @@ export function RepeaterPanel({
 
   return (
     <Card className={cx(cardClassName, "h-full")} data-field-target={field} tabIndex={-1}>
-      <div className="flex h-full min-h-48 flex-col">
+      <div>
         <h3 className="mb-4 text-sm font-bold text-gray-900">{title}</h3>
-        <div className="flex-1 space-y-2">
+        <div className="space-y-2">
           {displayValues.map((value, index) => (
             <div key={`${field}-${index}`} className="flex items-center gap-2">
               <div className="min-w-0 flex-1">
@@ -59,16 +59,15 @@ export function RepeaterPanel({
                   className="size-7"
                   aria-label={`${title} 삭제`}
                 />
-              ) : (
-                <span className="size-7 shrink-0" aria-hidden="true" />
-              )}
+              ) : null}
             </div>
           ))}
         </div>
 
-        <div className="mt-auto flex flex-col items-center pt-3">
+        <div className="space-y-2 pt-2">
           <AddCircleButton
             label={`${title} 추가`}
+            fullWidth
             onClick={() => {
               if (!canAddItem) return;
               onChange([...displayValues, ""]);

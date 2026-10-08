@@ -47,7 +47,7 @@
   }
   body {
     min-height: 100%;
-    @apply font-notosans relative z-1 bg-gray-50 font-normal;
+    @apply font-notosans relative z-1 bg-white font-normal;
   }
 
   html.admin-shell-scroll-lock,

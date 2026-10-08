@@ -97,6 +97,7 @@ export default function DoubleBarChart({
     chart: {
       type: "bar",
       height,
+      parentHeightOffset: 0,
       toolbar: {
         show: false,
       },
@@ -203,7 +204,9 @@ export default function DoubleBarChart({
   };
 
   return (
-    <div className="tailadmin-chart-with-static-tooltip tailadmin-chart-with-vertical-bar-hit-areas tailadmin-chart-with-hidden-zero-bars custom-scrollbar max-w-full overflow-x-auto">
+    <div
+      className={`tailadmin-chart-with-static-tooltip tailadmin-chart-with-vertical-bar-hit-areas tailadmin-chart-with-hidden-zero-bars max-w-full min-w-0 ${minWidth > 0 ? "custom-scrollbar overflow-x-auto" : "overflow-visible"}`}
+    >
       <style>{`
         ${CHART_TOOLTIP_STYLES}
         .tailadmin-chart-with-vertical-bar-hit-areas .apexcharts-bar-area:not(.beaulab-bar-hit-area) {
@@ -221,8 +224,8 @@ export default function DoubleBarChart({
           opacity: 0 !important;
         }
       `}</style>
-      <div className="-ml-1" style={{ minWidth }}>
-        <ReactApexChart options={options} series={series} type="bar" height={height} />
+      <div className={minWidth > 0 ? "-ml-1" : "w-full min-w-0"} style={{ minWidth }}>
+        <ReactApexChart options={options} series={series} type="bar" height={height} width="100%" />
       </div>
     </div>
   );

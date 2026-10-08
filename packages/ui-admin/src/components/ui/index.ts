@@ -17,6 +17,3 @@ export { default as StatusBadge } from "./badge/Badge";
 export { getBadgeColorClassName, StatusValueBadge } from "./badge/Badge";
 export type { BadgeColor, BadgeProps, BadgeSize, BadgeVariant, StatusValueBadgeProps } from "./badge/Badge";
 export * from "./badge/CategoryBadgeList";
-export * from "./images/ResponsiveImage";
-export * from "./images/ThreeColumnImageGrid";
-export * from "./images/TwoColumnImageGrid";

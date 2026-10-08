@@ -97,7 +97,10 @@ export default function EventAdEditPageClient() {
 
       setReadyState({
         detail,
-        selectedPlacement,
+        selectedPlacement: {
+          ...selectedPlacement,
+          cost: Number(detail.cost ?? 0) > 0 ? Number(detail.cost) : selectedPlacement.cost,
+        },
         selectedCategory: normalizeDetailCategory(detail),
         selectedWeek: buildDetailWeek(detail, selectedPlacement),
       });

@@ -10,7 +10,8 @@ import {
   STANDARD_DATE_PRESET_OPTIONS,
   type StandardDatePresetKey,
 } from "@/lib/common/date-range-filter";
-import { HOSPITAL_DEPARTMENT_OPTIONS, HOSPITAL_STATUS_OPTIONS } from "@/lib/hospital/list";
+import { HOSPITAL_STATUS_OPTIONS } from "@/lib/hospital/list";
+import { useHospitalDepartments } from "@/hooks/hospital/useHospitalDepartments";
 import type { VideoConsentFilters } from "@/lib/video-consent/list";
 
 type Props = {
@@ -21,6 +22,7 @@ type Props = {
 };
 
 export function VideoConsentsFilterPanel({ filters, onChange, onSearch, onReset }: Props) {
+  const departments = useHospitalDepartments();
   const [open, setOpen] = React.useState<"date" | "departments" | "statuses" | null>(null);
   const dateRef = React.useRef<HTMLDivElement | null>(null);
   const departmentRef = React.useRef<HTMLDivElement | null>(null);
@@ -44,6 +46,11 @@ export function VideoConsentsFilterPanel({ filters, onChange, onSearch, onReset 
 
   return (
     <Card className="min-w-0 rounded-xl p-3">
+      {departments.error && (
+        <p role="alert" className="mb-3 text-sm text-error-500">
+          {departments.error}
+        </p>
+      )}
       <form
         className="grid min-w-0 gap-x-4 gap-y-3 md:grid-cols-2 xl:grid-cols-4"
         onSubmit={(event) => {
@@ -78,7 +85,7 @@ export function VideoConsentsFilterPanel({ filters, onChange, onSearch, onReset 
         </div>
         {(
           [
-            { key: "departments", label: "분과", options: HOSPITAL_DEPARTMENT_OPTIONS, ref: departmentRef },
+            { key: "departments", label: "분과", options: departments.allOptions, ref: departmentRef },
             { key: "statuses", label: "병의원상태", options: HOSPITAL_STATUS_OPTIONS, ref: statusRef },
           ] as const
         ).map(({ key, label, options, ref }) => (

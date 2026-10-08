@@ -14,7 +14,7 @@ import {
   type CategorySelectorLoadParams,
 } from "@beaulab/ui-admin";
 
-import { HOSPITAL_DEPARTMENT_OPTIONS } from "@/lib/hospital/list";
+import { useHospitalDepartments } from "@/hooks/hospital/useHospitalDepartments";
 import { type HospitalCategoryItem, type HospitalFeatureItem } from "@/lib/hospital/detail";
 import { groupMedicalCategorySelectorItems } from "@/lib/common/category";
 import {
@@ -27,6 +27,7 @@ import {
 } from "@/lib/hospital/form";
 
 const cardClassName = "rounded-xl border border-gray-200 bg-white p-5";
+const labelClassName = "mb-0 text-xs font-semibold text-gray-500";
 
 const operationDayLabels: Array<[HospitalOperationDayKey, string]> = [
   ["mon", "월"],
@@ -138,6 +139,7 @@ export function HospitalOperationEditCard({
   onToggleCategory: (categoryId: number, checked: boolean) => void;
   onToggleFeature: (featureId: number, checked: boolean) => void;
 }) {
+  const departments = useHospitalDepartments(form.department);
   const updateOperationHours = (
     dayKey: HospitalOperationDayKey,
     patch: Partial<HospitalOperationHoursFormValues[HospitalOperationDayKey]>,
@@ -162,21 +164,29 @@ export function HospitalOperationEditCard({
 
   return (
     <Card className={cardClassName}>
-      <h3 className="mb-5 text-sm font-bold text-gray-900">운영정보</h3>
+      <h3 className="mb-8 text-sm font-bold text-gray-900">운영정보</h3>
       <div className="grid grid-cols-[minmax(14rem,0.8fr)_minmax(16rem,1fr)_minmax(18rem,1fr)_minmax(24rem,1.3fr)] gap-10">
         <div className="space-y-6">
-          <div className="space-y-2">
-            <Label htmlFor="department">분과</Label>
+          <div className="flex flex-col gap-3">
+            <Label htmlFor="department" className={labelClassName}>
+              분과
+            </Label>
             <Select
               id="department"
               name="department"
               value={form.department}
               placeholder="병의원 분과를 선택해 주세요."
-              options={HOSPITAL_DEPARTMENT_OPTIONS}
+              options={departments.options}
+              disabled={departments.loading || !!departments.error}
               onChange={(value) => onFieldChange("department", value)}
               className="h-11 bg-white px-4 py-2.5"
             />
             {errors.department ? <p className="text-xs text-error-500">{errors.department}</p> : null}
+            {departments.error && (
+              <p role="alert" className="text-xs text-error-500">
+                {departments.error}
+              </p>
+            )}
           </div>
 
           <HospitalCategorySelect
@@ -197,8 +207,10 @@ export function HospitalOperationEditCard({
           onToggleFeature={onToggleFeature}
         />
 
-        <div className="space-y-2">
-          <Label htmlFor="description">병의원소개</Label>
+        <div className="flex flex-col gap-3">
+          <Label htmlFor="description" className={labelClassName}>
+            병의원소개
+          </Label>
           <FormTextArea
             id="description"
             name="description"
@@ -212,8 +224,8 @@ export function HospitalOperationEditCard({
         </div>
 
         <div className="space-y-5">
-          <div id="operation_hours" className="space-y-2">
-            <Label>
+          <div id="operation_hours" className="flex flex-col gap-3">
+            <Label className={labelClassName}>
               진료시간
               <RequiredMark />
             </Label>
@@ -254,8 +266,10 @@ export function HospitalOperationEditCard({
             {errors.operation_hours ? <p className="text-xs text-error-500">{errors.operation_hours}</p> : null}
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="direction">오시는 길</Label>
+          <div className="flex flex-col gap-3">
+            <Label htmlFor="direction" className={labelClassName}>
+              오시는 길
+            </Label>
             <FormTextArea
               id="direction"
               name="direction"
@@ -349,8 +363,8 @@ function HospitalCategorySelect({
   return (
     <div ref={containerRef} className="space-y-2" data-field-target="category_ids" tabIndex={-1}>
       <div className="flex items-center justify-between gap-3">
-        <Label htmlFor="category_selector" className="mb-0">
-          진료과목 <span className="text-xs text-gray-500">(최대 {HOSPITAL_CATEGORY_MAX_SELECTION}개)</span>
+        <Label htmlFor="category_selector" className={labelClassName}>
+          진료과목
         </Label>
         <span className="text-xs text-gray-500">
           선택 {selectedIds.length}/{HOSPITAL_CATEGORY_MAX_SELECTION}
@@ -466,13 +480,13 @@ function HospitalFeatureCheckboxes({
   return (
     <div className="space-y-3" data-field-target="feature_ids" tabIndex={-1}>
       <div className="flex flex-wrap items-center gap-2">
-        <p className="text-sm text-gray-900">
+        <p className={labelClassName}>
           병의원정보
           <RequiredMark />
         </p>
         {error ? <p className="text-xs text-error-500">{error}</p> : null}
       </div>
-      <div className="rounded-xl bg-white p-5">
+      <div className="rounded-xl bg-white">
         {isLoading ? (
           <p className="text-sm text-gray-500">불러오는 중</p>
         ) : loadError ? (

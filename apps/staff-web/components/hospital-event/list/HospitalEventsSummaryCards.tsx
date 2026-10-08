@@ -1,7 +1,6 @@
 "use client";
 
 import { SummaryCardsGrid, SummaryCountCard } from "@/components/common/SummaryCountCard";
-import { STATUS_BADGE_COLORS } from "@/lib/common/status-badge-colors";
 import type { HospitalEventSummary } from "@/lib/hospital-event/list";
 import {
   BadgeCheck,
@@ -12,7 +11,6 @@ import {
   CircleX,
   SearchCheck,
   Send,
-  type BadgeColor,
   type LucideIcon,
 } from "@beaulab/ui-admin";
 
@@ -30,7 +28,6 @@ type HospitalEventSummaryCard = {
   label: string;
   value: number | string;
   icon: LucideIcon;
-  color?: BadgeColor;
 };
 
 export function HospitalEventsSummaryCards({ summary, activeKey = null, onSelect }: HospitalEventsSummaryCardsProps) {
@@ -64,28 +61,24 @@ export function HospitalEventsSummaryCards({ summary, activeKey = null, onSelect
       label: "신청",
       value: summary?.pending_events ?? "-",
       icon: Send,
-      color: STATUS_BADGE_COLORS.pending,
     },
     {
       key: "reviewing",
       label: "검수",
       value: summary?.reviewing_events ?? "-",
       icon: SearchCheck,
-      color: STATUS_BADGE_COLORS.reviewing,
     },
     {
       key: "approved",
       label: "승인",
       value: summary?.approved_events ?? "-",
       icon: BadgeCheck,
-      color: STATUS_BADGE_COLORS.approved,
     },
     {
       key: "rejected",
       label: "반려",
       value: summary?.rejected_events ?? "-",
       icon: CircleX,
-      color: STATUS_BADGE_COLORS.rejected,
     },
   ];
 
@@ -98,7 +91,6 @@ export function HospitalEventsSummaryCards({ summary, activeKey = null, onSelect
           value={card.value}
           unit="개"
           icon={card.icon}
-          iconColor={card.color}
           pressed={activeKey === card.key}
           onClick={() => onSelect?.(card.key)}
         />

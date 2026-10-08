@@ -3,8 +3,6 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import React from "react";
 
-import { GridShape } from "../common";
-
 type ErrorStatusContent = {
   title: string;
   description: ReactNode;
@@ -60,8 +58,6 @@ export function ErrorStatusPage({ code }: ErrorStatusPageProps) {
 
   return (
     <div className="relative z-1 flex min-h-screen items-center justify-center overflow-hidden bg-white px-6 py-12">
-      <GridShape />
-
       <main className="relative z-10 mx-auto flex w-full max-w-[560px] flex-col items-center text-center">
         <div className="relative mb-8">
           <div className="absolute inset-x-6 top-1/2 h-10 -translate-y-1/2 rounded-full bg-brand-50" />

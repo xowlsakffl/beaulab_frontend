@@ -237,22 +237,6 @@ export function calculateHospitalEventDiscountRate(normalPrice: number, eventPri
   return Math.max(0, Math.round((1 - eventPrice / normalPrice) * 100));
 }
 
-export function calculateHospitalEventDBBasePrice(eventPrice: number): number {
-  if (eventPrice <= 50000) return 10000;
-  if (eventPrice <= 100000) return 12500;
-  if (eventPrice <= 200000) return 15000;
-  if (eventPrice <= 300000) return 17500;
-  if (eventPrice <= 500000) return 20000;
-  if (eventPrice <= 800000) return 22500;
-  if (eventPrice <= 1000000) return 25000;
-  if (eventPrice <= 1500000) return 27500;
-  if (eventPrice <= 2500000) return 30000;
-  if (eventPrice <= 3000000) return 32500;
-  if (eventPrice <= 4000000) return 37500;
-
-  return 40000;
-}
-
 export function mapHospitalEventDetailToForm(item: HospitalEventApiItem): HospitalEventFormValues {
   const categories = (item.categories ?? []).filter((category) => Number(category.id ?? 0) > 0);
   const primaryCategoryId =
@@ -356,8 +340,6 @@ export function validateCreateHospitalEventForm(
   }
   const normalPrice = parseNumberInput(form.normal_price);
   const eventPrice = parseNumberInput(form.event_price);
-  const consultationPrice = parseNumberInput(form.consultation_price);
-  const baseConsultationPrice = calculateHospitalEventDBBasePrice(eventPrice);
 
   if (!form.hospital_id) errors.hospital_id = "병의원을 선택해 주세요.";
   if (form.category_ids.length === 0) errors.category_ids = "카테고리를 1개 이상 선택해 주세요.";
@@ -376,8 +358,8 @@ export function validateCreateHospitalEventForm(
   if (normalPrice > 0 && eventPrice > 0 && eventPrice * 100 < normalPrice * 51) {
     errors.event_price = "할인율은 49%를 초과할 수 없습니다.";
   }
-  if (form.consultation_price.trim() && consultationPrice < baseConsultationPrice) {
-    errors.consultation_price = "상담 신청 단가는 기준 단가보다 낮게 설정할 수 없습니다.";
+  if (!form.consultation_price.trim()) {
+    errors.consultation_price = "상담신청 단가를 확인한 뒤 저장해 주세요.";
   }
   if (!thumbnailImage && !options.hasExistingThumbnailImage) errors.thumbnail_image = "썸네일 이미지를 등록해 주세요.";
   if (form.event_type === "IMAGE" && !eventPageImage && !options.hasExistingEventPageImage)
@@ -463,10 +445,6 @@ function appendHospitalEventFormData(
   formData.append("normal_price", String(parseNumberInput(form.normal_price)));
   formData.append("event_price", String(parseNumberInput(form.event_price)));
   formData.append("is_vat_included", form.is_vat_included ? "1" : "0");
-  const consultationPrice = form.consultation_price.trim()
-    ? parseNumberInput(form.consultation_price)
-    : calculateHospitalEventDBBasePrice(parseNumberInput(form.event_price));
-  formData.append("consultation_price", String(consultationPrice));
   formData.append("side_effect_notice", form.side_effect_notice.trim());
 
   form.category_ids.forEach((categoryId) => {

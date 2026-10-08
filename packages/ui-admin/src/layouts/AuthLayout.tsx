@@ -3,8 +3,6 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
 
-import { GridShape } from "../components/common/GridShape";
-
 type AuthLayoutProps = {
   children: ReactNode;
   brandDescription: string;
@@ -27,7 +25,6 @@ export function AuthLayout({
       <section className="flex min-w-0 flex-1 px-6 py-10 min-[640px]:px-10 min-[1024px]:px-16">{children}</section>
       <aside className="relative hidden w-1/2 shrink-0 items-center justify-center overflow-hidden bg-brand-950 min-[1024px]:flex">
         <div className="relative z-1 flex w-full items-center justify-center">
-          <GridShape />
           <div className="flex max-w-xs flex-col items-center">
             <Link href={loginHref} className="mb-4 block">
               <Image width={231} height={48} src={logoSrc} alt={brandName} className="h-auto w-[231px]" priority />

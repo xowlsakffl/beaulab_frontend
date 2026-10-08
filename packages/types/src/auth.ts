@@ -18,8 +18,10 @@ export type ActorSession<TActor extends ActorType, TProfile> = {
 export type StaffProfile = {
   id: number | string;
   name: string;
-  email?: string;
+  email?: string | null;
   nickname?: string;
+  phone?: string | null;
+  version?: number;
   department?: string | null;
   job_title?: string | null;
   status?: string;

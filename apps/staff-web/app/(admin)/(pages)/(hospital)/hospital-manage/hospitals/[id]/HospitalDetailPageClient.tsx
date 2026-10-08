@@ -71,7 +71,6 @@ export default function HospitalDetailPageClient() {
   const [isLoading, setIsLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [previewMedia, setPreviewMedia] = React.useState<MediaPreviewState | null>(null);
-  const [isActionMenuOpen, setIsActionMenuOpen] = React.useState(false);
   const [isSuspendModalOpen, setIsSuspendModalOpen] = React.useState(false);
   const [isActivateModalOpen, setIsActivateModalOpen] = React.useState(false);
   const [suspendReason, setSuspendReason] = React.useState("");
@@ -179,14 +178,12 @@ export default function HospitalDetailPageClient() {
   }, [fetchNotes]);
 
   const openSuspendModal = React.useCallback(() => {
-    setIsActionMenuOpen(false);
     setHospitalStatusError(null);
     setSuspendReason("");
     setIsSuspendModalOpen(true);
   }, []);
 
   const openActivateModal = React.useCallback(() => {
-    setIsActionMenuOpen(false);
     setHospitalStatusError(null);
     setSuspendReason("");
     setIsActivateModalOpen(true);
@@ -440,9 +437,6 @@ export default function HospitalDetailPageClient() {
         <HospitalInfoCard
           detail={detail}
           className="xl:col-start-2 xl:row-start-1"
-          isActionMenuOpen={isActionMenuOpen}
-          onToggleActionMenu={() => setIsActionMenuOpen((prev) => !prev)}
-          onCloseActionMenu={() => setIsActionMenuOpen(false)}
           onOpenSuspendModal={openSuspendModal}
           onOpenActivateModal={openActivateModal}
           statusUpdating={updatingHospitalStatus}

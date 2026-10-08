@@ -1,0 +1,250 @@
+"use client";
+import React from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { hasPermission } from "@beaulab/auth";
+import { isApiSuccess } from "@beaulab/types";
+import {
+  Button,
+  DataTable,
+  DataTableSortHeader,
+  StatusValueBadge,
+  Modal,
+  ModalPanel,
+  ModalHeader,
+  ModalTitle,
+  ModalBody,
+  ModalFooter,
+  useGlobalAlert,
+  type DataTableColumn,
+} from "@beaulab/ui-admin";
+import { Trash2 } from "@beaulab/ui-admin";
+import { getSession } from "@/lib/common/auth/session";
+import { api } from "@/lib/common/api";
+import { useListData } from "@/hooks/common/useListData";
+import { useSyncCurrentPageQuery } from "@/hooks/common/useSyncCurrentPageQuery";
+import { fetchStaffRows, staffError } from "@/lib/account-staff/api";
+import {
+  DEFAULT_QUERY,
+  parseStaffQuery,
+  staffQueryString,
+  staffDate,
+  STAFF_BASE,
+  STAFF_ROLES,
+  STAFF_STATUSES,
+  MANAGE_PERMISSIONS,
+  type StaffRow,
+} from "@/lib/account-staff/types";
+import { StaffFilters } from "./StaffFilters";
+import { StaffTemplates } from "./StaffTemplates";
+
+export function StaffList() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const { showAlert } = useGlobalAlert();
+  const [query, setQuery] = React.useState(() => parseStaffQuery(new URLSearchParams(params.toString())));
+  const [draft, setDraft] = React.useState(query);
+  const [tab, setTab] = React.useState(params.get("tab") === "roles" ? "roles" : "list");
+  const [deleting, setDeleting] = React.useState<StaffRow | null>(null);
+  const [busy, setBusy] = React.useState(false);
+  const [deleteError, setDeleteError] = React.useState<string | null>(null);
+  const auth = getSession()?.auth;
+  const canCreate = hasPermission(auth, "beaulab.staff.create") && hasPermission(auth, MANAGE_PERMISSIONS);
+  const canDelete = hasPermission(auth, "beaulab.staff.delete");
+  const { rows, meta, error, loading, refreshing, fetchList } = useListData({
+    cacheNamespace: "staffs",
+    query,
+    fetchRows: fetchStaffRows,
+    errorMessage: "직원 목록을 불러오지 못했습니다.",
+    enabled: tab === "list",
+  });
+  const queryString = staffQueryString(query) + (tab === "roles" ? "&tab=roles" : "");
+  useSyncCurrentPageQuery({
+    pathname,
+    queryString,
+    searchParams: params,
+    onNavigate: (next) => {
+      const parsed = parseStaffQuery(next);
+      setQuery(parsed);
+      setDraft(parsed);
+      setTab(next.get("tab") === "roles" ? "roles" : "list");
+    },
+  });
+  const returnTo = `${STAFF_BASE}?${queryString}`;
+  const sort = (field: string) =>
+    setQuery((current) => ({
+      ...current,
+      page: 1,
+      sort: field,
+      direction: current.sort === field && current.direction === "asc" ? "desc" : "asc",
+    }));
+  const columns: DataTableColumn<StaffRow>[] = [
+    ...(
+      [
+        ["id", "ID"],
+        ["nickname", "직원 ID"],
+        ["name", "직원명"],
+        ["department", "부서"],
+        ["job_title", "직급"],
+        ["role", "역할"],
+        ["phone", "전화번호"],
+        ["email", "이메일"],
+        ["status", "계정상태"],
+        ["created_at", "등록일"],
+        ["updated_at", "최근 수정일"],
+      ] as const
+    ).map(([key, label]) => ({
+      key,
+      headerClassName: "px-2 py-3 text-left text-theme-xs font-semibold text-gray-600 whitespace-nowrap",
+      cellClassName: "px-2 py-4 text-start align-top",
+      header: ["id", "name", "created_at", "updated_at"].includes(key) ? (
+        <DataTableSortHeader
+          label={label}
+          active={query.sort === key}
+          direction={query.direction}
+          onClick={() => sort(key)}
+        />
+      ) : (
+        label
+      ),
+      render: (row: StaffRow) => {
+        if (key === "role") return STAFF_ROLES.find((r) => r.value === row.role)?.label ?? "-";
+        if (key === "status")
+          return (
+            <StatusValueBadge
+              label={STAFF_STATUSES.find((s) => s.value === row.status)?.label ?? row.status}
+              color={row.status === "ACTIVE" ? "success" : row.status === "SUSPENDED" ? "warning" : "error"}
+            />
+          );
+        if (key === "created_at" || key === "updated_at")
+          return <span className="whitespace-nowrap">{staffDate(row[key])}</span>;
+        return <span className="break-words">{row[key] || "-"}</span>;
+      },
+    })),
+    {
+      key: "manage",
+      header: "관리",
+      headerClassName: "px-2 py-3 text-left text-theme-xs font-semibold text-gray-600",
+      cellClassName: "px-2 py-4 text-start align-top",
+      render: (row) =>
+        canDelete && (
+          <button
+            type="button"
+            aria-label={`${row.name} 삭제`}
+            title="직원 삭제"
+            className="rounded p-1.5 text-gray-400 hover:bg-error-50 hover:text-error-500"
+            onClick={(event) => {
+              event.stopPropagation();
+              setDeleting(row);
+              setDeleteError(null);
+            }}
+          >
+            <Trash2 className="size-4" />
+          </button>
+        ),
+    },
+  ];
+  async function remove() {
+    if (!deleting || busy) return;
+    setBusy(true);
+    setDeleteError(null);
+    try {
+      const response = await api.delete(`/staffs/${deleting.id}`);
+      if (!isApiSuccess(response)) {
+        setDeleteError(response.error.message);
+        return;
+      }
+      setDeleting(null);
+      showAlert({ variant: "success", title: "직원 삭제 완료", message: "직원 계정을 삭제했습니다." });
+      await fetchList(true);
+    } catch (e) {
+      setDeleteError(staffError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="min-w-0 space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        {[
+          { value: "list", label: "직원 목록" },
+          { value: "roles", label: "역할별 기본권한 설정" },
+        ].map((item) => (
+          <Button
+            key={item.value}
+            type="button"
+            variant={tab === item.value ? "brand" : "outline"}
+            size="sm"
+            className="h-10 min-w-[100px] px-5"
+            aria-pressed={tab === item.value}
+            onClick={() => setTab(item.value)}
+          >
+            {item.label}
+          </Button>
+        ))}
+      </div>
+      {tab === "roles" ? (
+        <StaffTemplates />
+      ) : (
+        <>
+          <StaffFilters
+            value={draft}
+            onChange={setDraft}
+            onSearch={() => setQuery({ ...draft, page: 1 })}
+            onReset={() => {
+              setQuery(DEFAULT_QUERY);
+              setDraft(DEFAULT_QUERY);
+            }}
+            onCreate={
+              canCreate ? () => router.push(`${STAFF_BASE}/create?returnTo=${encodeURIComponent(returnTo)}`) : undefined
+            }
+          />
+          <DataTable
+            columns={columns}
+            rows={rows}
+            getRowKey={(row) => row.id}
+            tableClassName="w-full min-w-[1280px]"
+            loading={loading}
+            refreshing={refreshing}
+            loadingVariant="spinner"
+            error={error}
+            meta={meta}
+            onGoPage={(page) => setQuery({ ...query, page })}
+            onRowClick={(row) => router.push(`${STAFF_BASE}/${row.id}/edit?returnTo=${encodeURIComponent(returnTo)}`)}
+            getRowClassName={(row) => (String(row.id) === params.get("highlight") ? "bg-brand-50" : undefined)}
+            emptyText="조건에 맞는 직원이 없습니다."
+          />
+        </>
+      )}
+      <Modal
+        isOpen={!!deleting}
+        onClose={() => {
+          if (!busy) setDeleting(null);
+        }}
+        className="max-w-md"
+      >
+        <ModalPanel>
+          <ModalHeader>
+            <ModalTitle>직원 삭제</ModalTitle>
+          </ModalHeader>
+          <ModalBody>
+            <p className="text-sm text-gray-700">{deleting?.name} 직원 계정을 삭제하시겠습니까?</p>
+            {deleteError && (
+              <p role="alert" className="mt-3 text-sm text-error-500">
+                {deleteError}
+              </p>
+            )}
+          </ModalBody>
+          <ModalFooter>
+            <Button variant="outline" disabled={busy} onClick={() => setDeleting(null)}>
+              취소
+            </Button>
+            <Button variant="brand" disabled={busy} onClick={() => void remove()}>
+              삭제
+            </Button>
+          </ModalFooter>
+        </ModalPanel>
+      </Modal>
+    </div>
+  );
+}

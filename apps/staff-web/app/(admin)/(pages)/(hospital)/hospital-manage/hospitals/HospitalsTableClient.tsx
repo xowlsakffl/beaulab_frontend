@@ -7,11 +7,11 @@ import { HospitalsDataTable } from "@/components/hospital/list/HospitalsDataTabl
 import { HospitalsFilterPanel } from "@/components/hospital/list/HospitalsFilterPanel";
 import { HospitalsSummaryCards, type HospitalSummaryCardKey } from "@/components/hospital/list/HospitalsSummaryCards";
 import { useListData } from "@/hooks/common/useListData";
+import { useHospitalDepartments } from "@/hooks/hospital/useHospitalDepartments";
 import { api, isApiRequestCanceledError } from "@/lib/common/api";
 import {
   ALLOW_STATUS_OPTIONS,
   DEFAULT_FILTERS,
-  HOSPITAL_DEPARTMENT_OPTIONS,
   HOSPITAL_STATUS_OPTIONS,
   HOSPITALS_PER_PAGE,
   buildHospitalsQuery,
@@ -95,6 +95,7 @@ export default function HospitalsTableClient() {
     parseHospitalsTableState(new URLSearchParams(searchParams.toString())),
   );
 
+  const departments = useHospitalDepartments();
   const [searchInput, setSearchInput] = React.useState(initialTableState.searchKeyword);
   const [searchKeyword, setSearchKeyword] = React.useState(initialTableState.searchKeyword);
 
@@ -326,9 +327,9 @@ export default function HospitalsTableClient() {
     setDraftFilters((prev) => ({
       ...prev,
       departments:
-        prev.departments.length === HOSPITAL_DEPARTMENT_OPTIONS.length
+        prev.departments.length === departments.allOptions.length
           ? []
-          : HOSPITAL_DEPARTMENT_OPTIONS.map((item) => item.value),
+          : departments.allOptions.map((item) => item.value),
     }));
   };
 

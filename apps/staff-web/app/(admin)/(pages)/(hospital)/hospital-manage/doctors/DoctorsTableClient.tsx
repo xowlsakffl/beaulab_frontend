@@ -151,7 +151,7 @@ export default function DoctorsTableClient() {
     try {
       const items = await fetchCategorySelectorItems({
         domain: CATEGORY_DOMAINS.HOSPITAL_MEDICAL,
-        usage: CATEGORY_USAGES.HOSPITAL_DOCTOR_SUBJECT,
+        usage: CATEGORY_USAGES.DOCTOR_SUBJECT,
       });
 
       setCategoryOptions(normalizeDoctorCategoryOptions(items));

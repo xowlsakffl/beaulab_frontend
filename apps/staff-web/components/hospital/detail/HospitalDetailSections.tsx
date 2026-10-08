@@ -3,7 +3,7 @@
 import { formatOperationHistoryValue } from "@/lib/common/operation-history";
 import React from "react";
 
-import { AllowStatusActionButtons } from "@/components/common/AllowStatusControls";
+import { AllowStatusActionButtons, ALLOW_STATUS_BUTTON_CLASS_NAME } from "@/components/common/AllowStatusControls";
 import { MediaPreviewItem, MediaPreviewState } from "@/components/common/MediaPreviewModal";
 import { OperationHistoryCard as CommonOperationHistoryCard } from "@/components/common/OperationHistoryCard";
 import {
@@ -16,17 +16,7 @@ import {
 } from "@/lib/hospital/detail";
 import { hospitalStatusBadgeColor, labelApprovalStatus, labelReviewStatus } from "@/lib/hospital/list";
 import { reviewAllowStatusColor } from "@/lib/common/review-status";
-import {
-  Button,
-  Card,
-  CategoryBadgeList,
-  Dropdown,
-  DropdownItem,
-  MoreVertical,
-  Star,
-  type DataTableMeta,
-  StatusValueBadge,
-} from "@beaulab/ui-admin";
+import { Button, Card, CategoryBadgeList, Star, type DataTableMeta, StatusValueBadge } from "@beaulab/ui-admin";
 
 export const hospitalDetailCardClassName = "rounded-xl border border-gray-200 bg-white p-5";
 
@@ -118,9 +108,6 @@ export function HospitalLogoCard({
 export function HospitalInfoCard({
   detail,
   className,
-  isActionMenuOpen,
-  onToggleActionMenu,
-  onCloseActionMenu,
   onOpenSuspendModal,
   onOpenActivateModal,
   statusUpdating,
@@ -129,9 +116,6 @@ export function HospitalInfoCard({
 }: {
   detail: HospitalDetailResponse;
   className?: string;
-  isActionMenuOpen: boolean;
-  onToggleActionMenu: () => void;
-  onCloseActionMenu: () => void;
   onOpenSuspendModal: () => void;
   onOpenActivateModal: () => void;
   statusUpdating: boolean;
@@ -171,34 +155,15 @@ export function HospitalInfoCard({
           ) : null}
         </div>
         {canShowStatusAction ? (
-          <div className="relative">
-            <button
-              type="button"
-              className="dropdown-toggle rounded-full p-1 text-gray-700 hover:bg-gray-50"
-              aria-label="병의원 메뉴"
-              aria-expanded={isActionMenuOpen}
-              onClick={(event) => {
-                event.stopPropagation();
-                onToggleActionMenu();
-              }}
-            >
-              <MoreVertical className="size-4" />
-            </button>
-            <Dropdown isOpen={isActionMenuOpen} onClose={onCloseActionMenu} className="w-36 overflow-hidden py-1">
-              <DropdownItem
-                disabled={cannotChangeStatus}
-                onItemClick={onCloseActionMenu}
-                onClick={handleStatusAction}
-                baseClassName={
-                  cannotChangeStatus
-                    ? "block w-full cursor-not-allowed px-4 py-2 text-left text-sm font-semibold text-gray-300"
-                    : "block w-full px-4 py-2 text-left text-sm font-semibold text-gray-700 hover:bg-gray-100 hover:text-gray-900"
-                }
-              >
-                {statusUpdating ? "처리중" : statusActionLabel}
-              </DropdownItem>
-            </Dropdown>
-          </div>
+          <Button
+            type="button"
+            variant="outline"
+            className={ALLOW_STATUS_BUTTON_CLASS_NAME}
+            disabled={cannotChangeStatus}
+            onClick={handleStatusAction}
+          >
+            {statusUpdating ? "처리중" : statusActionLabel}
+          </Button>
         ) : null}
       </div>
 

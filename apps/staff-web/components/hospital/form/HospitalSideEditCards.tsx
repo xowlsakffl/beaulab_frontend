@@ -121,25 +121,22 @@ export function HospitalAdReceptionEditCard({
       <div className="space-y-4">
         <CompactPhoneField
           id="ad_reception_phone_1"
-          label="[필수] 담당자1"
+          label="담당자1"
           required
-          placeholder="필수 담당자 전화번호를 입력해 주세요."
           value={form.ad_reception_phone_1}
           error={errors.ad_reception_phone_1}
           onChange={(value) => onFieldChange("ad_reception_phone_1", value)}
         />
         <CompactPhoneField
           id="ad_reception_phone_2"
-          label="[선택] 담당자2"
-          placeholder="추가 담당자 전화번호를 입력해 주세요."
+          label="담당자2"
           value={form.ad_reception_phone_2}
           error={errors.ad_reception_phone_2}
           onChange={(value) => onFieldChange("ad_reception_phone_2", value)}
         />
         <CompactPhoneField
           id="ad_reception_phone_3"
-          label="[선택] 담당자3"
-          placeholder="추가 담당자 전화번호를 입력해 주세요."
+          label="담당자3"
           value={form.ad_reception_phone_3}
           error={errors.ad_reception_phone_3}
           onChange={(value) => onFieldChange("ad_reception_phone_3", value)}
@@ -155,7 +152,6 @@ function CompactPhoneField({
   required = false,
   value,
   error,
-  placeholder,
   onChange,
 }: {
   id: string;
@@ -163,20 +159,18 @@ function CompactPhoneField({
   required?: boolean;
   value: string;
   error?: string;
-  placeholder?: string;
   onChange: (value: string) => void;
 }) {
   return (
-    <div className="grid grid-cols-[7.25rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1">
-      <p className={labelClassName}>
+    <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1">
+      <label htmlFor={id} className={labelClassName}>
         {label}
         {required ? <RequiredMark /> : null}
-      </p>
+      </label>
       <InputField
         id={id}
         name={id}
         value={value}
-        placeholder={placeholder}
         onChange={(event) => onChange(event.target.value)}
         error={Boolean(error)}
         className="h-11 bg-white px-4 py-2.5"

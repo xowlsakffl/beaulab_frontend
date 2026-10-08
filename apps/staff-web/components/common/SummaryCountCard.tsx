@@ -2,13 +2,7 @@
 
 import type { HTMLAttributes } from "react";
 
-import {
-  Card,
-  ChartNoAxesColumnIncreasing,
-  getBadgeColorClassName,
-  type BadgeColor,
-  type LucideIcon,
-} from "@beaulab/ui-admin";
+import { Card, ChartNoAxesColumnIncreasing, type LucideIcon } from "@beaulab/ui-admin";
 
 type SummaryCountCardLayout = "horizontal" | "center";
 
@@ -17,7 +11,6 @@ type SummaryCountCardProps = {
   value: number | string;
   unit?: string;
   icon?: LucideIcon;
-  iconColor?: BadgeColor;
   layout?: SummaryCountCardLayout;
   className?: string;
   labelClassName?: string;
@@ -35,7 +28,6 @@ export function SummaryCountCard({
   value,
   unit,
   icon: Icon = ChartNoAxesColumnIncreasing,
-  iconColor = "primary",
   layout = "horizontal",
   className,
   labelClassName,
@@ -80,9 +72,7 @@ export function SummaryCountCard({
   const horizontalClassName = className ?? "min-h-20 px-4 py-3";
   const horizontalContent = (
     <div className="flex w-full min-w-0 items-center gap-3">
-      <span
-        className={`flex size-11 shrink-0 items-center justify-center rounded-lg ${getBadgeColorClassName(iconColor)}`}
-      >
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-500">
         <Icon aria-hidden="true" className="size-5" strokeWidth={1.8} />
       </span>
       <span className="min-w-0 flex-1">

@@ -11,6 +11,11 @@ const contentScopes = [
 const walletScopes = ["hospital-wallets", "hospital-wallet-operations", "hospitals"];
 
 const scopesByResource: Record<string, readonly string[]> = {
+  "harmful-words": ["harmful-words", "nickname-words", "operation-histories"],
+  "nickname-words": ["nickname-words", "operation-histories"],
+  "consultation-pricing": ["hospital-events", "remote-consultations"],
+  "ad-pricing": ["ad-pricing", "hospital-event-ads"],
+  staffs: ["staffs", "operation-histories"],
   "banner-exposures": ["banner-exposures", "operation-histories"],
   "event-exposures": ["event-exposures", "operation-histories"],
   "review-exposures": ["review-exposures", "operation-histories"],
@@ -50,7 +55,20 @@ const scopesByResource: Record<string, readonly string[]> = {
   "hospital-evaluations": ["hospital-evaluations", "reported-content", "hospitals"],
   videos: ["videos", "hashtags", "reported-content"],
   hashtags: ["hashtags", "videos"],
-  categories: ["categories"],
+  categories: [
+    "categories",
+    "hospital-events",
+    "hospital-event-ads",
+    "hospitals",
+    "doctors",
+    "hospital-reviews",
+    "videos",
+    "banner-exposures",
+    "event-exposures",
+    "review-exposures",
+    "video-exposures",
+    "operation-histories",
+  ],
   notices: ["notices"],
   "hospital-promotions": ["hospital-promotions"],
 };
@@ -58,11 +76,16 @@ const scopesByResource: Record<string, readonly string[]> = {
 export function getMutationEffects(path: string): MutationEffects {
   const pathname = path.split("?")[0].replace(/\/$/, "");
   const resource = pathname.split("/").filter(Boolean)[0];
+  if (resource === "profile") return { scopes: ["staffs"], navigationBadges: false };
+  if (resource === "password") return { scopes: [], navigationBadges: false };
+  if (resource === "notifications") return { scopes: ["notifications"], navigationBadges: false };
   if (
     ["auth", "notes", "hospital-account-invitations"].includes(resource) ||
     /^\/hospitals\/(?:check-name|check-business-number)$/.test(pathname) ||
     /^\/hospitals\/[^/]+\/password-reset-link$/.test(pathname) ||
     pathname === "/hospital-wallets/balance-notices" ||
+    pathname === "/nickname-words/validate" ||
+    /^\/harmful-words\/(?:validate|check)$/.test(pathname) ||
     /^\/(?:notices|hospital-promotions)\/editor-images(?:\/|$)/.test(pathname)
   )
     return { scopes: [], navigationBadges: false };

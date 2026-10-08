@@ -30,7 +30,7 @@ export type PendingAllowStatusChange = {
 export const REVIEW_ALLOW_STATUS_ACTIONS =
   REVIEW_ALLOW_STATUS_ACTION_OPTIONS satisfies readonly AllowStatusActionOption[];
 
-const defaultButtonClassName =
+export const ALLOW_STATUS_BUTTON_CLASS_NAME =
   "h-10 min-w-16 px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40";
 
 export function resolveAllowStatusValue(status: AllowStatusLike): string {
@@ -47,7 +47,7 @@ export function AllowStatusActionButtons({
   disabled = false,
   disableActive = true,
   className,
-  buttonClassName = defaultButtonClassName,
+  buttonClassName = ALLOW_STATUS_BUTTON_CLASS_NAME,
   onChange,
 }: {
   currentStatus?: AllowStatusLike;

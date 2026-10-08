@@ -163,16 +163,6 @@ export const ALLOW_STATUS_OPTIONS: CheckboxFilterOption[] = REVIEW_ALLOW_STATUS_
   }),
 );
 
-export const HOSPITAL_DEPARTMENT_OPTIONS: CheckboxFilterOption[] = [
-  { value: "PLASTIC_SURGERY", label: "성형외과" },
-  { value: "DERMATOLOGY", label: "피부과" },
-  { value: "CLINIC", label: "의원" },
-  { value: "DENTISTRY", label: "치과" },
-  { value: "OPHTHALMOLOGY", label: "안과" },
-  { value: "KOREAN_MEDICINE", label: "한의원" },
-  { value: "OTHER", label: "기타" },
-];
-
 export const DATE_PRESET_OPTIONS = STANDARD_DATE_PRESET_OPTIONS;
 
 export type DatePresetKey = (typeof DATE_PRESET_OPTIONS)[number]["key"];
@@ -329,8 +319,7 @@ export function normalizeHospital(item: HospitalApiItem): HospitalRow {
     id: item.id,
     name: item.name,
     department: item.department ?? "UNKNOWN",
-    departmentLabel:
-      item.departmentLabel ?? item.department_label ?? labelHospitalDepartment(item.department ?? "UNKNOWN"),
+    departmentLabel: item.departmentLabel ?? item.department_label ?? item.department ?? "-",
     loginId: item.account?.nickname || "-",
     tel: item.tel,
     viewCount: item.viewCount ?? item.view_count ?? 0,
@@ -360,17 +349,6 @@ export function formatLocalDateTime(date: Date) {
   const minutes = String(date.getMinutes()).padStart(2, "0");
 
   return `${yyyyMMdd} ${hours}:${minutes}`;
-}
-
-export function labelHospitalDepartment(department: string) {
-  if (department === "PLASTIC_SURGERY") return "성형외과";
-  if (department === "DERMATOLOGY") return "피부과";
-  if (department === "CLINIC") return "의원";
-  if (department === "DENTISTRY") return "치과";
-  if (department === "OPHTHALMOLOGY") return "안과";
-  if (department === "KOREAN_MEDICINE") return "한의원";
-  if (department === "OTHER") return "기타";
-  return department;
 }
 
 export function labelApprovalStatus(status: string) {

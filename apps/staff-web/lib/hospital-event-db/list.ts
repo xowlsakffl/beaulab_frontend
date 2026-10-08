@@ -27,6 +27,7 @@ export type HospitalEventDBSortField =
   "id" | "event_price" | "consultation_price" | "status" | "allow_status" | "created_at" | "updated_at";
 
 export type HospitalEventDBFilters = {
+  hospitalEventDBId: string;
   accountUserId: string;
   hospitalId: string;
   hospitalEventId: string;
@@ -50,6 +51,7 @@ export type HospitalEventDBSortState = {
 
 export type HospitalEventDBQuery = {
   q?: string;
+  hospital_event_db_id?: string;
   account_user_id?: string;
   hospital_id?: string;
   hospital_event_id?: string;
@@ -148,6 +150,7 @@ export type HospitalEventDBRow = {
 export const HOSPITAL_EVENT_DBS_PER_PAGE = 15;
 
 export const DEFAULT_HOSPITAL_EVENT_DB_FILTERS: HospitalEventDBFilters = {
+  hospitalEventDBId: "",
   accountUserId: "",
   hospitalId: "",
   hospitalEventId: "",
@@ -322,6 +325,7 @@ export function parseHospitalEventDBsTableState(searchParams: URLSearchParams) {
     searchKeyword: searchParams.get("q")?.trim() ?? "",
     filters: {
       ...DEFAULT_HOSPITAL_EVENT_DB_FILTERS,
+      hospitalEventDBId: normalizeIdParam(searchParams.get("hospital_event_db_id")),
       accountUserId: normalizeIdParam(searchParams.get("account_user_id")),
       hospitalId: normalizeIdParam(searchParams.get("hospital_id")),
       hospitalEventId: normalizeIdParam(searchParams.get("hospital_event_id")),
@@ -372,6 +376,7 @@ export function buildHospitalEventDBsQuery({
   const amountMax = normalizeNumberBound(appliedFilters.amountMax);
 
   if (q) query.q = q;
+  if (appliedFilters.hospitalEventDBId) query.hospital_event_db_id = appliedFilters.hospitalEventDBId;
   if (appliedFilters.accountUserId) query.account_user_id = appliedFilters.accountUserId;
   if (appliedFilters.hospitalId) query.hospital_id = appliedFilters.hospitalId;
   if (appliedFilters.hospitalEventId) query.hospital_event_id = appliedFilters.hospitalEventId;

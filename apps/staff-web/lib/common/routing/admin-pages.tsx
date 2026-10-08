@@ -60,7 +60,7 @@ export const ADMIN_PAGE_DEFINITIONS: AdminPageDefinition[] = [
   },
   {
     slug: ["admin-settings", "db-pricing"],
-    title: "DB 단가비용 설정",
+    title: "상담신청 단가",
     group: "운영 관리",
   },
   {

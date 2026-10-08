@@ -17,6 +17,7 @@ export function HelpPopover({ label, children, className }: HelpPopoverProps) {
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const panelRef = React.useRef<HTMLDivElement>(null);
   const [isOpen, setIsOpen] = React.useState(false);
+  const [portalContainer, setPortalContainer] = React.useState<Element | null>(null);
   const [position, setPosition] = React.useState<React.CSSProperties>();
   const isPositioned = Boolean(position);
 
@@ -62,20 +63,21 @@ export function HelpPopover({ label, children, className }: HelpPopoverProps) {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
+      event.stopPropagation();
       setIsOpen(false);
       triggerRef.current?.focus();
     };
 
     document.addEventListener("pointerdown", handleOutside);
     document.addEventListener("focusin", handleOutside);
-    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("keydown", handleKeyDown, true);
     window.addEventListener("resize", updatePosition);
     window.addEventListener("scroll", updatePosition, true);
 
     return () => {
       document.removeEventListener("pointerdown", handleOutside);
       document.removeEventListener("focusin", handleOutside);
-      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("keydown", handleKeyDown, true);
       window.removeEventListener("resize", updatePosition);
       window.removeEventListener("scroll", updatePosition, true);
     };
@@ -94,11 +96,14 @@ export function HelpPopover({ label, children, className }: HelpPopoverProps) {
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         aria-controls={isOpen ? id : undefined}
-        onClick={() => setIsOpen((prev) => !prev)}
+        onClick={() => {
+          setPortalContainer(triggerRef.current?.closest('[role="dialog"][aria-modal="true"]') ?? document.body);
+          setIsOpen((prev) => !prev);
+        }}
       >
         <CircleHelp className="size-4" />
       </Button>
-      {isOpen && typeof document !== "undefined"
+      {isOpen && portalContainer
         ? createPortal(
             <div
               ref={panelRef}
@@ -111,7 +116,7 @@ export function HelpPopover({ label, children, className }: HelpPopoverProps) {
             >
               {children}
             </div>,
-            document.body,
+            portalContainer,
           )
         : null}
     </>

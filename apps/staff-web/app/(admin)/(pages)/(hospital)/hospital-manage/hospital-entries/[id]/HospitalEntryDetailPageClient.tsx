@@ -326,7 +326,6 @@ function AllowStatusButtons({
       currentStatus={detail.allow_status}
       options={hospitalEntryAllowStatusActions}
       disabled={updating}
-      buttonClassName="h-9 min-w-24 px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40"
       onChange={onChange}
     />
   );
