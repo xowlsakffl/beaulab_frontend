@@ -82,9 +82,7 @@ export default function HospitalChatbotDashboardPageClient() {
     return days > CHATBOT_DASHBOARD_MAX_DAYS;
   }, [range]);
 
-  const usageCollected = overview
-    ? usageCollectedForPeriod(overview.funnel.collectedSince, overview.period.from)
-    : false;
+  const usageCollected = overview ? usageCollectedForPeriod(overview.funnel.collectedSince, overview.period.to) : false;
 
   const openQna = React.useCallback(
     (row: ChatbotDashboardQnaRow) => {
