@@ -19,6 +19,8 @@ type DoubleBarChartProps = {
   yAxisStepSize?: number;
   valueFormatter?: (value: number) => string;
   axisValueFormatter?: (value: number) => string;
+  /** 시리즈를 나란히 두지 않고 한 막대에 쌓는다. 구간의 합이 뜻을 가질 때 쓴다. */
+  stacked?: boolean;
 };
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
@@ -91,11 +93,13 @@ export default function DoubleBarChart({
   yAxisStepSize,
   valueFormatter = (value) => `${value}`,
   axisValueFormatter = (value) => `${value}`,
+  stacked = false,
 }: DoubleBarChartProps) {
   const options: ApexOptions = {
     colors,
     chart: {
       type: "bar",
+      stacked,
       height,
       parentHeightOffset: 0,
       toolbar: {
@@ -105,19 +109,25 @@ export default function DoubleBarChart({
         enabled: false,
       },
       fontFamily: "Outfit, sans-serif",
-      events: {
-        mounted: (chartContext) => {
-          requestAnimationFrame(() => installGroupedBarHitAreas(chartContext.el));
-        },
-        updated: (chartContext) => {
-          requestAnimationFrame(() => installGroupedBarHitAreas(chartContext.el));
-        },
-      },
+      /*
+       * 컬럼 전체 높이의 hit 영역은 나란한 막대용이다. 누적 막대에선 한 컬럼의 구간들이 같은 x에
+       * 겹쳐서 맨 위 하나가 모든 hover를 받는다. 누적일 땐 apexcharts의 구간별 hover를 그대로 쓴다.
+       */
+      events: stacked
+        ? {}
+        : {
+            mounted: (chartContext) => {
+              requestAnimationFrame(() => installGroupedBarHitAreas(chartContext.el));
+            },
+            updated: (chartContext) => {
+              requestAnimationFrame(() => installGroupedBarHitAreas(chartContext.el));
+            },
+          },
     },
     plotOptions: {
       bar: {
         horizontal: false,
-        columnWidth: "32%",
+        columnWidth: stacked ? "60%" : "32%",
         borderRadius: 4,
         borderRadiusApplication: "end",
       },
@@ -205,7 +215,7 @@ export default function DoubleBarChart({
 
   return (
     <div
-      className={`tailadmin-chart-with-static-tooltip tailadmin-chart-with-vertical-bar-hit-areas tailadmin-chart-with-hidden-zero-bars max-w-full min-w-0 ${minWidth > 0 ? "custom-scrollbar overflow-x-auto" : "overflow-visible"}`}
+      className={`tailadmin-chart-with-static-tooltip ${stacked ? "" : "tailadmin-chart-with-vertical-bar-hit-areas"} tailadmin-chart-with-hidden-zero-bars max-w-full min-w-0 ${minWidth > 0 ? "custom-scrollbar overflow-x-auto" : "overflow-visible"}`}
     >
       <style>{`
         ${CHART_TOOLTIP_STYLES}
