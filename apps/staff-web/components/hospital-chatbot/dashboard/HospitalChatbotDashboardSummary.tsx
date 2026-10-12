@@ -23,6 +23,7 @@ const PLACEHOLDER_LABELS = [
   "대기 초과율",
   "대기 시간 중앙값",
   "첫 응답 중앙값",
+  "상담 시간 중앙값",
   "챗봇 → 상담 전환",
   "지금 대기 중",
 ];
@@ -81,6 +82,8 @@ export function HospitalChatbotDashboardSummary({
     },
     secondsItem("대기 시간 중앙값", summary.waitingSeconds, "연결된 상담이 없습니다"),
     secondsItem("첫 응답 중앙값", summary.firstResponseSeconds, "상담원이 답한 상담이 없습니다"),
+    // 4칸 그리드에 카드 8개. 집계가 이미 주는 값이라 빈 칸 대신 올린다.
+    secondsItem("상담 시간 중앙값", summary.consultationSeconds, "종료된 상담이 없습니다"),
     {
       label: "챗봇 → 상담 전환",
       value: collected ? formatChatbotRatio(funnel.requested, funnel.opened) : "수집 시작 전",
