@@ -2,7 +2,8 @@
 
 import React from "react";
 
-import { ChevronDown, ChevronUp, ChevronsUpDown } from "../../icons";
+import { ChevronDown, ChevronUp, ChevronsUpDown, Triangle } from "../../icons";
+import { cn } from "../../lib/utils";
 import { Button } from "../ui";
 
 function DataTableSortMark({ active, direction }: { active: boolean; direction: "asc" | "desc" }) {
@@ -19,6 +20,7 @@ export function DataTableSortHeader({
   className = "inline-flex items-center gap-1 px-0 text-xs",
   labelClassName,
   iconClassName = "text-gray-400",
+  indicator = "chevrons",
 }: {
   label: React.ReactNode;
   active: boolean;
@@ -27,12 +29,40 @@ export function DataTableSortHeader({
   className?: string;
   labelClassName?: string;
   iconClassName?: string;
+  indicator?: "chevrons" | "triangles";
 }) {
   return (
-    <Button type="button" variant="ghost" size="sm" onClick={onClick} className={className}>
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      onClick={onClick}
+      className={cn(className, indicator === "triangles" && "h-7 w-full justify-between gap-2 text-left font-semibold")}
+    >
       {labelClassName ? <span className={labelClassName}>{label}</span> : label}
-      <span className={iconClassName}>
-        <DataTableSortMark active={active} direction={direction} />
+      <span aria-hidden="true" className={cn("shrink-0", iconClassName)}>
+        {indicator === "triangles" ? (
+          <span className="flex h-4 w-2.5 flex-col items-center justify-center gap-px">
+            <Triangle
+              className={cn(
+                "size-2.5 h-1.5 fill-current",
+                active && direction === "asc" ? "text-brand-500" : "text-gray-300",
+              )}
+              strokeWidth={0}
+              preserveAspectRatio="none"
+            />
+            <Triangle
+              className={cn(
+                "size-2.5 h-1.5 rotate-180 fill-current",
+                active && direction === "desc" ? "text-brand-500" : "text-gray-300",
+              )}
+              strokeWidth={0}
+              preserveAspectRatio="none"
+            />
+          </span>
+        ) : (
+          <DataTableSortMark active={active} direction={direction} />
+        )}
       </span>
     </Button>
   );

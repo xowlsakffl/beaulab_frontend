@@ -199,7 +199,7 @@ export function DoctorsFilterPanel({
                 options={[...DOCTOR_METRIC_OPTIONS]}
                 showPlaceholderOption={false}
                 onChange={onMetricChange}
-                className="h-11 px-4"
+                className=""
               />
             </div>
             <div className="min-w-0">
@@ -209,7 +209,7 @@ export function DoctorsFilterPanel({
                 value={draftFilters.metricMin}
                 onChange={(event) => onMetricMinChange(event.target.value.replace(/\D/g, ""))}
                 placeholder="1"
-                className="bg-white px-3"
+                className="bg-white"
                 error={isMetricRangeInvalid}
               />
             </div>
@@ -221,7 +221,7 @@ export function DoctorsFilterPanel({
                 value={draftFilters.metricMax}
                 onChange={(event) => onMetricMaxChange(event.target.value.replace(/\D/g, ""))}
                 placeholder="500"
-                className="bg-white px-3"
+                className="bg-white"
                 error={isMetricRangeInvalid}
               />
             </div>

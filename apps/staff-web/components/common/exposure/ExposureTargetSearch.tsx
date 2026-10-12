@@ -64,7 +64,7 @@ export function ExposureTargetSearch(props: Props) {
           value={props.value?.name ?? ""}
           placeholder={`${label} 검색`}
           disabled={props.disabled}
-          className="h-11 cursor-pointer bg-white pr-11 text-sm"
+          className="cursor-pointer bg-white pr-11"
           onClick={show}
           onKeyDown={(event) => {
             if (event.key === "Enter" || event.key === " ") {

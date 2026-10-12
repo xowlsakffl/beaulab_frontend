@@ -90,6 +90,7 @@ export function ExposurePeriodField({
           onSelect={setDraft}
           onReset={() => setDraft(undefined)}
           onConfirm={commit}
+          confirmLabel="선택 완료"
           presetOptions={[]}
           onPresetSelect={() => {}}
         />
@@ -99,7 +100,7 @@ export function ExposurePeriodField({
           <span className="text-xs font-semibold text-gray-600">시작 시간</span>
           <InputField
             type="time"
-            className="h-11 bg-white px-4 text-sm font-normal"
+            className="bg-white font-normal"
             aria-label="게시 시작 시간"
             disabled={disabled || !start}
             value={start.slice(11) || "00:00"}
@@ -114,7 +115,7 @@ export function ExposurePeriodField({
           <span className="text-xs font-semibold text-gray-600">종료 시간</span>
           <InputField
             type="time"
-            className="h-11 bg-white px-4 text-sm font-normal"
+            className="bg-white font-normal"
             aria-label="게시 종료 시간"
             disabled={disabled || !end}
             value={end.slice(11) || "23:59"}

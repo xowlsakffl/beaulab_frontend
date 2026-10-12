@@ -50,7 +50,7 @@ const EVENT_PERIOD_PRESET_OPTIONS = [
 ] as const;
 const cardClassName = "rounded-xl border border-gray-200 bg-white p-5";
 const labelClassName = "text-xs font-semibold text-gray-500";
-const inputClassName = "h-11 bg-white px-4 text-sm";
+const inputClassName = "bg-white";
 
 export function EventInfoCard({
   form,

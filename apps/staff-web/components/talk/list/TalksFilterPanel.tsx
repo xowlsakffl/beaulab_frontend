@@ -168,7 +168,7 @@ export function TalksFilterPanel({
                     options={TALK_METRIC_OPTIONS}
                     showPlaceholderOption={false}
                     onChange={onMetricFieldChange}
-                    className="h-11 px-4"
+                    className=""
                   />
                 </div>
               )}
@@ -180,7 +180,7 @@ export function TalksFilterPanel({
                   onChange={(event) => onMetricMinChange(event.target.value)}
                   onKeyDown={handleEnterToSearch}
                   placeholder="1"
-                  className="bg-white px-3"
+                  className="bg-white"
                   error={isMetricRangeInvalid}
                 />
               </div>
@@ -193,7 +193,7 @@ export function TalksFilterPanel({
                   onChange={(event) => onMetricMaxChange(event.target.value)}
                   onKeyDown={handleEnterToSearch}
                   placeholder="500"
-                  className="bg-white px-3"
+                  className="bg-white"
                   error={isMetricRangeInvalid}
                 />
               </div>

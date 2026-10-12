@@ -121,6 +121,7 @@ export function SignInForm({
               {identifierLabel} <span className="text-error-500">*</span>{" "}
             </Label>
             <Input
+              density="comfortable"
               id={`${formId}-identifier`}
               name="username"
               autoComplete="username"
@@ -138,6 +139,7 @@ export function SignInForm({
             </Label>
             <div className="relative">
               <Input
+                density="comfortable"
                 id={`${formId}-password`}
                 name="password"
                 autoComplete="current-password"

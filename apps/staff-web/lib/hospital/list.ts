@@ -31,6 +31,8 @@ export type HospitalApiItem = {
   viewCount?: number;
   event_count?: number;
   eventCount?: number;
+  consultation_count?: number;
+  consultationCount?: number;
   evaluation?: {
     count?: number;
     average_rating?: number;
@@ -70,6 +72,7 @@ export type HospitalRow = {
   department: string;
   departmentLabel: string;
   loginId: string;
+  hasAccount: boolean;
   tel: string;
   viewCount: number;
   eventCount: number;
@@ -101,6 +104,8 @@ export type SortField =
   | "created_at"
   | "updated_at"
   | "view_count"
+  | "event_count"
+  | "consultation_count"
   | "status"
   | "allow_status"
   | "last_login_at"
@@ -269,6 +274,8 @@ export function parseHospitalsTableState(searchParams: URLSearchParams) {
     "created_at",
     "updated_at",
     "view_count",
+    "event_count",
+    "consultation_count",
     "status",
     "allow_status",
     "last_login_at",
@@ -310,6 +317,7 @@ export function normalizeHospital(item: HospitalApiItem): HospitalRow {
   const createdDate = createdRaw ? new Date(createdRaw) : null;
   const updatedDate = updatedRaw ? new Date(updatedRaw) : null;
   const lastLoginDate = lastLoginRaw ? new Date(lastLoginRaw) : null;
+  const hasAccount = Boolean(item.account?.id);
   const evaluation = item.evaluation ?? null;
   const reviewCounts = item.reviewCounts ?? item.review_counts ?? null;
   const lastLoginAt =
@@ -321,10 +329,11 @@ export function normalizeHospital(item: HospitalApiItem): HospitalRow {
     department: item.department ?? "UNKNOWN",
     departmentLabel: item.departmentLabel ?? item.department_label ?? item.department ?? "-",
     loginId: item.account?.nickname || "-",
+    hasAccount,
     tel: item.tel,
     viewCount: item.viewCount ?? item.view_count ?? 0,
     eventCount: item.eventCount ?? item.event_count ?? 0,
-    consultationCount: 0,
+    consultationCount: item.consultationCount ?? item.consultation_count ?? 0,
     evaluationCount: evaluation?.count ?? 0,
     evaluationAverageRating: evaluation?.averageRating ?? evaluation?.average_rating ?? 0,
     surgeryReviewCount: reviewCounts?.surgery ?? 0,
@@ -333,10 +342,13 @@ export function normalizeHospital(item: HospitalApiItem): HospitalRow {
     hospitalStatus: item.status,
     lastLoginAt,
     isDormant:
-      !lastLoginRaw ||
-      (lastLoginDate !== null &&
-        !Number.isNaN(lastLoginDate.getTime()) &&
-        Date.now() - lastLoginDate.getTime() > 30 * 24 * 60 * 60 * 1000),
+      hasAccount &&
+      item.status !== "WITHDRAWN" &&
+      item.account?.status !== "WITHDRAWN" &&
+      (!lastLoginRaw ||
+        (lastLoginDate !== null &&
+          !Number.isNaN(lastLoginDate.getTime()) &&
+          Date.now() - lastLoginDate.getTime() > 30 * 24 * 60 * 60 * 1000)),
     createdAt: createdDate && !Number.isNaN(createdDate.getTime()) ? formatLocalDate(createdDate) : "-",
     updatedAt: updatedDate && !Number.isNaN(updatedDate.getTime()) ? formatLocalDate(updatedDate) : "-",
     logoUrl: resolveMediaUrl(item.logo as MediaAsset | null, "thumb"),

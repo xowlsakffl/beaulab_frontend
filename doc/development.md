@@ -5,14 +5,14 @@
 ## 목록을 만들거나 수정할 때
 
 1. `lib/{domain}/list.ts`에 query 파싱·생성, 응답 → 행 변환을 둡니다.
-2. Client가 적용된 검색 조건과 입력 중인 draft를 구분합니다. 검색 버튼 또는 Enter로 반영하고, 타이핑마다 목록을 조회하지 않습니다.
+2. Client가 적용된 검색어와 입력 중인 draft를 구분합니다. 검색어는 검색 버튼 또는 Enter로 반영하고, 타이핑마다 목록을 조회하지 않습니다. 선택 즉시 적용하는 필터는 미제출 검색어를 함께 반영하지 않으며 페이지를 1로 되돌립니다. 적용 시점은 각 목록의 업무 정책을 따릅니다.
 3. [useListData](../apps/staff-web/hooks/common/useListData.ts)로 로딩·오류·요청 취소·캐시 수명을 관리합니다. 도메인의 `cacheNamespace`를 지정하고 전달받은 `signal`을 API에 넘깁니다.
 4. 필터·테이블은 props와 콜백으로 연결합니다. 그 안에서 API·라우터·응답 파싱을 다시 구현하지 않습니다.
 5. 페이지·검색·필터·정렬·탭을 URL에 보존합니다. 표시 개수가 고정인 목록은 도메인 정책을 우선합니다.
 
 같은 화면의 query 변경은 [useSyncCurrentPageQuery](../apps/staff-web/hooks/common/useSyncCurrentPageQuery.ts)를 사용합니다. 조건을 기록하는 동작과 뒤로가기·외부 URL에서 조건을 복원하는 동작을 구분합니다. 실제 다른 페이지로 이동할 때는 Next Link/router를 사용합니다.
 
-상세·수정으로 들어갈 때 `returnTo`를 유지하고, 저장 후 목록으로 돌아갈 때 `highlight`로 변경 행을 강조합니다. 취소에는 highlight를 만들지 않습니다. 날짜 필터는 [date-range-filter.ts](../apps/staff-web/lib/common/date-range-filter.ts)를 재사용합니다.
+상세·수정으로 들어갈 때 `returnTo`를 유지하고, 저장 후 목록으로 돌아갈 때 `highlight`로 변경 행을 강조합니다. 취소에는 highlight를 만들지 않습니다. 날짜 필터는 [date-range-filter.ts](../apps/staff-web/lib/common/date-range-filter.ts)를 재사용하며 연도는 네 자리로 표시합니다. 이 표시 형식은 API 날짜 값과 필터 적용 시점을 바꾸지 않습니다.
 
 조회 시 주의할 점:
 
@@ -49,13 +49,21 @@
 | 조회 실패                   | 테이블 error row / staff `LoadErrorState`                                        |
 | 히스토리                    | staff `OperationHistoryCard`, `OperationHistoryDisplay`, `useOperationHistories` |
 
-폼 컨트롤은 **한 줄 높이 `h-11`**을 기본으로 사용합니다. 페이지마다 `h-9`, `h-10`으로 덮어쓰지 않습니다. textarea·이미지 영역·작은 아이콘 액션은 별도입니다.
+관리자 한 줄 입력·선택창은 목록 검색창과 같은 **높이 32px(`h-8`)·글자 13px·좌우 여백 10px**을 기본으로 사용합니다. `InputField`, `Select`, 날짜·다중선택 필터와 검색용 `Button size="filter"`에 적용합니다. 개별 화면에서 높이·글자 크기를 덮어쓰지 않고, 아이콘에 필요한 좌우 여백과 너비만 조정합니다. textarea는 같은 글자 크기를 사용하되 여러 줄 높이를 유지합니다. 이미지 영역·편집기·선택 목록·일반 액션 버튼은 별도입니다. 로그인·비밀번호 찾기·재설정 및 공개 계정 생성 화면은 `InputField density="comfortable"`로 기존 44px 크기를 유지합니다.
 
 `InputField`의 `onChange`는 이벤트를, `Select`와 textarea wrapper의 `onChange`는 값을 전달합니다. 기본 HTML 속성·ref·focus·접근성 속성도 전달할 수 있습니다. 이 계약을 임의로 바꾸지 않습니다.
+
+좁은 다중선택 필터는 `CheckboxFilterDropdown`의 `selectionDisplay="count"`로 선택 개수를 표시할 수 있습니다. 이 경우 실제 선택 이름은 툴팁으로 제공하며, 기본값은 기존 이름 나열 방식입니다. 필터의 기본 `density="compact"`는 드롭다운 내부 항목도 줄이며, 공통 `Checkbox`의 `size="sm"`을 사용합니다. 일반 체크박스 크기는 유지합니다.
+
+공통 `DateRangeFilterDropdown`은 작은 달력과 오른쪽 하단 초기화·닫기 아이콘을 사용합니다. 선택 전후 날짜 글자 크기는 동일하며 선택 범위의 배경과 굵기로 구분합니다. 선택 날짜 스타일은 DayPicker의 `modifiersStyles`로 지정합니다. 각 아이콘에 접근 가능한 이름과 툴팁을 제공합니다. `onConfirm`은 호출 화면의 기존 콜백을 유지하며, 날짜 확정이 필요한 등록·수정폼과 대시보드는 `confirmLabel="선택 완료"`로 체크 아이콘을 표시합니다. 닫기 아이콘으로 날짜 저장 동작을 숨기지 않습니다.
 
 성공·실패 안내는 기존 전역 alert를 사용하고 `window.alert()`를 추가하지 않습니다. 데이터 조회 오류와 빈 목록을 구분하고, 임의의 재시도 카드나 페이지별 로딩 디자인을 만들지 않습니다.
 
 아이콘·간격·hover·텍스트 크기는 공통 컴포넌트와 가까운 기존 화면을 기준으로 맞춥니다. 각 페이지의 CSS 값을 문서에 복사해 별도 기준으로 관리하지 않습니다. 드롭다운·모달이 화면 아래에서 잘리지 않는지 확인합니다.
+
+직원 관리자 본문은 연한 회색 배경을 사용하며, 헤더와 콘텐츠는 흰색으로 구분합니다. 페이지 바깥 여백은 관리자 레이아웃에서 관리합니다. 써머리·필터·목록을 하나의 영역으로 구성할 때는 내부에 카드 외곽선을 중복하지 않고 `DataTable`의 `variant="embedded"`를 사용합니다. 정렬 헤더의 `indicator="triangles"`는 위·아래 표시를 함께 유지하며 활성 방향만 강조합니다. 정렬 상태는 컬럼의 `ariaSort`에도 전달합니다. 이 옵션을 지정하지 않은 기존 목록의 구성은 유지합니다.
+
+상태 뱃지는 `Badge`·`StatusValueBadge`의 공통 팔레트를 사용합니다. `light`는 낮은 채도의 배경·진한 글자·1px 내부 테두리, `solid`는 같은 계열의 진한 배경·흰색 글자를 사용합니다. 상태와 색상의 대응은 도메인에서 유지하며 개별 목록에서 같은 상태의 색상을 임의로 덮어쓰지 않습니다.
 
 ## 뱃지와 Summary
 

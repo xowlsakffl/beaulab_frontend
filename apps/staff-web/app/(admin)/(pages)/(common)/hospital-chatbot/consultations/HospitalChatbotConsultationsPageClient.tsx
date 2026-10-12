@@ -215,7 +215,7 @@ export default function HospitalChatbotConsultationsPageClient() {
         >
           <div className="relative min-w-0 flex-1">
             <InputField
-              className="h-10 pl-9 text-sm"
+              className="pl-9"
               aria-label="병의원 ID, 병의원명 검색"
               placeholder="병의원 ID, 병의원명 검색"
               value={search}

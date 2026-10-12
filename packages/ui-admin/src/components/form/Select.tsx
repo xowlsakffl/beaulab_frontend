@@ -62,40 +62,45 @@ export const Select: React.FC<SelectProps> = ({
   };
 
   return (
-    <div className="relative">
-      <select
-        {...props}
-        id={inputId}
-        aria-invalid={error || ariaInvalid}
-        aria-describedby={[ariaDescribedBy, hint ? hintId : undefined].filter(Boolean).join(" ") || undefined}
-        name={name}
-        className={twMerge(
-          "w-full cursor-pointer appearance-none rounded-lg border border-gray-300 bg-white px-4 pr-10 text-sm shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:ring-3 focus:ring-brand-500/10 focus:outline-hidden",
-          hasSelectedOption ? "text-gray-800" : "text-gray-400",
-          disabled ? "cursor-not-allowed opacity-60" : undefined,
-          error ? "border-error-500 focus:border-error-500 focus:ring-error-500/10" : undefined,
-          className,
-          "h-11",
-        )}
-        value={selectedValue}
-        onChange={handleChange}
-        disabled={disabled}
-      >
-        {showPlaceholderOption && (
-          <option value="" disabled className="text-gray-700">
-            {placeholder}
-          </option>
-        )}
-        {options.map((option) => (
-          <option key={option.value} value={option.value} className="text-gray-700">
-            {option.label}
-          </option>
-        ))}
-      </select>
+    <div className="min-w-0">
+      <div className="relative">
+        <select
+          {...props}
+          id={inputId}
+          aria-invalid={error || ariaInvalid}
+          aria-describedby={[ariaDescribedBy, hint ? hintId : undefined].filter(Boolean).join(" ") || undefined}
+          name={name}
+          className={twMerge(
+            "w-full min-w-0 cursor-pointer appearance-none rounded-md border border-gray-300 bg-white px-2.5 py-1 pr-8 text-[13px] leading-5 placeholder:text-gray-400 focus:border-brand-300 focus:ring-3 focus:ring-brand-500/10 focus:outline-hidden",
+            hasSelectedOption ? "text-gray-800" : "text-gray-400",
+            disabled ? "cursor-not-allowed opacity-60" : undefined,
+            error ? "border-error-500 focus:border-error-500 focus:ring-error-500/10" : undefined,
+            className,
+            "h-8",
+          )}
+          value={selectedValue}
+          onChange={handleChange}
+          disabled={disabled}
+        >
+          {showPlaceholderOption && (
+            <option value="" disabled className="text-gray-700">
+              {placeholder}
+            </option>
+          )}
+          {options.map((option) => (
+            <option key={option.value} value={option.value} className="text-gray-700">
+              {option.label}
+            </option>
+          ))}
+        </select>
 
-      <span className="pointer-events-none absolute top-5.5 right-3 -translate-y-1/2 text-gray-500" aria-hidden="true">
-        <ChevronDown className="size-4" />
-      </span>
+        <span
+          className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-gray-500"
+          aria-hidden="true"
+        >
+          <ChevronDown className="size-3.5" />
+        </span>
+      </div>
       {hint ? (
         <p id={hintId} className={`mt-1.5 text-xs ${error ? "text-error-500" : "text-gray-500"}`}>
           {hint}

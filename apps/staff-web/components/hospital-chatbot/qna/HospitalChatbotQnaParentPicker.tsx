@@ -68,7 +68,7 @@ export function HospitalChatbotQnaParentPicker({ items, value, disabled, onChang
         disabled={disabled}
         aria-expanded={open}
         aria-controls={listId}
-        className="flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-left text-sm text-gray-800 outline-none hover:border-gray-400 focus-visible:ring-2 focus-visible:ring-brand-300 disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex h-8 w-full min-w-0 items-center gap-2 rounded-md border border-gray-300 bg-white px-2.5 py-1 text-left text-[13px] leading-5 text-gray-800 outline-none hover:border-gray-400 focus-visible:ring-2 focus-visible:ring-brand-300 disabled:cursor-not-allowed disabled:opacity-50"
         title={label}
         onClick={() => {
           setSearch("");
@@ -84,7 +84,7 @@ export function HospitalChatbotQnaParentPicker({ items, value, disabled, onChang
           className="absolute top-full right-0 left-0 z-30 mt-1 rounded-lg border border-gray-200 bg-white p-2 shadow-lg"
         >
           <div className="relative mb-2">
-            <Search aria-hidden className="pointer-events-none absolute top-3.5 left-3 z-10 size-4 text-gray-400" />
+            <Search aria-hidden className="pointer-events-none absolute top-2 left-3 z-10 size-4 text-gray-400" />
             <InputField
               ref={input}
               aria-label="상위 항목 검색"

@@ -12,7 +12,7 @@ import {
 } from "@/lib/hospital-event/form";
 
 const labelClassName = "text-xs font-semibold text-gray-500";
-const inputClassName = "h-11 bg-white px-4 text-sm";
+const inputClassName = "bg-white";
 
 export function EventOptionsSection({
   enabled,

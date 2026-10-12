@@ -253,7 +253,7 @@ function TextEditRow<K extends keyof HospitalEntryFormValues>({
         inputMode={field === "business_number" ? "numeric" : undefined}
         maxLength={field === "business_number" ? BUSINESS_NUMBER_FORMATTED_LENGTH : undefined}
         error={Boolean(error)}
-        className="h-11 bg-white px-4 py-2.5"
+        className="bg-white"
         onChange={(event) => {
           const value =
             field === "business_number" ? formatBusinessNumberInput(event.target.value) : event.target.value;

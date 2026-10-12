@@ -20,6 +20,7 @@ export function EmailVerificationFields({
         <div className="flex flex-wrap items-start gap-2">
           <div className="min-w-[180px] flex-1">
             <InputField
+              density="comfortable"
               id="account-email"
               name="email"
               type="email"
@@ -58,6 +59,7 @@ export function EmailVerificationFields({
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
               <InputField
+                density="comfortable"
                 id="email-code"
                 name="code"
                 value={flow.code}

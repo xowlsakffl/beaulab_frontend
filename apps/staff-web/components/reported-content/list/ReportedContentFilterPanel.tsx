@@ -126,7 +126,7 @@ export function ReportedContentFilterPanel({
           onChange={(event) => onReportCountMinChange(event.target.value)}
           onKeyDown={handleEnterToSearch}
           placeholder="0"
-          className="bg-white px-3"
+          className="bg-white"
           error={isReportCountRangeInvalid}
         />
         <span className="text-sm text-gray-400">~</span>
@@ -137,7 +137,7 @@ export function ReportedContentFilterPanel({
           onChange={(event) => onReportCountMaxChange(event.target.value)}
           onKeyDown={handleEnterToSearch}
           placeholder="100"
-          className="bg-white px-3"
+          className="bg-white"
           error={isReportCountRangeInvalid}
         />
       </div>

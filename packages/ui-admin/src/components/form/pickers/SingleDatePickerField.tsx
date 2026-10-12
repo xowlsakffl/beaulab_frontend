@@ -114,10 +114,10 @@ export function SingleDatePickerField({
           size="default"
           onClick={() => setIsOpen((prev) => !prev)}
           className={cn(
-            "flex w-full items-center justify-between rounded-lg border px-4 text-sm shadow-none",
+            "flex w-full min-w-0 items-center justify-between rounded-md border px-2.5 py-1 text-[13px] leading-5 shadow-none has-[>svg]:px-2.5",
             error ? "border-error-500 text-error-800" : "border-gray-300 text-gray-700",
             buttonClassName,
-            "h-11",
+            "h-8",
           )}
         >
           <span>{value || placeholder}</span>

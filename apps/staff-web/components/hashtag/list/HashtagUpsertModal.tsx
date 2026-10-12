@@ -120,7 +120,7 @@ export function HashtagUpsertModal({
                   options={HASHTAG_STATUS_OPTIONS}
                   showPlaceholderOption={false}
                   onChange={setStatusInput}
-                  className="h-11 w-full px-4"
+                  className="w-full"
                 />
               ) : (
                 <div className="flex h-11 items-center">

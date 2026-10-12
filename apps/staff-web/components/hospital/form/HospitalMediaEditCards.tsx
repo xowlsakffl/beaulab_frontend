@@ -58,7 +58,7 @@ export function HospitalLogoEditCard({
       title="병의원 로고"
       accept="image/jpeg,image/png,image/webp"
       emptyTitle="로고 이미지를 등록해 주세요."
-      emptyDescription="jpg, png, webp 파일을 업로드할 수 있습니다."
+      emptyDescription="JPG, JPEG, PNG, WEBP / 5MB 이하"
       objectUrl={previewUrl}
       onPreview={(preview) =>
         onPreview({ ...preview, title: `${hospitalName || "병의원"} 로고`, isImage: isPreviewImage })
@@ -140,7 +140,7 @@ export function HospitalGalleryEditCard({
       <div ref={uploaderRef}>
         <MediaUploader
           embedded
-          layout="horizontal"
+          layout="grid"
           collections={[
             {
               ...galleryCollection,
@@ -148,7 +148,10 @@ export function HospitalGalleryEditCard({
               showLabel: false,
               dropzoneVariant: "button",
               hideDropzone: true,
+              showEmptySlots: true,
+              getEmptySlotLabel: galleryImageTitle,
               cardVariant: "imageOnly",
+              previewBehavior: "cover",
             },
           ]}
           filesByCollection={{ gallery }}

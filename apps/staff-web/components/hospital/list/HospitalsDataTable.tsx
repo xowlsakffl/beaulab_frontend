@@ -1,6 +1,8 @@
 import React from "react";
 
 import {
+  Building2,
+  Moon,
   DataTable,
   DataTableSortHeader,
   type DataTableColumn,
@@ -16,7 +18,7 @@ import {
   type SortField,
   type SortState,
 } from "@/lib/hospital/list";
-import { pendingReviewAllowStatusRowClass, reviewAllowStatusColor } from "@/lib/common/review-status";
+import { isPendingReviewAllowStatus, reviewAllowStatusColor } from "@/lib/common/review-status";
 
 function buildHospitalColumns({
   sortState,
@@ -25,49 +27,55 @@ function buildHospitalColumns({
   sortState: SortState;
   onToggleSort: (field: SortField) => void;
 }): DataTableColumn<HospitalRow>[] {
-  const headerBaseClass = "px-2 py-3 text-left font-semibold text-theme-xs text-gray-600 ";
-  const cellBaseClass = "px-2 py-4 text-start align-top ";
+  const headerBaseClass =
+    "border-r border-b border-gray-200 bg-white px-3 py-2 text-left align-middle font-semibold text-theme-xs text-gray-600 last:border-r-0";
+  const cellBaseClass = "border-r border-gray-100 px-3 py-3 text-start align-middle text-gray-700 last:border-r-0";
   const nowrapCellClass = `${cellBaseClass} overflow-hidden text-ellipsis whitespace-nowrap`;
   const spacedHeaderClass = headerBaseClass;
   const spacedNowrapCellClass = nowrapCellClass;
+  const sortableHeader = (
+    label: string,
+    field: SortField,
+  ): Pick<DataTableColumn<HospitalRow>, "header" | "ariaSort"> => {
+    const active = sortState.enabled && sortState.field === field;
+    return {
+      ariaSort: active ? (sortState.direction === "asc" ? "ascending" : "descending") : "none",
+      header: (
+        <DataTableSortHeader
+          label={label}
+          active={active}
+          direction={sortState.direction}
+          onClick={() => onToggleSort(field)}
+          indicator="triangles"
+          className="inline-flex items-center gap-1 px-0 text-xs hover:bg-transparent hover:text-inherit"
+        />
+      ),
+    };
+  };
 
   return [
     {
       key: "id",
-      headerClassName: `${headerBaseClass} lg:w-[52px]`,
-      cellClassName: `${nowrapCellClass} lg:w-[52px]`,
-      header: (
-        <DataTableSortHeader
-          label="UID"
-          active={sortState.enabled && sortState.field === "id"}
-          direction={sortState.direction}
-          onClick={() => onToggleSort("id")}
-        />
-      ),
+      headerClassName: `${headerBaseClass} w-[88px] pl-6`,
+      cellClassName: `${nowrapCellClass} pl-6 tabular-nums`,
+      ...sortableHeader("UID", "id"),
       render: (row) => row.id,
     },
     {
       key: "department",
-      headerClassName: `${spacedHeaderClass} lg:w-[72px]`,
-      cellClassName: `${spacedNowrapCellClass} lg:w-[72px]`,
+      headerClassName: `${spacedHeaderClass} w-[88px]`,
+      cellClassName: spacedNowrapCellClass,
       header: "분과",
       render: (row) => row.departmentLabel,
     },
     {
       key: "name",
-      headerClassName: `${headerBaseClass} lg:w-[220px]`,
-      cellClassName: `${cellBaseClass} lg:w-[220px]`,
-      header: (
-        <DataTableSortHeader
-          label="병의원"
-          active={sortState.enabled && sortState.field === "name"}
-          direction={sortState.direction}
-          onClick={() => onToggleSort("name")}
-        />
-      ),
+      headerClassName: headerBaseClass,
+      cellClassName: cellBaseClass,
+      ...sortableHeader("병의원", "name"),
       render: (row) => (
-        <div className="flex min-w-0 items-start gap-3">
-          <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-gray-200 bg-gray-50 text-[11px] font-semibold text-gray-400">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-md border border-gray-200 bg-white text-gray-400">
             {row.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element -- runtime storage URL
               <img
@@ -75,13 +83,13 @@ function buildHospitalColumns({
                 alt={`${row.name} 로고`}
                 loading="lazy"
                 decoding="async"
-                className="h-full w-full object-cover"
+                className="h-full w-full object-contain"
               />
             ) : (
-              "로고"
+              <Building2 aria-hidden="true" className="size-5" />
             )}
           </div>
-          <span className="line-clamp-2 block min-w-0 flex-1 font-medium break-words text-gray-800" title={row.name}>
+          <span className="line-clamp-2 min-w-0 flex-1 font-medium break-words text-gray-800" title={row.name}>
             {row.name}
           </span>
         </div>
@@ -89,83 +97,73 @@ function buildHospitalColumns({
     },
     {
       key: "loginId",
-      headerClassName: `${spacedHeaderClass} lg:w-[100px]`,
-      cellClassName: `${cellBaseClass} lg:w-[100px]`,
+      headerClassName: `${spacedHeaderClass} w-[156px]`,
+      cellClassName: cellBaseClass,
       header: "아이디",
       render: (row) => (
-        <span className="line-clamp-2 block break-all text-gray-700" title={row.loginId}>
-          {row.loginId}
-        </span>
+        <div className="flex min-w-0 flex-col gap-1">
+          <span
+            className={`truncate ${row.hasAccount ? "text-gray-700" : "text-xs text-error-600"}`}
+            title={row.hasAccount ? row.loginId : undefined}
+          >
+            {row.hasAccount ? row.loginId : "계정 미생성"}
+          </span>
+          {row.isDormant ? (
+            <span className="inline-flex items-center gap-1 text-xs text-gray-500">
+              <Moon aria-hidden="true" className="size-3" />
+              휴면 계정
+            </span>
+          ) : null}
+        </div>
       ),
     },
     {
       key: "tel",
-      headerClassName: `${spacedHeaderClass} lg:w-[100px]`,
-      cellClassName: `${spacedNowrapCellClass} lg:w-[100px]`,
+      headerClassName: `${spacedHeaderClass} w-[144px]`,
+      cellClassName: spacedNowrapCellClass,
       header: "연락처",
       render: (row) => row.tel || "-",
     },
     {
       key: "eventCount",
-      headerClassName: `${spacedHeaderClass} lg:w-[50px]`,
-      cellClassName: `${spacedNowrapCellClass} lg:w-[50px]`,
-      header: "이벤트",
+      headerClassName: `${spacedHeaderClass} w-20`,
+      cellClassName: `${spacedNowrapCellClass} tabular-nums`,
+      ...sortableHeader("이벤트", "event_count"),
       render: (row) => row.eventCount.toLocaleString(),
     },
     {
       key: "consultationCount",
-      headerClassName: `${spacedHeaderClass} lg:w-[60px]`,
-      cellClassName: `${spacedNowrapCellClass} lg:w-[60px]`,
-      header: "상담신청",
+      headerClassName: `${spacedHeaderClass} w-[96px]`,
+      cellClassName: `${spacedNowrapCellClass} tabular-nums`,
+      ...sortableHeader("상담신청", "consultation_count"),
       render: (row) => row.consultationCount.toLocaleString(),
     },
     {
       key: "evaluation",
-      headerClassName: `${spacedHeaderClass} lg:w-[82px]`,
-      cellClassName: `${spacedNowrapCellClass} lg:w-[82px]`,
-      header: (
-        <DataTableSortHeader
-          label="병의원평가"
-          active={sortState.enabled && sortState.field === "evaluation_count"}
-          direction={sortState.direction}
-          onClick={() => onToggleSort("evaluation_count")}
-        />
-      ),
+      headerClassName: `${spacedHeaderClass} w-[108px]`,
+      cellClassName: `${spacedNowrapCellClass} tabular-nums`,
+      ...sortableHeader("병의원평가", "evaluation_count"),
       render: (row) => `${row.evaluationCount.toLocaleString()}(${row.evaluationAverageRating.toFixed(1)})`,
     },
     {
       key: "reviews",
-      headerClassName: `${spacedHeaderClass} lg:w-[84px]`,
-      cellClassName: `${spacedNowrapCellClass} lg:w-[84px]`,
+      headerClassName: `${spacedHeaderClass} w-[110px]`,
+      cellClassName: `${spacedNowrapCellClass} tabular-nums`,
       header: "성형/시술후기",
       render: (row) => `${row.surgeryReviewCount.toLocaleString()}/${row.treatmentReviewCount.toLocaleString()}`,
     },
     {
       key: "viewCount",
-      headerClassName: `${spacedHeaderClass} lg:w-[60px]`,
-      cellClassName: `${spacedNowrapCellClass} lg:w-[60px]`,
-      header: (
-        <DataTableSortHeader
-          label="조회수"
-          active={sortState.enabled && sortState.field === "view_count"}
-          direction={sortState.direction}
-          onClick={() => onToggleSort("view_count")}
-        />
-      ),
+      headerClassName: `${spacedHeaderClass} w-[84px]`,
+      cellClassName: `${spacedNowrapCellClass} tabular-nums`,
+      ...sortableHeader("조회수", "view_count"),
       render: (row) => row.viewCount.toLocaleString(),
     },
     {
       key: "hospitalStatus",
-      headerClassName: `${spacedHeaderClass} lg:w-[76px]`,
-      cellClassName: `${spacedNowrapCellClass} lg:w-[76px]`,
-      header: (
-        <DataTableSortHeader
-          label="병의원상태"
-          active={sortState.enabled && sortState.field === "status"}
-          direction={sortState.direction}
-          onClick={() => onToggleSort("status")}
-        />
-      ),
+      headerClassName: `${spacedHeaderClass} w-[108px]`,
+      cellClassName: spacedNowrapCellClass,
+      ...sortableHeader("병의원상태", "status"),
       render: (row) => (
         <StatusValueBadge
           label={labelApprovalStatus(row.hospitalStatus)}
@@ -175,16 +173,9 @@ function buildHospitalColumns({
     },
     {
       key: "reviewStatus",
-      headerClassName: `${spacedHeaderClass} lg:w-[68px]`,
-      cellClassName: `${spacedNowrapCellClass} lg:w-[68px]`,
-      header: (
-        <DataTableSortHeader
-          label="검수상태"
-          active={sortState.enabled && sortState.field === "allow_status"}
-          direction={sortState.direction}
-          onClick={() => onToggleSort("allow_status")}
-        />
-      ),
+      headerClassName: `${spacedHeaderClass} w-[100px]`,
+      cellClassName: spacedNowrapCellClass,
+      ...sortableHeader("검수상태", "allow_status"),
       render: (row) => (
         <StatusValueBadge
           label={labelReviewStatus(row.reviewStatus)}
@@ -194,22 +185,10 @@ function buildHospitalColumns({
     },
     {
       key: "lastLoginAt",
-      headerClassName: `${spacedHeaderClass} lg:w-[110px]`,
-      cellClassName: `${spacedNowrapCellClass} lg:w-[110px]`,
-      header: (
-        <DataTableSortHeader
-          label="최근접속일"
-          active={sortState.enabled && sortState.field === "last_login_at"}
-          direction={sortState.direction}
-          onClick={() => onToggleSort("last_login_at")}
-        />
-      ),
-      render: (row) => (
-        <div className="flex min-w-0 flex-wrap items-center gap-1">
-          <span>{row.lastLoginAt}</span>
-          {row.isDormant ? <StatusValueBadge label="휴면" color="gray" /> : null}
-        </div>
-      ),
+      headerClassName: `${spacedHeaderClass} w-[152px]`,
+      cellClassName: spacedNowrapCellClass,
+      ...sortableHeader("최근접속일", "last_login_at"),
+      render: (row) => row.lastLoginAt,
     },
   ];
 }
@@ -241,19 +220,17 @@ export function HospitalsDataTable({
 }: HospitalsDataTableProps) {
   const columns = React.useMemo(() => buildHospitalColumns({ sortState, onToggleSort }), [sortState, onToggleSort]);
   const getRowClassName = React.useCallback(
-    (row: HospitalRow) =>
-      [
-        pendingReviewAllowStatusRowClass(row.reviewStatus),
-        row.id === highlightedRowId ? "bg-emerald-50/90 transition-colors duration-500" : undefined,
-      ]
-        .filter(Boolean)
-        .join(" ") || undefined,
+    (row: HospitalRow) => {
+      if (row.id === highlightedRowId) return "bg-emerald-50/90 transition-colors duration-500";
+      return isPendingReviewAllowStatus(row.reviewStatus) ? "bg-brand-25 hover:bg-brand-50" : undefined;
+    },
     [highlightedRowId],
   );
 
   return (
     <DataTable
-      tableClassName="w-[1560px] min-w-[1560px] table-fixed"
+      variant="embedded"
+      tableClassName="w-[1520px] min-w-full table-fixed"
       columns={columns}
       rows={rows}
       getRowKey={(row) => row.id}

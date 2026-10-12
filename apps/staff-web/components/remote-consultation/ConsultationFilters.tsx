@@ -138,7 +138,7 @@ export function ConsultationFilters({
               max={new Date().getFullYear()}
               value={draft.birth_year_from}
               onChange={(e) => change("birth_year_from", e.target.value)}
-              className="px-3"
+              className=""
             />
             <span className="text-sm text-gray-400">~</span>
             <InputField
@@ -148,7 +148,7 @@ export function ConsultationFilters({
               max={new Date().getFullYear()}
               value={draft.birth_year_to}
               onChange={(e) => change("birth_year_to", e.target.value)}
-              className="px-3"
+              className=""
             />
           </div>
         </div>

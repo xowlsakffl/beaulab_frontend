@@ -168,7 +168,7 @@ export function EventAdFormStep({
 
 const EVENT_AD_IMAGE_ACCEPT = "image/jpeg,image/png";
 const EVENT_AD_IMAGE_MAX_SIZE = 10 * 1024 * 1024;
-const eventAdInputClassName = "h-11 bg-white px-4 text-sm";
+const eventAdInputClassName = "bg-white";
 const eventAdLabelClassName = "pt-2 text-xs font-semibold text-gray-500";
 
 function AdTemporaryPreviewCard({
@@ -319,7 +319,7 @@ function EventSearchRow({
           type="button"
           disabled={disabled}
           className={[
-            "flex h-11 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-gray-300 bg-white px-4 text-left text-sm transition",
+            "flex h-8 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-gray-300 bg-white px-2.5 py-1 text-left text-[13px] leading-5 transition",
             disabled
               ? "cursor-not-allowed bg-gray-50 text-gray-400"
               : "text-gray-800 hover:border-brand-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 focus:outline-none",

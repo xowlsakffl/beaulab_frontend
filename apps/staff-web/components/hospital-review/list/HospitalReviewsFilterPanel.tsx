@@ -130,7 +130,7 @@ export function HospitalReviewsFilterPanel({
                 options={majorCategoryOptions}
                 showPlaceholderOption={false}
                 onChange={onMajorCategoryChange}
-                className="h-11 px-4"
+                className=""
               />
               <Select
                 value={draftFilters.middleCategoryId}
@@ -138,7 +138,7 @@ export function HospitalReviewsFilterPanel({
                 showPlaceholderOption={false}
                 disabled={!draftFilters.majorCategoryId}
                 onChange={onMiddleCategoryChange}
-                className="h-11 px-4"
+                className=""
               />
             </div>
           </div>
@@ -165,7 +165,7 @@ export function HospitalReviewsFilterPanel({
                   options={HOSPITAL_REVIEW_METRIC_OPTIONS}
                   showPlaceholderOption={false}
                   onChange={onMetricFieldChange}
-                  className="h-11 px-4"
+                  className=""
                 />
               </div>
               <div className="min-w-0">
@@ -176,7 +176,7 @@ export function HospitalReviewsFilterPanel({
                   onChange={(event) => onMetricMinChange(event.target.value)}
                   onKeyDown={handleEnterToSearch}
                   placeholder="1"
-                  className="bg-white px-3"
+                  className="bg-white"
                   error={isMetricRangeInvalid}
                 />
               </div>
@@ -189,7 +189,7 @@ export function HospitalReviewsFilterPanel({
                   onChange={(event) => onMetricMaxChange(event.target.value)}
                   onKeyDown={handleEnterToSearch}
                   placeholder="500"
-                  className="bg-white px-3"
+                  className="bg-white"
                   error={isMetricRangeInvalid}
                 />
               </div>

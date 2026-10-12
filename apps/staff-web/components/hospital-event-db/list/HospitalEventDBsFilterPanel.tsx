@@ -242,7 +242,7 @@ function AmountRangeFilter({
           options={HOSPITAL_EVENT_DB_AMOUNT_METRIC_OPTIONS}
           showPlaceholderOption={false}
           onChange={onMetricChange}
-          className="h-11 px-4"
+          className=""
         />
         <InputField
           type="number"
@@ -251,7 +251,7 @@ function AmountRangeFilter({
           onChange={(event) => onMinChange(event.target.value)}
           onKeyDown={onEnter}
           placeholder="0"
-          className="bg-white px-3"
+          className="bg-white"
           error={error}
         />
         <span className="text-sm text-gray-400">~</span>
@@ -262,7 +262,7 @@ function AmountRangeFilter({
           onChange={(event) => onMaxChange(event.target.value)}
           onKeyDown={onEnter}
           placeholder="999999999"
-          className="bg-white px-3"
+          className="bg-white"
           error={error}
         />
       </div>

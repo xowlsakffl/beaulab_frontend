@@ -29,7 +29,7 @@ const sizeClassNames: Record<ButtonSize, string> = {
   lg: "h-11 rounded-md px-6 has-[>svg]:px-4",
   icon: "size-9",
   auth: "h-11 rounded-lg px-5 py-2.5 has-[>svg]:px-4",
-  filter: "h-11 rounded-lg px-5 has-[>svg]:px-4",
+  filter: "h-8 rounded-md px-3 text-[13px] has-[>svg]:px-2.5",
 };
 
 export interface ButtonProps extends React.ComponentProps<"button"> {

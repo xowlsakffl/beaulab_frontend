@@ -1,9 +1,11 @@
 "use client";
 import React from "react";
+import { Image as ImageIcon } from "../../../icons";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../ui/card/Card";
 import { Dropzone, HiddenFileInput } from "./MediaUploaderPrimitives";
 import { ExistingMediaCard } from "./ExistingMediaCard";
 import { MediaFileCard } from "./MediaFileCard";
+import { getMediaListClassName } from "./SortableMediaList";
 import {
   ExistingMediaList,
   SortableExistingMediaList,
@@ -124,6 +126,21 @@ export function MediaUploader<T extends string = string>({
     const maxFiles = collection.maxFiles ?? (isMultiple ? 12 : 1);
     const totalItemCount = files.length + existingItems.length;
     const canAddMore = !isMultiple || totalItemCount < maxFiles;
+    const emptySlots =
+      collection.showEmptySlots && isMultiple
+        ? Array.from({ length: Math.max(maxFiles - totalItemCount, 0) }, (_, slotIndex) => (
+            <div
+              key={`empty-${slotIndex}`}
+              className="flex aspect-[76/49] min-w-0 flex-col items-center justify-center gap-2 rounded-lg border border-gray-200 bg-gray-50/70"
+            >
+              <ImageIcon className="size-6 text-gray-300" strokeWidth={1.5} aria-hidden="true" />
+              <span className="text-xs text-gray-400">
+                {collection.getEmptySlotLabel?.(totalItemCount + slotIndex) ??
+                  `이미지 ${totalItemCount + slotIndex + 1}`}
+              </span>
+            </div>
+          ))
+        : null;
     const hasSelectedFiles = files.length > 0;
     const hasExistingItems = existingItems.length > 0;
     const canEditExistingItems = Boolean(onExistingItemsChange);
@@ -256,6 +273,7 @@ export function MediaUploader<T extends string = string>({
                 previewBehavior={collection.previewBehavior}
                 cardVariant={collection.cardVariant}
                 layout={layout}
+                trailing={emptySlots}
                 onPreview={handlePreview}
                 onRemove={(token) => {
                   applyMergedOrder(mergedOrder.filter((currentToken) => currentToken !== token));
@@ -274,6 +292,7 @@ export function MediaUploader<T extends string = string>({
                   previewBehavior={collection.previewBehavior}
                   cardVariant={collection.cardVariant}
                   layout={layout}
+                  trailing={hasSelectedFiles ? undefined : emptySlots}
                   onPreview={handlePreview}
                   onRemove={(itemIndex) =>
                     setExistingItems(
@@ -299,6 +318,7 @@ export function MediaUploader<T extends string = string>({
                   previewBehavior={collection.previewBehavior}
                   cardVariant={collection.cardVariant}
                   layout={layout}
+                  trailing={hasSelectedFiles ? undefined : emptySlots}
                   onPreview={handlePreview}
                 />
               )
@@ -311,6 +331,7 @@ export function MediaUploader<T extends string = string>({
                 previewBehavior={collection.previewBehavior}
                 cardVariant={collection.cardVariant}
                 layout={layout}
+                trailing={emptySlots}
                 representativeOffset={existingItems.length}
                 allowRepresentative={existingItems.length === 0}
                 onPreview={handlePreview}
@@ -331,6 +352,9 @@ export function MediaUploader<T extends string = string>({
                 }}
                 onReorder={(nextFiles) => setFiles(collection.key, nextFiles)}
               />
+            ) : null}
+            {totalItemCount === 0 && emptySlots ? (
+              <div className={getMediaListClassName(layout)}>{emptySlots}</div>
             ) : null}
           </>
         ) : hasSelectedFiles ? (

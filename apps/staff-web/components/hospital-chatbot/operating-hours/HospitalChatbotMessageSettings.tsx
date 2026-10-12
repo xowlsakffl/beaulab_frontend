@@ -236,7 +236,7 @@ export function HospitalChatbotMessageSettings({ mode = "messages" }: { mode?: "
                       <div className="relative">
                         <Hash
                           aria-hidden
-                          className="pointer-events-none absolute top-3.5 left-3 z-10 size-4 text-gray-400"
+                          className="pointer-events-none absolute top-2 left-3 z-10 size-4 text-gray-400"
                         />
                         <InputField
                           id={`macro-key-${index}`}

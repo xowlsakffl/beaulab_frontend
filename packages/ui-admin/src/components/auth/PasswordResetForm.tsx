@@ -123,6 +123,7 @@ export function PasswordResetForm({
               <div>
                 <Label htmlFor={`${formId}-username`}>아이디</Label>
                 <Input
+                  density="comfortable"
                   id={`${formId}-username`}
                   value={maskedUsername}
                   readOnly
@@ -136,6 +137,7 @@ export function PasswordResetForm({
               </Label>
               <div className="relative">
                 <Input
+                  density="comfortable"
                   id={`${formId}-password`}
                   name="password"
                   className="pr-11"
@@ -164,6 +166,7 @@ export function PasswordResetForm({
               </Label>
               <div className="relative">
                 <Input
+                  density="comfortable"
                   id={`${formId}-confirmation`}
                   name="password_confirmation"
                   className="pr-11"

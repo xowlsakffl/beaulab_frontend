@@ -161,7 +161,7 @@ export function HospitalEventsFilterPanel({
                 options={majorCategoryOptions}
                 showPlaceholderOption={false}
                 onChange={onMajorCategoryChange}
-                className="h-11 px-4"
+                className=""
               />
               <Select
                 value={draftFilters.middleCategoryId}
@@ -169,7 +169,7 @@ export function HospitalEventsFilterPanel({
                 showPlaceholderOption={false}
                 disabled={!draftFilters.majorCategoryId}
                 onChange={onMiddleCategoryChange}
-                className="h-11 px-4"
+                className=""
               />
             </div>
           </div>
@@ -316,7 +316,7 @@ function MetricRangeFilter({
           options={metricOptions}
           showPlaceholderOption={false}
           onChange={onMetricChange}
-          className="h-11 px-4"
+          className=""
         />
         <InputField
           type="number"
@@ -325,7 +325,7 @@ function MetricRangeFilter({
           onChange={(event) => onMinChange(event.target.value)}
           onKeyDown={onEnter}
           placeholder="0"
-          className="bg-white px-3"
+          className="bg-white"
           error={error}
         />
         <span className="text-sm text-gray-400">~</span>
@@ -336,7 +336,7 @@ function MetricRangeFilter({
           onChange={(event) => onMaxChange(event.target.value)}
           onKeyDown={onEnter}
           placeholder="999999999"
-          className="bg-white px-3"
+          className="bg-white"
           error={error}
         />
       </div>

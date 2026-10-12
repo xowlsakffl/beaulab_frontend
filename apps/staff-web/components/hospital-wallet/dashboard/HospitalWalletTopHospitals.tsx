@@ -86,6 +86,7 @@ export function HospitalWalletTopHospitals() {
                 setAppliedDateRange(draftDateRange);
                 setDatePickerOpen(false);
               }}
+              confirmLabel="선택 완료"
             />
           </div>
         </div>

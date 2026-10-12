@@ -2,6 +2,7 @@
 
 import { replaceCurrentPageUrl } from "@/lib/common/navigation/replaceCurrentPageUrl";
 import { useSyncCurrentPageQuery } from "@/hooks/common/useSyncCurrentPageQuery";
+import { Can } from "@/components/common/guard";
 
 import { HospitalsDataTable } from "@/components/hospital/list/HospitalsDataTable";
 import { HospitalsFilterPanel } from "@/components/hospital/list/HospitalsFilterPanel";
@@ -32,7 +33,8 @@ import {
   type SortState,
 } from "@/lib/hospital/list";
 import { isApiSuccess } from "@beaulab/types";
-import type { DataTableMeta } from "@beaulab/ui-admin";
+import { Button, Plus, type DataTableMeta } from "@beaulab/ui-admin";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import React from "react";
 import type { DateRange } from "react-day-picker";
@@ -103,8 +105,9 @@ export default function HospitalsTableClient() {
   const [isReviewDropdownOpen, setIsReviewDropdownOpen] = React.useState(false);
   const [isDepartmentDropdownOpen, setIsDepartmentDropdownOpen] = React.useState(false);
   const [isDatePickerOpen, setIsDatePickerOpen] = React.useState(false);
-  const [draftDateRange, setDraftDateRange] = React.useState<DateRange | undefined>(initialTableState.draftDateRange);
-  const [draftFilters, setDraftFilters] = React.useState<Filters>(initialTableState.filters);
+  const [selectedDateRange, setSelectedDateRange] = React.useState<DateRange | undefined>(
+    initialTableState.draftDateRange,
+  );
   const [appliedFilters, setAppliedFilters] = React.useState<Filters>(initialTableState.filters);
   const statusDropdownRef = React.useRef<HTMLDivElement | null>(null);
   const reviewDropdownRef = React.useRef<HTMLDivElement | null>(null);
@@ -178,8 +181,7 @@ export default function HospitalsTableClient() {
       const next = parseHospitalsTableState(params);
       setSearchInput(next.searchKeyword);
       setSearchKeyword(next.searchKeyword);
-      setDraftDateRange(next.draftDateRange);
-      setDraftFilters(next.filters);
+      setSelectedDateRange(next.draftDateRange);
       setAppliedFilters(next.filters);
       setSortState(next.sortState);
       setPage(next.page);
@@ -226,23 +228,18 @@ export default function HospitalsTableClient() {
     return () => document.removeEventListener("mousedown", onOutsideClick);
   }, []);
 
-  const applyFilters = () => {
+  const applySearch = () => {
     setPage(1);
     setSearchKeyword(searchInput.trim());
-    setAppliedFilters({
-      departments: [...draftFilters.departments],
-      hospitalStatuses: [...draftFilters.hospitalStatuses],
-      reviewStatuses: [...draftFilters.reviewStatuses],
-      dormantOnly: draftFilters.dormantOnly,
-      dateRange: draftFilters.dateRange,
-      startDate: draftFilters.startDate,
-      endDate: draftFilters.endDate,
-    });
+  };
+
+  const applyImmediateFilters = (next: React.SetStateAction<Filters>) => {
+    setPage(1);
+    setAppliedFilters(next);
   };
 
   const resetFilters = () => {
-    setDraftFilters(DEFAULT_FILTERS);
-    setDraftDateRange(undefined);
+    setSelectedDateRange(undefined);
     setSearchInput("");
     setSearchKeyword("");
     setIsStatusDropdownOpen(false);
@@ -257,9 +254,8 @@ export default function HospitalsTableClient() {
     (key: HospitalSummaryCardKey) => {
       const nextFilters = activeSummaryKey === key ? DEFAULT_FILTERS : buildSummaryFilters(key);
 
-      setDraftFilters(nextFilters);
       setAppliedFilters(nextFilters);
-      setDraftDateRange(undefined);
+      setSelectedDateRange(undefined);
       setSearchInput("");
       setSearchKeyword("");
       setIsStatusDropdownOpen(false);
@@ -272,7 +268,7 @@ export default function HospitalsTableClient() {
   );
 
   const toggleReviewStatus = (value: string) => {
-    setDraftFilters((prev) => {
+    applyImmediateFilters((prev) => {
       const exists = prev.reviewStatuses.includes(value);
       return {
         ...prev,
@@ -282,7 +278,7 @@ export default function HospitalsTableClient() {
   };
 
   const toggleHospitalStatus = (value: string) => {
-    setDraftFilters((prev) => {
+    applyImmediateFilters((prev) => {
       const exists = prev.hospitalStatuses.includes(value);
       return {
         ...prev,
@@ -294,7 +290,7 @@ export default function HospitalsTableClient() {
   };
 
   const toggleAllHospitalStatus = () => {
-    setDraftFilters((prev) => ({
+    applyImmediateFilters((prev) => ({
       ...prev,
       hospitalStatuses:
         prev.hospitalStatuses.length === HOSPITAL_STATUS_OPTIONS.length
@@ -304,7 +300,7 @@ export default function HospitalsTableClient() {
   };
 
   const toggleAllReviewStatus = () => {
-    setDraftFilters((prev) => ({
+    applyImmediateFilters((prev) => ({
       ...prev,
       reviewStatuses:
         prev.reviewStatuses.length === ALLOW_STATUS_OPTIONS.length
@@ -314,7 +310,7 @@ export default function HospitalsTableClient() {
   };
 
   const toggleDepartment = (value: string) => {
-    setDraftFilters((prev) => {
+    applyImmediateFilters((prev) => {
       const exists = prev.departments.includes(value);
       return {
         ...prev,
@@ -324,7 +320,7 @@ export default function HospitalsTableClient() {
   };
 
   const toggleAllDepartments = () => {
-    setDraftFilters((prev) => ({
+    applyImmediateFilters((prev) => ({
       ...prev,
       departments:
         prev.departments.length === departments.allOptions.length
@@ -349,8 +345,8 @@ export default function HospitalsTableClient() {
         : undefined;
     const mapped = mapDateRangeToFilter(normalizedRange);
 
-    setDraftDateRange(normalizedRange);
-    setDraftFilters((prev) => ({
+    setSelectedDateRange(normalizedRange);
+    applyImmediateFilters((prev) => ({
       ...prev,
       dateRange: mapped.label,
       startDate: mapped.startDate,
@@ -372,12 +368,12 @@ export default function HospitalsTableClient() {
   }, []);
 
   return (
-    <div className="min-w-0 space-y-4">
+    <div className="min-w-0 rounded-lg border border-gray-200 bg-white">
       <HospitalsSummaryCards summary={summary} activeKey={activeSummaryKey} onSelect={applySummaryFilter} />
 
       <HospitalsFilterPanel
-        draftFilters={draftFilters}
-        draftDateRange={draftDateRange}
+        filters={appliedFilters}
+        selectedDateRange={selectedDateRange}
         isStatusDropdownOpen={isStatusDropdownOpen}
         isReviewDropdownOpen={isReviewDropdownOpen}
         isDepartmentDropdownOpen={isDepartmentDropdownOpen}
@@ -402,8 +398,18 @@ export default function HospitalsTableClient() {
         onToggleAllDepartments={toggleAllDepartments}
         onApplyDateRange={(key, nextRange) => applyDateRange(key, nextRange)}
         onApplyDatePreset={applyDatePreset}
-        onApplyFilters={applyFilters}
+        onSearch={applySearch}
         onResetFilters={resetFilters}
+        actions={
+          <Can permission="beaulab.hospital.create">
+            <Button asChild variant="brand" size="filter" className="h-8 rounded-md px-3 text-[13px]">
+              <Link href="/hospital-manage/hospitals/new">
+                <Plus aria-hidden="true" className="size-3.5" />
+                병의원 등록
+              </Link>
+            </Button>
+          </Can>
+        }
       />
 
       <HospitalsDataTable

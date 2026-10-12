@@ -59,7 +59,7 @@ export function HospitalAllowStatusReadOnlyCard({
 }) {
   return (
     <Card className={[cardClassName, className].filter(Boolean).join(" ")}>
-      <div className="flex min-h-[3.5rem] flex-wrap items-center gap-x-8 gap-y-3">
+      <div className="flex flex-col items-start gap-4">
         <h3 className="text-sm font-bold text-gray-900">검수상태</h3>
         <StatusValueBadge label={labelReviewStatus(allowStatus)} color={reviewAllowStatusColor(allowStatus)} />
       </div>
@@ -97,8 +97,8 @@ function ReadonlyInfoField({
 
 export function HospitalPointEditCard({ walletBalance }: { walletBalance?: number | string | null }) {
   return (
-    <Card className={cardClassName}>
-      <div className="flex min-h-[6.25rem] flex-col justify-between gap-3">
+    <Card className={[cardClassName, "shrink-0"].join(" ")}>
+      <div className="flex min-h-[5rem] flex-col justify-between gap-3">
         <h3 className="text-sm font-bold text-gray-900">현재 충전금 잔액</h3>
         <p className="text-right text-base font-bold text-gray-900">{formatHospitalWalletBalance(walletBalance)}</p>
       </div>
@@ -163,17 +163,19 @@ function CompactPhoneField({
 }) {
   return (
     <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1">
-      <label htmlFor={id} className={labelClassName}>
+      <label htmlFor={id} className="pt-1.5 text-xs font-semibold text-gray-500">
         {label}
         {required ? <RequiredMark /> : null}
       </label>
       <InputField
         id={id}
         name={id}
+        type="tel"
+        placeholder="010-0000-0000"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         error={Boolean(error)}
-        className="h-11 bg-white px-4 py-2.5"
+        className="bg-white"
       />
       {error ? <p className="col-span-2 text-xs text-error-500">{error}</p> : null}
     </div>

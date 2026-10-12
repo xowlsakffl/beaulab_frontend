@@ -9,7 +9,7 @@ import { Card, ChevronDown, SpinnerBlock, X, type CategorySelectorItem } from "@
 
 const cardClassName = "rounded-xl border border-gray-200 bg-white p-5";
 const formDropdownButtonClassName =
-  "flex h-11 w-full items-center justify-between rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-700";
+  "flex h-8 w-full min-w-0 items-center justify-between rounded-md border border-gray-300 bg-white px-2.5 py-1 text-[13px] leading-5 text-gray-700";
 
 export type DoctorCategoryOption = CategorySelectorItem & {
   domain?: string | null;

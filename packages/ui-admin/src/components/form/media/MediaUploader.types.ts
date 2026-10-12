@@ -4,13 +4,15 @@ export type MediaCollectionConfig<T extends string = string> = {
   showLabel?: boolean;
   dropzoneVariant?: DropzoneVariant;
   hideDropzone?: boolean;
+  showEmptySlots?: boolean;
+  getEmptySlotLabel?: (index: number) => string;
   accept: string;
   multiple?: boolean;
   maxFiles?: number;
   emptyText: string;
   helperText: string;
   maxFilesText?: string;
-  previewBehavior?: "contain" | "natural-center";
+  previewBehavior?: MediaPreviewBehavior;
   cardVariant?: MediaCardVariant;
 };
 
@@ -50,9 +52,10 @@ export type MediaUploaderProps<T extends string = string> = {
   onBeforeAddFiles?: (key: T, files: File[]) => File[] | Promise<File[]>;
 };
 
-export type MediaListLayout = "stack" | "horizontal";
+export type MediaListLayout = "stack" | "horizontal" | "grid";
 export type DropzoneVariant = "panel" | "button";
 export type MediaCardVariant = "default" | "imageOnly";
+export type MediaPreviewBehavior = "contain" | "cover" | "natural-center";
 export type ScrollAxis = "x" | "y";
 export type DropPosition = "before" | "after";
 

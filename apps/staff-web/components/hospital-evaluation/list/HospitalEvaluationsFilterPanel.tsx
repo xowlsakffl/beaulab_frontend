@@ -156,7 +156,7 @@ export function HospitalEvaluationsFilterPanel({
                 onChange={(event) => onCostMinChange(event.target.value)}
                 onKeyDown={handleEnterToSearch}
                 placeholder="0"
-                className="bg-white px-3"
+                className="bg-white"
                 error={isCostRangeInvalid}
               />
               <span className="text-sm text-gray-400">~</span>
@@ -167,7 +167,7 @@ export function HospitalEvaluationsFilterPanel({
                 onChange={(event) => onCostMaxChange(event.target.value)}
                 onKeyDown={handleEnterToSearch}
                 placeholder="500"
-                className="bg-white px-3"
+                className="bg-white"
                 error={isCostRangeInvalid}
               />
             </div>
@@ -183,7 +183,7 @@ export function HospitalEvaluationsFilterPanel({
                 onChange={(event) => onViewCountMinChange(event.target.value)}
                 onKeyDown={handleEnterToSearch}
                 placeholder="0"
-                className="bg-white px-3"
+                className="bg-white"
                 error={isViewCountRangeInvalid}
               />
               <span className="text-sm text-gray-400">~</span>
@@ -194,7 +194,7 @@ export function HospitalEvaluationsFilterPanel({
                 onChange={(event) => onViewCountMaxChange(event.target.value)}
                 onKeyDown={handleEnterToSearch}
                 placeholder="1000"
-                className="bg-white px-3"
+                className="bg-white"
                 error={isViewCountRangeInvalid}
               />
             </div>

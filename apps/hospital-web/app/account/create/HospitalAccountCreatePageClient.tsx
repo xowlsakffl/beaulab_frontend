@@ -85,6 +85,7 @@ export default function HospitalAccountCreatePageClient({ invitationToken }: Hos
           <div>
             <RequiredLabel htmlFor="nickname">아이디</RequiredLabel>
             <InputField
+              density="comfortable"
               id="nickname"
               name="nickname"
               value={nickname}
@@ -178,6 +179,7 @@ function PasswordField({ id, label, value, visible, error, autoComplete, onChang
       <RequiredLabel htmlFor={id}>{label}</RequiredLabel>
       <div className="relative">
         <InputField
+          density="comfortable"
           id={id}
           name={id}
           type={visible ? "text" : "password"}

@@ -150,6 +150,7 @@ export function PromotionSettingsSection({
               onSelect={setPeriodDraft}
               onReset={() => setPeriodDraft(undefined)}
               onConfirm={commitPeriod}
+              confirmLabel="선택 완료"
               presetOptions={[]}
               onPresetSelect={() => {}}
               error={Boolean(periodError || scheduleConflict)}

@@ -24,7 +24,9 @@ type CheckboxFilterDropdownProps = {
   allLabel?: string;
   allSelectedText?: string;
   selectedText?: (count: number) => string;
+  selectionDisplay?: "labels" | "count";
   hideLabel?: boolean;
+  density?: "default" | "compact";
 };
 
 const filterFieldLabelClass = "mb-1 text-xs font-medium text-gray-500";
@@ -44,9 +46,16 @@ export function CheckboxFilterDropdown({
   allLabel = "전체",
   allSelectedText = "전체",
   selectedText,
+  selectionDisplay = "labels",
   hideLabel = false,
+  density = "compact",
 }: CheckboxFilterDropdownProps) {
   const selectedCount = selectedValues.length;
+  const compact = density === "compact";
+  const optionClassName = compact
+    ? "flex min-h-7 items-center rounded px-2 py-1 hover:bg-gray-50 [&>label]:w-full"
+    : "px-1 py-1 text-sm";
+  const checkboxProps = compact ? { size: "sm" as const, labelClassName: "text-xs font-normal text-gray-700" } : {};
   const selectedValueSet = React.useMemo(() => new Set(selectedValues), [selectedValues]);
   const selectedLabels = React.useMemo(
     () => options.filter((option) => selectedValueSet.has(option.value)).map((option) => option.label),
@@ -55,31 +64,43 @@ export function CheckboxFilterDropdown({
   const isAllSelected = options.length > 0 && selectedLabels.length === options.length;
   const resolvedSelectedText = React.useMemo(() => {
     if (isAllSelected) return allSelectedText;
+    if (selectionDisplay === "count") return selectedText?.(selectedCount) ?? `${selectedCount}개 선택`;
     if (selectedLabels.length > 0) return selectedLabels.join(", ");
     if (selectedText) return selectedText(selectedCount);
 
     return `${selectedCount}개 선택`;
-  }, [allSelectedText, isAllSelected, selectedCount, selectedLabels, selectedText]);
+  }, [allSelectedText, isAllSelected, selectedCount, selectedLabels, selectedText, selectionDisplay]);
 
   return (
     <div className="w-full min-w-0">
       {!hideLabel ? <p className={filterFieldLabelClass}>{label}</p> : null}
       <div ref={containerRef} className="relative">
-        <Button type="button" variant="outline" size="default" onClick={onToggleOpen} className={filterTriggerClass}>
+        <Button
+          type="button"
+          variant="outline"
+          size="default"
+          onClick={onToggleOpen}
+          title={selectionDisplay === "count" && selectedLabels.length > 0 ? selectedLabels.join(", ") : undefined}
+          aria-expanded={isOpen}
+          className={`${filterTriggerClass} ${density === "compact" ? "h-8 gap-1.5 rounded-md px-2.5 py-1 text-[13px] shadow-none has-[>svg]:px-2.5" : ""} ${selectionDisplay === "count" && selectedCount > 0 && !isAllSelected ? "border-brand-200 bg-brand-25 text-brand-700" : ""}`}
+        >
           <span className="min-w-0 flex-1 truncate text-left">
             {selectedCount > 0 ? resolvedSelectedText : emptyLabel}
           </span>
-          <ChevronDown className="size-4" />
+          <ChevronDown className={density === "compact" ? "size-3.5 text-gray-400" : "size-4"} />
         </Button>
 
         {isOpen ? (
-          <Card className="absolute z-20 mt-1 max-h-80 w-full overflow-y-auto rounded-lg p-2 shadow-lg">
-            <div className="px-1 py-1 text-sm">
-              <Checkbox label={allLabel} checked={isAllSelected} onChange={onToggleAll} />
+          <Card
+            className={`absolute z-20 mt-1 max-h-80 w-full overflow-y-auto rounded-lg shadow-lg ${compact ? "p-1" : "p-2"}`}
+          >
+            <div className={optionClassName}>
+              <Checkbox {...checkboxProps} label={allLabel} checked={isAllSelected} onChange={onToggleAll} />
             </div>
             {options.map((option) => (
-              <div key={option.value} className="px-1 py-1 text-sm">
+              <div key={option.value} className={optionClassName}>
                 <Checkbox
+                  {...checkboxProps}
                   label={option.label}
                   checked={selectedValues.includes(option.value)}
                   onChange={() => onToggleValue(option.value)}

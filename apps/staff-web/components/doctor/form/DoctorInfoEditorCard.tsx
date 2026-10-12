@@ -29,7 +29,7 @@ import {
 
 const cardClassName = "rounded-xl border border-gray-200 bg-white p-5";
 const labelClassName = "pt-0.5 text-xs font-semibold text-gray-500";
-const formControlClassName = "h-11 bg-white px-4 py-2.5";
+const formControlClassName = "bg-white";
 
 function cx(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(" ");

@@ -41,7 +41,7 @@ const TextArea: React.FC<TextareaProps> = ({
   };
 
   const textareaClasses = twMerge(
-    "w-full rounded-lg border px-4 py-2.5 text-sm shadow-theme-xs placeholder:text-gray-400 focus:outline-hidden focus:ring-3    ",
+    "w-full min-w-0 rounded-md border px-2.5 py-2 text-[13px] leading-5 placeholder:text-gray-400 focus:outline-hidden focus:ring-3",
     disabled
       ? "border-gray-300 bg-gray-100 text-gray-500 cursor-not-allowed   "
       : error

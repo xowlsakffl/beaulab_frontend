@@ -165,20 +165,28 @@ export function formatBytes(bytes?: number | null) {
 export function getMediaFilename(media?: MediaAsset | null) {
   if (!media) return "";
 
-  const rawPath = media.path?.trim();
-  if (rawPath) {
-    const fileName = rawPath.split("/").filter(Boolean).pop();
-    if (fileName) return fileName;
+  const metadata = media.metadata;
+  if (metadata && typeof metadata === "object" && "original_name" in metadata) {
+    const originalName = metadata.original_name;
+    if (typeof originalName === "string" && originalName.trim()) return originalName.trim();
   }
 
-  const rawUrl = media.url?.trim();
-  if (rawUrl) {
-    const cleanUrl = rawUrl.split("?")[0];
-    const fileName = cleanUrl.split("/").filter(Boolean).pop();
-    if (fileName) return fileName;
+  for (const source of [media.path, media.url]) {
+    if (!source?.trim()) continue;
+
+    try {
+      const { pathname } = new URL(source.trim(), "https://media.invalid");
+      // 비공개 파일의 서명 URL은 파일명이 아닌 미디어 조회 경로다.
+      if (/\/media\/\d+(?:\/[^/]+)?\/?$/.test(pathname)) continue;
+
+      const fileName = pathname.split("/").filter(Boolean).pop();
+      if (fileName) return decodeURIComponent(fileName);
+    } catch {
+      continue;
+    }
   }
 
-  return `media-${media.id ?? "file"}`;
+  return media.id == null ? "첨부파일" : `첨부파일 ${media.id}`;
 }
 
 export function formatHospitalWalletBalance(value?: number | string | null) {

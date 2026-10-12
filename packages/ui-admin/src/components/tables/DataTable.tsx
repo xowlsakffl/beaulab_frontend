@@ -11,6 +11,7 @@ export type DataTableColumn<T> = {
   header: React.ReactNode;
   headerClassName?: string;
   cellClassName?: string;
+  ariaSort?: React.AriaAttributes["aria-sort"];
   render: (row: T) => React.ReactNode;
 };
 
@@ -22,6 +23,7 @@ export type DataTableMeta = {
 };
 
 type DataTableProps<T> = {
+  variant?: "card" | "embedded";
   headerClassName?: string;
   title?: React.ReactNode;
   description?: React.ReactNode;
@@ -189,6 +191,7 @@ function DataTableBodyContentComponent<T>({
 const DataTableBodyContent = React.memo(DataTableBodyContentComponent) as typeof DataTableBodyContentComponent;
 
 export function DataTable<T>({
+  variant = "card",
   toolbar,
   getRowProps,
   headerClassName,
@@ -288,7 +291,12 @@ export function DataTable<T>({
   }, [columns.length, error, loading, rows.length]);
 
   return (
-    <div className="relative overflow-hidden rounded-xl border border-gray-200 bg-white">
+    <div
+      className={cn(
+        "relative overflow-hidden bg-white",
+        variant === "card" ? "rounded-xl border border-gray-200" : "rounded-b-lg",
+      )}
+    >
       {toolbar && <div className="px-4 py-4">{toolbar}</div>}
       {(title || description || rightActions) && (
         <div className={cn("flex items-center justify-between gap-3 px-4 py-4 sm:px-4", headerClassName)}>
@@ -315,7 +323,12 @@ export function DataTable<T>({
             <TableHeader className="border-b border-gray-100">
               <TableRow>
                 {columns.map((column) => (
-                  <TableCell key={column.key} isHeader className={column.headerClassName ?? DEFAULT_HEADER_CELL}>
+                  <TableCell
+                    key={column.key}
+                    isHeader
+                    aria-sort={column.ariaSort}
+                    className={column.headerClassName ?? DEFAULT_HEADER_CELL}
+                  >
                     {column.header}
                   </TableCell>
                 ))}
@@ -345,7 +358,12 @@ export function DataTable<T>({
 
       {shouldShowFooter ? (
         hasCustomFooterLayout ? (
-          <div className="grid gap-3 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center sm:px-6">
+          <div
+            className={cn(
+              "grid gap-3 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center sm:px-6",
+              variant === "embedded" && "border-t border-gray-100 py-3",
+            )}
+          >
             <div className="min-w-0">
               {footerLeft === undefined ? (hideFooterSummary ? null : defaultFooterSummary) : footerLeft}
             </div>
@@ -355,7 +373,12 @@ export function DataTable<T>({
             <div className="justify-self-end">{footerRight}</div>
           </div>
         ) : meta ? (
-          <div className="grid gap-3 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center sm:px-6">
+          <div
+            className={cn(
+              "grid gap-3 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center sm:px-6",
+              variant === "embedded" && "border-t border-gray-100 py-3",
+            )}
+          >
             <div className="min-w-0">{defaultFooterSummary}</div>
             <div className="justify-self-center">{defaultFooterPagination}</div>
             <div />

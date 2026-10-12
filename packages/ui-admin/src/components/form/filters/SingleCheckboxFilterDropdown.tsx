@@ -22,7 +22,7 @@ type SingleCheckboxFilterDropdownProps = {
 
 const filterFieldLabelClass = "mb-1 text-xs font-medium text-gray-500";
 const filterTriggerClass =
-  "flex h-11 w-full min-w-0 items-center justify-between rounded-lg border border-gray-300 px-4 text-sm text-gray-700";
+  "flex h-8 w-full min-w-0 items-center justify-between rounded-md border border-gray-300 px-2.5 py-1 text-[13px] leading-5 text-gray-700 has-[>svg]:px-2.5";
 
 export function SingleCheckboxFilterDropdown({
   label,
@@ -72,7 +72,7 @@ export function SingleCheckboxFilterDropdown({
           size="default"
           disabled={disabled}
           onClick={() => setIsOpen((current) => !current)}
-          className={[filterTriggerClass, disabled ? "cursor-not-allowed opacity-60" : "", triggerClassName, "h-11"]
+          className={[filterTriggerClass, disabled ? "cursor-not-allowed opacity-60" : "", triggerClassName, "h-8"]
             .filter(Boolean)
             .join(" ")}
         >

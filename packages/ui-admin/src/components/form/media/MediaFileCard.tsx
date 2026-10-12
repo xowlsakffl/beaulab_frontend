@@ -3,7 +3,7 @@ import React from "react";
 import { GripVertical, Star, X } from "../../../icons";
 import { Button } from "../../ui/button/Button";
 import { MediaPreview, isImageFile, useObjectUrl } from "./MediaUploaderPrimitives";
-import type { MediaCardVariant, MediaUploaderPreviewPayload } from "./MediaUploader.types";
+import type { MediaCardVariant, MediaPreviewBehavior, MediaUploaderPreviewPayload } from "./MediaUploader.types";
 import { formatBytes } from "./media-utils";
 import { clearDragPreview, createDragPreview } from "./media-drag-preview";
 
@@ -14,7 +14,7 @@ type MediaFileCardProps = {
   multiple: boolean;
   isRepresentative: boolean;
   isDragging?: boolean;
-  previewBehavior?: "contain" | "natural-center";
+  previewBehavior?: MediaPreviewBehavior;
   cardVariant?: MediaCardVariant;
   onRemove: () => void;
   onMakeRepresentative?: () => void;
@@ -125,10 +125,11 @@ export const MediaFileCard = React.forwardRef<HTMLDivElement, MediaFileCardProps
               clearDragPreview();
               onDragEnd?.();
             }}
-            className="absolute top-3 left-3 z-10 inline-flex cursor-grab items-center gap-1 rounded-full bg-white/90 px-2 py-1 text-[11px] font-medium text-gray-500 shadow-sm select-none active:cursor-grabbing"
+            className="absolute top-3 left-3 z-10 inline-flex size-8 cursor-grab items-center justify-center rounded-full bg-white/90 text-gray-500 shadow-sm select-none active:cursor-grabbing"
+            title="순서 이동"
           >
-            <GripVertical className="size-3.5" />
-            순서 이동
+            <GripVertical className="size-4" aria-hidden="true" />
+            <span className="sr-only">순서 이동</span>
           </div>
         ) : null}
         {multiple && isRepresentative && cardVariant !== "imageOnly" ? (

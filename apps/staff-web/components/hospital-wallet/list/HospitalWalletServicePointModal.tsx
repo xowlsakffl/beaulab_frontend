@@ -121,7 +121,9 @@ export function HospitalWalletServicePointModal({
                   }}
                   className="bg-white pr-10"
                 />
-                <span className="pointer-events-none absolute top-3 right-4 text-sm font-medium text-gray-500">P</span>
+                <span className="pointer-events-none absolute top-1.5 right-3 text-[13px] leading-5 font-medium text-gray-500">
+                  P
+                </span>
               </div>
             </div>
 

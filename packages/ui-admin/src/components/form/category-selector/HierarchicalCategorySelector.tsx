@@ -713,7 +713,7 @@ export function HierarchicalCategorySelector({
                 type="button"
                 variant="brand"
                 size="sm"
-                className="h-11 px-3"
+                className="h-8 px-3"
                 onClick={() => setIsSearchOpen(true)}
               >
                 검색
@@ -722,7 +722,7 @@ export function HierarchicalCategorySelector({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-11 px-3"
+                className="h-8 px-3"
                 onClick={() => {
                   setSearchQuery("");
                   setSearchResults([]);
@@ -905,16 +905,16 @@ export function HierarchicalCategorySelector({
                   }
                 }}
                 className={[
-                  "flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border bg-white px-4 py-2 text-left",
+                  "flex h-8 w-full min-w-0 items-center justify-between gap-2 rounded-md border bg-white px-2.5 py-1 text-left text-[13px] leading-5",
                   primaryError ? "border-error-500" : "border-gray-200",
                 ].join(" ")}
               >
                 {primaryNode ? (
-                  <span className="inline-flex max-w-full rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-600">
+                  <span className="inline-flex max-w-full min-w-0 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-600">
                     <span className="max-w-full truncate">{getNodeLabel(primaryNode)}</span>
                   </span>
                 ) : (
-                  <span className="min-w-0 truncate text-sm text-gray-400">{mergedText.primaryPlaceholder}</span>
+                  <span className="min-w-0 truncate text-gray-400">{mergedText.primaryPlaceholder}</span>
                 )}
                 {onPrimaryCategoryChange && selectedNodes.length > 0 ? (
                   <ChevronRight className="size-4 shrink-0 rotate-90 text-gray-500" />

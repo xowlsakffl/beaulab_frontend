@@ -1,16 +1,14 @@
-import Link from "next/link";
 import React from "react";
 import type { DateRange } from "react-day-picker";
 
-import { Can } from "@/components/common/guard";
 import { useHospitalDepartments } from "@/hooks/hospital/useHospitalDepartments";
 import {
   Button,
-  Card,
   CheckboxFilterDropdown,
   DateRangeFilterDropdown,
   InputField,
-  SquarePlus,
+  RotateCcw,
+  Search,
 } from "@beaulab/ui-admin";
 
 import {
@@ -23,8 +21,8 @@ import {
 } from "@/lib/hospital/list";
 
 type HospitalsFilterPanelProps = {
-  draftFilters: Filters;
-  draftDateRange?: DateRange;
+  filters: Filters;
+  selectedDateRange?: DateRange;
   isStatusDropdownOpen: boolean;
   isReviewDropdownOpen: boolean;
   isDepartmentDropdownOpen: boolean;
@@ -47,13 +45,14 @@ type HospitalsFilterPanelProps = {
   onToggleAllDepartments: () => void;
   onApplyDateRange: (key: DateFilterKey, nextRange?: DateRange) => void;
   onApplyDatePreset: (key: DateFilterKey, preset: DatePresetKey) => void;
-  onApplyFilters: () => void;
+  onSearch: () => void;
   onResetFilters: () => void;
+  actions?: React.ReactNode;
 };
 
 export function HospitalsFilterPanel({
-  draftFilters,
-  draftDateRange,
+  filters,
+  selectedDateRange,
   isStatusDropdownOpen,
   isReviewDropdownOpen,
   isDepartmentDropdownOpen,
@@ -76,120 +75,143 @@ export function HospitalsFilterPanel({
   onToggleAllDepartments,
   onApplyDateRange,
   onApplyDatePreset,
-  onApplyFilters,
+  onSearch,
   onResetFilters,
+  actions,
 }: HospitalsFilterPanelProps) {
   const departments = useHospitalDepartments();
-  const inlineLabelClass = "staff-filter-inline-label";
+  const labelClass = "shrink-0 text-[13px] font-medium whitespace-nowrap text-gray-500";
 
   return (
-    <Card className="min-w-0 rounded-xl p-3">
+    <div className="min-w-0 border-b border-gray-200 bg-white">
       {departments.error && (
-        <p role="alert" className="mb-3 text-sm text-error-500">
+        <p role="alert" className="px-5 py-3 text-sm text-error-500">
           {departments.error}
         </p>
       )}
-      <div className="grid min-w-0 gap-x-4 gap-y-3 md:grid-cols-2 xl:grid-cols-4">
-        <div className="staff-filter-row">
-          <span className={inlineLabelClass}>기간</span>
-          <DateRangeFilterDropdown
-            label="기간"
-            hideLabel
-            containerRef={datePickerRef}
-            value={draftFilters.dateRange}
-            placeholder="가입일 기준 기간을 선택해 주세요."
-            selected={draftDateRange}
-            isOpen={isDatePickerOpen}
-            presetOptions={DATE_PRESET_OPTIONS}
-            onToggleOpen={onToggleDatePicker}
-            onSelect={(nextRange) => onApplyDateRange("created", nextRange)}
-            onPresetSelect={(presetKey) => onApplyDatePreset("created", presetKey as DatePresetKey)}
-            onReset={() => {
-              onApplyDateRange("created", undefined);
-              onToggleDatePicker();
-            }}
-            onConfirm={onToggleDatePicker}
-          />
+      <div className="flex min-w-0 items-center gap-4 px-5 py-4">
+        <div role="group" aria-label="목록 필터" className="flex min-w-0 items-center gap-4">
+          <div className="flex w-[280px] shrink-0 items-center gap-2" role="group" aria-label="가입일">
+            <span className={labelClass}>가입일</span>
+            <DateRangeFilterDropdown
+              label="가입일"
+              density="compact"
+              hideLabel
+              containerRef={datePickerRef}
+              value={filters.dateRange}
+              placeholder="전체 기간"
+              selected={selectedDateRange}
+              isOpen={isDatePickerOpen}
+              presetOptions={DATE_PRESET_OPTIONS}
+              onToggleOpen={onToggleDatePicker}
+              onSelect={(nextRange) => onApplyDateRange("created", nextRange)}
+              onPresetSelect={(presetKey) => onApplyDatePreset("created", presetKey as DatePresetKey)}
+              onReset={() => {
+                onApplyDateRange("created", undefined);
+                onToggleDatePicker();
+              }}
+              onConfirm={onToggleDatePicker}
+              confirmLabel="닫기"
+            />
+          </div>
+          <div className="flex w-[150px] shrink-0 items-center gap-2" role="group" aria-label="분과">
+            <span className={labelClass}>분과</span>
+            <CheckboxFilterDropdown
+              label="분과"
+              density="compact"
+              selectionDisplay="count"
+              hideLabel
+              containerRef={departmentDropdownRef}
+              selectedValues={filters.departments}
+              options={departments.allOptions}
+              isOpen={isDepartmentDropdownOpen}
+              onToggleOpen={onToggleDepartmentDropdown}
+              onToggleValue={onToggleDepartment}
+              onToggleAll={onToggleAllDepartments}
+            />
+          </div>
+          <div className="flex w-[180px] shrink-0 items-center gap-2" role="group" aria-label="병의원상태">
+            <span className={labelClass}>병의원상태</span>
+            <CheckboxFilterDropdown
+              label="병의원상태"
+              density="compact"
+              selectionDisplay="count"
+              hideLabel
+              containerRef={statusDropdownRef}
+              selectedValues={filters.hospitalStatuses}
+              options={HOSPITAL_STATUS_OPTIONS}
+              isOpen={isStatusDropdownOpen}
+              onToggleOpen={onToggleStatusDropdown}
+              onToggleValue={onToggleHospitalStatus}
+              onToggleAll={onToggleAllHospitalStatus}
+            />
+          </div>
+          <div className="flex w-[170px] shrink-0 items-center gap-2" role="group" aria-label="검수상태">
+            <span className={labelClass}>검수상태</span>
+            <CheckboxFilterDropdown
+              label="검수상태"
+              density="compact"
+              selectionDisplay="count"
+              hideLabel
+              containerRef={reviewDropdownRef}
+              selectedValues={filters.reviewStatuses}
+              options={ALLOW_STATUS_OPTIONS}
+              isOpen={isReviewDropdownOpen}
+              onToggleOpen={onToggleReviewDropdown}
+              onToggleValue={onToggleReviewStatus}
+              onToggleAll={onToggleAllReviewStatus}
+            />
+          </div>
         </div>
-        <div className="staff-filter-row">
-          <span className={inlineLabelClass}>분과</span>
-          <CheckboxFilterDropdown
-            label="분과"
-            hideLabel
-            containerRef={departmentDropdownRef}
-            selectedValues={draftFilters.departments}
-            options={departments.allOptions}
-            isOpen={isDepartmentDropdownOpen}
-            onToggleOpen={onToggleDepartmentDropdown}
-            onToggleValue={onToggleDepartment}
-            onToggleAll={onToggleAllDepartments}
-          />
-        </div>
-        <div className="staff-filter-row">
-          <span className={inlineLabelClass}>병의원상태</span>
-          <CheckboxFilterDropdown
-            label="병의원상태"
-            hideLabel
-            containerRef={statusDropdownRef}
-            selectedValues={draftFilters.hospitalStatuses}
-            options={HOSPITAL_STATUS_OPTIONS}
-            isOpen={isStatusDropdownOpen}
-            onToggleOpen={onToggleStatusDropdown}
-            onToggleValue={onToggleHospitalStatus}
-            onToggleAll={onToggleAllHospitalStatus}
-          />
-        </div>
-        <div className="staff-filter-row">
-          <span className={inlineLabelClass}>검수상태</span>
-          <CheckboxFilterDropdown
-            label="검수상태"
-            hideLabel
-            containerRef={reviewDropdownRef}
-            selectedValues={draftFilters.reviewStatuses}
-            options={ALLOW_STATUS_OPTIONS}
-            isOpen={isReviewDropdownOpen}
-            onToggleOpen={onToggleReviewDropdown}
-            onToggleValue={onToggleReviewStatus}
-            onToggleAll={onToggleAllReviewStatus}
-          />
-        </div>
-        <div className="col-span-full flex min-w-0 flex-col gap-3 py-1.5 sm:flex-row sm:items-center">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            <span className={inlineLabelClass}>검색</span>
-            <div className="min-w-0 flex-1">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          <div role="search" aria-label="병의원 검색" className="flex w-[304px] shrink-0 items-center gap-2">
+            <div className="relative min-w-0 flex-1 [&_input]:pl-8">
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-3.5 -translate-y-1/2 text-gray-400"
+              />
               <InputField
+                id="hospital-list-search"
+                aria-label="검색"
+                density="compact"
                 value={searchInput}
                 onChange={(event) => onSearchChange(event.target.value)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter") {
                     event.preventDefault();
-                    onApplyFilters();
+                    onSearch();
                   }
                 }}
-                placeholder="HID, 병의원명, 병의원아이디를 입력해 주세요."
+                placeholder="UID, 병의원명, 아이디 검색"
                 className="bg-white"
               />
             </div>
-          </div>
-
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-            <Button type="button" variant="brand" onClick={onApplyFilters} size="filter" className="shrink-0">
-              검색
+            <Button
+              type="button"
+              variant="brand"
+              onClick={onSearch}
+              size="icon"
+              aria-label="검색"
+              title="검색"
+              className="size-8 shrink-0 rounded-md p-0"
+            >
+              <Search aria-hidden="true" className="size-3.5" />
             </Button>
-            <Button type="button" variant="brandOutline" size="filter" onClick={onResetFilters} className="shrink-0">
-              검색 초기화
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={onResetFilters}
+              aria-label="검색 초기화"
+              title="검색 초기화"
+              className="size-8 shrink-0 rounded-md border-gray-200 p-0 text-gray-500 shadow-none"
+            >
+              <RotateCcw aria-hidden="true" className="size-3.5" />
             </Button>
-            <Can permission="beaulab.hospital.create">
-              <Link href="/hospital-manage/hospitals/new">
-                <Button type="button" variant="brand" size="filter">
-                  <SquarePlus className="size-5" />
-                  <span>병의원 등록</span>
-                </Button>
-              </Link>
-            </Can>
           </div>
+          {actions ? <div className="flex shrink-0 items-center">{actions}</div> : null}
         </div>
       </div>
-    </Card>
+    </div>
   );
 }

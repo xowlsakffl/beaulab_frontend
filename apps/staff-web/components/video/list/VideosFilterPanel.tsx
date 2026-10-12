@@ -283,7 +283,7 @@ function MetricRangeFilter({
           options={VIDEO_METRIC_OPTIONS}
           showPlaceholderOption={false}
           onChange={onMetricChange}
-          className="h-11 px-4"
+          className=""
         />
         <InputField
           type="number"
@@ -292,7 +292,7 @@ function MetricRangeFilter({
           onChange={(event) => onMinChange(event.target.value)}
           onKeyDown={onEnter}
           placeholder="0"
-          className="bg-white px-3"
+          className="bg-white"
           error={error}
         />
         <span className="text-sm text-gray-400">~</span>
@@ -303,7 +303,7 @@ function MetricRangeFilter({
           onChange={(event) => onMaxChange(event.target.value)}
           onKeyDown={onEnter}
           placeholder="999999999"
-          className="bg-white px-3"
+          className="bg-white"
           error={error}
         />
       </div>

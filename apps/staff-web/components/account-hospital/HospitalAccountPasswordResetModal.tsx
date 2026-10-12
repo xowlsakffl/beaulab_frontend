@@ -86,7 +86,7 @@ export function HospitalAccountPasswordResetModal({ hospitalId, hospitalName, em
               value={recipientEmail}
               placeholder="재설정 링크를 받을 이메일을 입력해 주세요."
               error={Boolean(error)}
-              className="mt-2 h-11 bg-white px-4"
+              className="mt-2 bg-white"
               disabled={isSubmitting}
               onChange={(event) => {
                 setRecipientEmail(event.target.value);

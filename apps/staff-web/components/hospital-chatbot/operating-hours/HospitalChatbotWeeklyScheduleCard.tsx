@@ -32,7 +32,7 @@ function TimeSelect({
       options={available}
       placeholder="시간"
       disabled={disabled}
-      className="h-10! bg-white px-3 py-2 pr-8 text-xs"
+      className="bg-white pr-8"
       onChange={onChange}
     />
   );

@@ -123,7 +123,7 @@ function AdminLayoutInner({ children }: AdminLayoutProps) {
     <NotificationProvider key={String(profile?.id ?? "")} staffId={String(profile?.id ?? "")}>
       <PageHeaderExtraProvider onChange={setPageHeaderExtra}>
         <WebSessionMonitor />
-        <div className="h-dvh w-full overflow-hidden bg-white">
+        <div className="h-dvh w-full overflow-hidden bg-gray-50">
           <AdminSidebarNavigation
             permissions={permissions}
             staffId={profile?.id ?? ""}

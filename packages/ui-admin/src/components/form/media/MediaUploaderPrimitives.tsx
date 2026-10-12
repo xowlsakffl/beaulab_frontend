@@ -4,9 +4,7 @@ import Image from "next/image";
 import React from "react";
 
 import { Image as ImageIcon, UploadCloud } from "../../../icons";
-
-type PreviewBehavior = "contain" | "natural-center";
-type DropzoneVariant = "panel" | "button";
+import type { DropzoneVariant, MediaPreviewBehavior } from "./MediaUploader.types";
 
 export function isImageFile(file: File) {
   return file.type.startsWith("image/");
@@ -44,7 +42,7 @@ export function MediaImagePreview({
 }: {
   url: string;
   alt: string;
-  previewBehavior?: PreviewBehavior;
+  previewBehavior?: MediaPreviewBehavior;
 }) {
   const useNaturalSize = previewBehavior === "natural-center";
   const dimensions = useImageDimensions(url, useNaturalSize);
@@ -66,7 +64,13 @@ export function MediaImagePreview({
 
   return (
     <div className="relative h-full w-full rounded-xl bg-gray-50">
-      <Image src={url} alt={alt} fill unoptimized className="object-contain" />
+      <Image
+        src={url}
+        alt={alt}
+        fill
+        unoptimized
+        className={previewBehavior === "cover" ? "object-cover" : "object-contain"}
+      />
     </div>
   );
 }
@@ -78,7 +82,7 @@ export function MediaPreview({
 }: {
   file: File;
   url: string | null;
-  previewBehavior?: PreviewBehavior;
+  previewBehavior?: MediaPreviewBehavior;
 }) {
   if (!url || !isImageFile(file)) {
     return (

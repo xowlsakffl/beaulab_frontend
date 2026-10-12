@@ -16,8 +16,8 @@ import type {
   HospitalFormValues,
 } from "@/lib/hospital/form";
 
-const cardClassName = "rounded-xl border border-gray-200 bg-white p-5";
-const labelClassName = "pt-0.5 text-xs font-semibold text-gray-500";
+const cardClassName = "@container/hospital-form rounded-xl border border-gray-200 bg-white p-5";
+const labelClassName = "pt-1.5 text-xs font-semibold text-gray-500";
 const readonlyValueClassName = "min-w-0 break-words text-sm leading-6 text-gray-800";
 
 export function HospitalMainInfoEditCard({
@@ -66,7 +66,7 @@ export function HospitalMainInfoEditCard({
         </div>
       </div>
 
-      <div className="grid gap-x-8 gap-y-3 md:grid-cols-2">
+      <div className="grid gap-x-6 gap-y-3 @3xl/hospital-form:grid-cols-2">
         <EditField label="병의원명" required error={errors.name}>
           {isCreate ? (
             <InputField
@@ -77,7 +77,7 @@ export function HospitalMainInfoEditCard({
               onChange={(event) => onNameChange?.(event.target.value)}
               onBlur={(event) => onNameBlur?.(event.target.value)}
               error={Boolean(errors.name)}
-              className="h-11 bg-white px-4 py-2.5"
+              className="bg-white"
             />
           ) : (
             <p id="name" className={readonlyValueClassName}>
@@ -90,13 +90,13 @@ export function HospitalMainInfoEditCard({
             id="ceo_name"
             name="ceo_name"
             value={form.ceo_name}
-            placeholder="사업자등록증 기준 대표자명을 입력해 주세요."
+            placeholder="대표자명"
             onChange={(event) => onFieldChange("ceo_name", event.target.value)}
             error={Boolean(errors.ceo_name)}
-            className="h-11 bg-white px-4 py-2.5"
+            className="bg-white"
           />
         </EditField>
-        <EditField label="병의원주소" required error={errors.address} className="md:col-span-2">
+        <EditField label="병의원주소" required error={errors.address} className="col-span-full">
           <div className="space-y-2">
             <div className="grid grid-cols-[minmax(0,1fr)_5rem] gap-2">
               <InputField
@@ -107,13 +107,13 @@ export function HospitalMainInfoEditCard({
                 readOnly
                 onClick={() => void onOpenAddressSearch("address", "address_detail")}
                 error={Boolean(errors.address)}
-                className="h-11 cursor-pointer bg-white px-4 py-2.5"
+                className="cursor-pointer bg-white"
               />
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-11"
+                className="h-8"
                 onClick={() => void onOpenAddressSearch("address", "address_detail")}
               >
                 주소찾기
@@ -126,7 +126,7 @@ export function HospitalMainInfoEditCard({
               placeholder="건물명, 층수, 호수 등 상세주소를 입력해 주세요."
               onChange={(event) => onFieldChange("address_detail", event.target.value)}
               error={Boolean(errors.address_detail)}
-              className="h-11 bg-white px-4 py-2.5"
+              className="bg-white"
             />
             {errors.address_detail ? <p className="text-xs text-error-500">{errors.address_detail}</p> : null}
           </div>
@@ -135,14 +135,14 @@ export function HospitalMainInfoEditCard({
           <InputField
             id="tel"
             name="tel"
+            type="tel"
             value={form.tel}
-            placeholder="대표 전화번호를 입력해 주세요."
+            placeholder="02-0000-0000"
             onChange={(event) => onFieldChange("tel", event.target.value)}
             error={Boolean(errors.tel)}
-            className="h-11 bg-white px-4 py-2.5"
+            className="bg-white"
           />
         </EditField>
-        <div />
         <EditField label="사업자등록번호" required error={errors.business_number}>
           <InputField
             id="business_number"
@@ -162,10 +162,11 @@ export function HospitalMainInfoEditCard({
             }}
             onBlur={(event) => onBusinessNumberBlur?.(event.target.value)}
             error={Boolean(errors.business_number)}
-            className="h-11 bg-white px-4 py-2.5"
+            className="bg-white"
           />
         </EditField>
         <BusinessCertificateEditField
+          className="col-span-full"
           file={businessRegistrationFile}
           existingCertificate={existingCertificate}
           error={errors.business_registration_file}
@@ -181,7 +182,7 @@ export function HospitalMainInfoEditCard({
             placeholder="사업자등록증의 업태를 입력해 주세요."
             onChange={(event) => onFieldChange("business_type", event.target.value)}
             error={Boolean(errors.business_type)}
-            className="h-11 bg-white px-4 py-2.5"
+            className="bg-white"
           />
         </EditField>
         <EditField label="종목" required error={errors.business_item}>
@@ -192,10 +193,10 @@ export function HospitalMainInfoEditCard({
             placeholder="사업자등록증의 종목을 입력해 주세요."
             onChange={(event) => onFieldChange("business_item", event.target.value)}
             error={Boolean(errors.business_item)}
-            className="h-11 bg-white px-4 py-2.5"
+            className="bg-white"
           />
         </EditField>
-        <EditField label="유튜브 링크" error={errors.youtube_link} className="md:col-span-2">
+        <EditField label="유튜브 링크" error={errors.youtube_link} className="col-span-full">
           <InputField
             id="youtube_link"
             name="youtube_link"
@@ -204,7 +205,7 @@ export function HospitalMainInfoEditCard({
             placeholder="https://www.youtube.com/@..."
             onChange={(event) => onFieldChange("youtube_link", event.target.value)}
             error={Boolean(errors.youtube_link)}
-            className="h-11 bg-white px-4 py-2.5"
+            className="bg-white"
           />
         </EditField>
       </div>
@@ -226,8 +227,8 @@ export function HospitalBusinessAccountEditCard({
   return (
     <Card className={[cardClassName, className].filter(Boolean).join(" ")}>
       <h3 className="mb-5 text-sm font-bold text-gray-900">사업자 계좌정보</h3>
-      <div className="grid gap-x-8 gap-y-3 md:grid-cols-2">
-        <EditField label="세금계산서 이메일" error={errors.tax_invoice_email} className="md:col-span-2">
+      <div className="grid gap-x-6 gap-y-3 @2xl/hospital-form:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <EditField label="세금계산서 이메일" error={errors.tax_invoice_email} className="col-span-full">
           <InputField
             id="tax_invoice_email"
             name="tax_invoice_email"
@@ -236,27 +237,27 @@ export function HospitalBusinessAccountEditCard({
             placeholder="세금계산서를 수신할 이메일을 입력해 주세요."
             onChange={(event) => onFieldChange("tax_invoice_email", event.target.value)}
             error={Boolean(errors.tax_invoice_email)}
-            className="h-11 bg-white px-4 py-2.5"
+            className="bg-white"
           />
         </EditField>
         <EditField label="정산 계좌번호" error={errors.settlement_account_number}>
-          <div className="grid grid-cols-[7rem_minmax(0,1fr)] gap-2">
+          <div className="grid gap-2 @sm/hospital-form:grid-cols-[6rem_minmax(0,1fr)]">
             <Select
               id="settlement_bank_name"
               value={form.settlement_bank_name}
               placeholder="정산은행"
               options={BANK_OPTIONS}
               onChange={(value) => onFieldChange("settlement_bank_name", value)}
-              className="h-11 bg-white px-4 py-2.5"
+              className="bg-white"
             />
             <InputField
               id="settlement_account_number"
               name="settlement_account_number"
               value={form.settlement_account_number}
-              placeholder="정산받을 계좌번호"
+              placeholder="계좌번호"
               onChange={(event) => onFieldChange("settlement_account_number", event.target.value)}
               error={Boolean(errors.settlement_account_number)}
-              className="h-11 bg-white px-4 py-2.5"
+              className="bg-white"
             />
           </div>
         </EditField>
@@ -265,10 +266,10 @@ export function HospitalBusinessAccountEditCard({
             id="settlement_account_holder"
             name="settlement_account_holder"
             value={form.settlement_account_holder}
-            placeholder="계좌 예금주명을 입력해 주세요."
+            placeholder="예금주명"
             onChange={(event) => onFieldChange("settlement_account_holder", event.target.value)}
             error={Boolean(errors.settlement_account_holder)}
-            className="h-11 bg-white px-4 py-2.5"
+            className="bg-white"
           />
         </EditField>
       </div>
@@ -280,6 +281,7 @@ function BusinessCertificateEditField({
   file,
   existingCertificate,
   error,
+  className,
   onFileChange,
   onExistingCertificateChange,
   onPreview,
@@ -287,6 +289,7 @@ function BusinessCertificateEditField({
   file: File | null;
   existingCertificate: MediaAsset | null;
   error?: string;
+  className?: string;
   onFileChange: (file: File | null) => void;
   onExistingCertificateChange?: (hasFile: boolean) => void;
   onPreview: (preview: MediaPreviewState) => void;
@@ -309,7 +312,7 @@ function BusinessCertificateEditField({
   };
 
   return (
-    <EditField label="사업자등록증" required error={error}>
+    <EditField label="사업자등록증" required error={error} className={className}>
       <InlineFileSelect
         id="business_registration_file"
         name="business_registration_file"
@@ -349,12 +352,19 @@ function EditField({
   className?: string;
 }) {
   return (
-    <div className={["grid grid-cols-[8.5rem_minmax(0,1fr)] items-start gap-4", className].filter(Boolean).join(" ")}>
+    <div
+      className={[
+        "grid min-w-0 items-start gap-x-3 gap-y-1 @sm/hospital-form:grid-cols-[7rem_minmax(0,1fr)]",
+        className,
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
       <p className={labelClassName}>
         {label}
         {required ? <RequiredMark /> : null}
       </p>
-      <div>
+      <div className="min-w-0">
         {children}
         {error ? <p className="mt-1 text-xs text-error-500">{error}</p> : null}
       </div>

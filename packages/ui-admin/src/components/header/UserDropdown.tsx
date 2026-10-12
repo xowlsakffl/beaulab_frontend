@@ -58,36 +58,20 @@ export function UserDropdown({
   return (
     <div className="relative">
       <button
+        type="button"
         onClick={toggleDropdown}
-        className="dropdown-toggle flex items-center text-gray-700"
+        className="dropdown-toggle flex size-11 shrink-0 items-center justify-center rounded-full text-gray-700 focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 focus-visible:outline-none"
         aria-label="사용자 메뉴"
+        aria-expanded={isOpen}
+        title="사용자 메뉴"
       >
-        <span className="mr-3 h-11 w-11 overflow-hidden rounded-full">
+        <span className="size-11 overflow-hidden rounded-full">
           {avatarSrc ? (
             <Image width={44} height={44} src={avatarSrc} alt={avatarAlt ?? name} />
           ) : (
             <InitialAvatar name={name} />
           )}
         </span>
-
-        <span className="mr-1 block text-theme-sm font-medium">{name}</span>
-
-        <svg
-          className={`stroke-gray-500 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
-          width="18"
-          height="20"
-          viewBox="0 0 18 20"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path
-            d="M4.3125 8.65625L9 13.3437L13.6875 8.65625"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
       </button>
 
       <Dropdown

@@ -4,6 +4,7 @@ import type {
   ExistingMediaItem,
   MediaCardVariant,
   MediaListLayout,
+  MediaPreviewBehavior,
   MediaUploaderPreviewPayload,
   MediaUploaderPreviewItem,
   MergedMediaEntry,
@@ -20,13 +21,15 @@ export function ExistingMediaList({
   previewBehavior,
   cardVariant = "default",
   layout = "stack",
+  trailing,
   onPreview,
 }: {
   items: ExistingMediaItem[];
   multiple: boolean;
-  previewBehavior?: "contain" | "natural-center";
+  previewBehavior?: MediaPreviewBehavior;
   cardVariant?: MediaCardVariant;
   layout?: MediaListLayout;
+  trailing?: React.ReactNode;
   onPreview?: (preview: MediaUploaderPreviewPayload) => void;
 }) {
   const previewItems = React.useMemo(
@@ -77,6 +80,7 @@ export function ExistingMediaList({
             }
           />
         ))}
+        {trailing}
       </div>
     );
   }
@@ -110,15 +114,17 @@ export function SortableExistingMediaList({
   previewBehavior,
   cardVariant = "default",
   layout = "stack",
+  trailing,
   onRemove,
   onMakeRepresentative,
   onReorder,
   onPreview,
 }: {
   items: ExistingMediaItem[];
-  previewBehavior?: "contain" | "natural-center";
+  previewBehavior?: MediaPreviewBehavior;
   cardVariant?: MediaCardVariant;
   layout?: MediaListLayout;
+  trailing?: React.ReactNode;
   onRemove: (index: number) => void;
   onMakeRepresentative: (index: number) => void;
   onReorder: (items: ExistingMediaItem[]) => void;
@@ -134,6 +140,7 @@ export function SortableExistingMediaList({
       previewBehavior={previewBehavior}
       cardVariant={cardVariant}
       layout={layout}
+      trailing={trailing}
       onPreview={onPreview}
       onRemove={(token) => onRemove(items.findIndex((item) => String(item.id) === token))}
       onMakeRepresentative={(token) => onMakeRepresentative(items.findIndex((item) => String(item.id) === token))}
@@ -148,6 +155,7 @@ export function SortableMediaFileList({
   previewBehavior,
   cardVariant = "default",
   layout = "stack",
+  trailing,
   representativeOffset = 0,
   allowRepresentative = true,
   onRemove,
@@ -157,9 +165,10 @@ export function SortableMediaFileList({
 }: {
   files: File[];
   getFileId: (file: File) => string;
-  previewBehavior?: "contain" | "natural-center";
+  previewBehavior?: MediaPreviewBehavior;
   cardVariant?: MediaCardVariant;
   layout?: MediaListLayout;
+  trailing?: React.ReactNode;
   representativeOffset?: number;
   allowRepresentative?: boolean;
   onRemove: (index: number) => void;
@@ -177,6 +186,7 @@ export function SortableMediaFileList({
       previewBehavior={previewBehavior}
       cardVariant={cardVariant}
       layout={layout}
+      trailing={trailing}
       representativeOffset={representativeOffset}
       allowRepresentative={allowRepresentative}
       onPreview={onPreview}
@@ -192,6 +202,7 @@ export function SortableMergedMediaList({
   previewBehavior,
   cardVariant = "default",
   layout = "stack",
+  trailing,
   onRemove,
   onMakeRepresentative,
   onReorder,
@@ -202,9 +213,10 @@ export function SortableMergedMediaList({
   items: MergedMediaEntry[];
   representativeOffset?: number;
   allowRepresentative?: boolean;
-  previewBehavior?: "contain" | "natural-center";
+  previewBehavior?: MediaPreviewBehavior;
   cardVariant?: MediaCardVariant;
   layout?: MediaListLayout;
+  trailing?: React.ReactNode;
   onRemove: (token: string) => void;
   onMakeRepresentative: (token: string) => void;
   onReorder: (items: MergedMediaEntry[]) => void;
@@ -271,7 +283,7 @@ export function SortableMergedMediaList({
   }, [items, objectUrls]);
 
   return (
-    <SortableMediaList items={items} getKey={getMergedKey} layout={layout} onReorder={onReorder}>
+    <SortableMediaList items={items} getKey={getMergedKey} layout={layout} trailing={trailing} onReorder={onReorder}>
       {(entry, index, drag) => {
         const props = {
           index,

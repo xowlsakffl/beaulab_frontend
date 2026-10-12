@@ -291,7 +291,7 @@ export function CategoryManagementPage() {
             <h2 className="text-base font-semibold text-gray-900">{section.label}</h2>
           )}
           <div className="relative w-full sm:w-64">
-            <Search className="pointer-events-none absolute top-3.5 left-3.5 size-4 text-gray-400" />
+            <Search className="pointer-events-none absolute top-2 left-3.5 size-4 text-gray-400" />
             <InputField
               aria-label="카테고리 검색"
               placeholder="카테고리 검색"
@@ -531,7 +531,7 @@ export function CategoryManagementPage() {
                                       }
                                       showPlaceholderOption={false}
                                       onChange={(v) => changeState(row, v)}
-                                      className="h-8 py-1 text-xs"
+                                      className=""
                                     />
                                   </div>
                                 ) : (

@@ -7,6 +7,7 @@ export interface InputProps extends React.ComponentPropsWithRef<"input"> {
   success?: boolean;
   error?: boolean;
   hint?: string;
+  density?: "default" | "compact" | "comfortable";
 }
 
 export const InputField = ({
@@ -31,6 +32,7 @@ export const InputField = ({
   success = false,
   error = false,
   hint,
+  density = "default",
   autoComplete = "off",
   "aria-describedby": ariaDescribedBy,
   "aria-invalid": ariaInvalid,
@@ -40,7 +42,8 @@ export const InputField = ({
   const inputId = id ?? generatedId;
   const hintId = `${inputId}-hint`;
   const inputClasses = twMerge(
-    "w-full appearance-none rounded-lg border px-4 py-2.5 text-sm placeholder:text-gray-400 focus:outline-hidden focus:ring-3",
+    "w-full min-w-0 appearance-none rounded-md border px-2.5 py-1 text-[13px] leading-5 placeholder:text-gray-400 focus:outline-hidden focus:ring-3",
+    density === "comfortable" ? "rounded-lg px-4 py-2.5 text-sm" : undefined,
     disabled
       ? "text-gray-500 border-gray-300 cursor-not-allowed   "
       : error
@@ -50,7 +53,7 @@ export const InputField = ({
           : "bg-transparent text-gray-800 border-gray-300 focus:border-brand-300 focus:ring-3 focus:ring-brand-500/10    ",
     readOnly && !disabled ? "cursor-default" : undefined,
     className,
-    "h-11",
+    density === "comfortable" ? "h-11" : "h-8",
   );
 
   const handleClick = (event: React.MouseEvent<HTMLInputElement>) => {
@@ -73,7 +76,7 @@ export const InputField = ({
   };
 
   return (
-    <div className="relative">
+    <div className="relative min-w-0">
       <input
         {...props}
         type={type}

@@ -76,7 +76,7 @@ function TimeSelect({
         options={options}
         onChange={onChange}
         disabled={disabled}
-        className="h-11 bg-white px-4 py-2.5 pr-8 text-xs"
+        className="bg-white pr-8"
       />
     </>
   );
@@ -179,7 +179,7 @@ export function HospitalOperationEditCard({
               options={departments.options}
               disabled={departments.loading || !!departments.error}
               onChange={(value) => onFieldChange("department", value)}
-              className="h-11 bg-white px-4 py-2.5"
+              className="bg-white"
             />
             {errors.department ? <p className="text-xs text-error-500">{errors.department}</p> : null}
             {departments.error && (
@@ -398,7 +398,7 @@ function HospitalCategorySelect({
           id="category_selector"
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
-          className="flex h-11 w-full items-center justify-between rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-700"
+          className="flex h-8 w-full min-w-0 items-center justify-between rounded-md border border-gray-300 bg-white px-2.5 py-1 text-[13px] leading-5 text-gray-700"
         >
           전체
           <ChevronDown className="size-4 text-gray-500" />

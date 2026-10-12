@@ -157,7 +157,7 @@ export function HospitalWalletRefundModal({
                   error={Boolean(errors.points)}
                   disabled={submitting}
                   onChange={(event) => handlePointsChange(event.target.value)}
-                  className="h-11 bg-white px-4 py-2.5 pr-9"
+                  className="bg-white pr-9"
                 />
                 <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-gray-500">
                   P
@@ -178,7 +178,7 @@ export function HospitalWalletRefundModal({
                   error={Boolean(errors.points)}
                   disabled={submitting}
                   onChange={(event) => handleMoneyChange(event.target.value)}
-                  className="h-11 bg-white px-4 py-2.5 pr-10"
+                  className="bg-white pr-10"
                 />
                 <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-gray-500">
                   원
@@ -219,7 +219,7 @@ export function HospitalWalletRefundModal({
                   setReason(event.target.value);
                   setErrors((current) => ({ ...current, reason: undefined }));
                 }}
-                className="h-11 bg-white px-4 py-2.5"
+                className="bg-white"
               />
             </div>
 
@@ -235,9 +235,7 @@ export function HospitalWalletRefundModal({
                     setBankName(value);
                     setErrors((current) => ({ ...current, bankName: undefined }));
                   }}
-                  className={
-                    errors.bankName ? "h-11 border-error-500 bg-white px-4 py-2.5" : "h-11 bg-white px-4 py-2.5"
-                  }
+                  className={errors.bankName ? "border-error-500 bg-white" : "bg-white"}
                 />
                 <InputField
                   value={accountNumber}
@@ -249,7 +247,7 @@ export function HospitalWalletRefundModal({
                     setAccountNumber(event.target.value.replace(/\D/g, "").slice(0, 30));
                     setErrors((current) => ({ ...current, accountNumber: undefined }));
                   }}
-                  className="h-11 bg-white px-4 py-2.5"
+                  className="bg-white"
                 />
               </div>
               {errors.bankName || errors.accountNumber ? (

@@ -67,7 +67,7 @@ export async function fetchCategorySelectorItems({
         "/categories/selector",
         {
           domain,
-          status: normalizedStatus,
+          status: normalizedStatus.join(","),
           ...(usage ? { usage } : {}),
           ...(trimmedQuery ? { q: trimmedQuery, per_page: perPage ?? 12 } : {}),
           ...(!trimmedQuery && perPage ? { per_page: perPage } : {}),

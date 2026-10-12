@@ -94,6 +94,7 @@ export function PasswordResetRequestForm({
             </Label>
             <div className="relative">
               <Input
+                density="comfortable"
                 id={emailId}
                 name="email"
                 className="pr-11"

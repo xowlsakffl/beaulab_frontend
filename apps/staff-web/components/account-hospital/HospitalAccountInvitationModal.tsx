@@ -138,7 +138,7 @@ export function HospitalAccountInvitationModal({
                   value={recipientEmail}
                   placeholder="계정 생성 링크를 받을 이메일을 입력해 주세요."
                   error={Boolean(emailError)}
-                  className="mt-2 h-11 bg-white px-4"
+                  className="mt-2 bg-white"
                   disabled={isSubmitting}
                   onChange={(event) => {
                     setRecipientEmail(event.target.value);

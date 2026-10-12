@@ -146,7 +146,7 @@ export function AccountUsersFilterPanel({
                 value={draftFilters.warningCountMin}
                 onChange={(event) => onWarningCountMinChange(event.target.value)}
                 placeholder="최소"
-                className="bg-white px-3"
+                className="bg-white"
                 error={isWarningRangeInvalid}
               />
               <span className="text-sm text-gray-400">~</span>
@@ -157,7 +157,7 @@ export function AccountUsersFilterPanel({
                 value={draftFilters.warningCountMax}
                 onChange={(event) => onWarningCountMaxChange(event.target.value)}
                 placeholder="최대"
-                className="bg-white px-3"
+                className="bg-white"
                 error={isWarningRangeInvalid}
               />
             </div>

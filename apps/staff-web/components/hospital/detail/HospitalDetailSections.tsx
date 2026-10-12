@@ -231,7 +231,7 @@ export function AllowStatusCard({
 }) {
   return (
     <Card className={[hospitalDetailCardClassName, className].filter(Boolean).join(" ")}>
-      <div className="flex min-h-[3.5rem] flex-wrap items-center gap-x-8 gap-y-3">
+      <div className="flex flex-col items-start gap-4">
         <h3 className="text-sm font-bold text-gray-900">검수상태</h3>
         {canUpdate ? (
           <AllowStatusActionButtons currentStatus={detail.allow_status} disabled={updating} onChange={onChange} />
@@ -259,7 +259,7 @@ export function PointCard({
   const newEventDBCount = Number(detail.new_event_db_count ?? 0);
 
   return (
-    <Card className={[hospitalDetailCardClassName, className].filter(Boolean).join(" ")}>
+    <Card className={[hospitalDetailCardClassName, "shrink-0", className].filter(Boolean).join(" ")}>
       <div className="flex min-h-[5rem] flex-col justify-between gap-3">
         <div className="flex items-center justify-between gap-3">
           <h3 className="text-sm font-bold text-gray-900">현재 충전금 잔액</h3>
@@ -317,7 +317,7 @@ export function HospitalImagesCard({
     <Card className={hospitalDetailCardClassName}>
       <h3 className="mb-4 text-sm font-bold text-gray-900">병의원이미지</h3>
       {gallery.length > 0 ? (
-        <div className="grid auto-cols-[calc((100%_-_1rem)/2)] grid-flow-col gap-4 overflow-x-auto pb-2 md:auto-cols-[calc((100%_-_3rem)/4)]">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3 sm:grid-cols-2 xl:grid-cols-5">
           {gallery.map((media, index) => (
             <HospitalImageTile
               key={String(media.id ?? `gallery-${index}`)}
@@ -410,14 +410,14 @@ function HospitalImageTile({
 }) {
   const mediaUrl = resolveMediaUrl(media);
   const isImage = isImageMedia(media);
-  const badgeText = galleryImageTitle(media, index);
+  const imageTitle = galleryImageTitle(media, index);
   const canPreview = Boolean(mediaUrl && isImage && previewIndex !== null);
 
   const handlePreview = () => {
     if (!mediaUrl || !isImage || previewIndex === null) return;
     onPreview({
       url: mediaUrl,
-      title: badgeText,
+      title: imageTitle,
       isImage,
       items: previewItems,
       index: previewIndex,
@@ -432,9 +432,6 @@ function HospitalImageTile({
       className="relative flex aspect-[76/49] min-w-0 items-center justify-center overflow-hidden rounded-2xl border border-gray-200 bg-white text-left shadow-sm disabled:cursor-default"
       aria-label={canPreview ? `${getMediaFilename(media)} 원본보기` : undefined}
     >
-      <span className="absolute top-2 left-2 z-10 rounded bg-gray-700 px-2 py-0.5 text-[10px] font-semibold text-white">
-        {badgeText}
-      </span>
       {isRepresentative ? (
         <span className="absolute top-3 right-3 z-10 inline-flex size-8 items-center justify-center rounded-full bg-white/90 text-gray-500 shadow-sm">
           <Star className="size-4 fill-yellow-400 text-yellow-500" />
@@ -489,14 +486,16 @@ function LinkInfoField({ label, href, className }: { label: string; href?: strin
     <div className={["grid grid-cols-[8.5rem_minmax(0,1fr)] gap-4", className].filter(Boolean).join(" ")}>
       <p className={labelClassName}>{label}</p>
       {value ? (
-        <a
-          href={value}
-          target="_blank"
-          rel="noreferrer"
-          className={`${valueClassName} transition-colors hover:text-brand-500 hover:underline`}
-        >
-          {value}
-        </a>
+        <p className={valueClassName}>
+          <a
+            href={value}
+            target="_blank"
+            rel="noreferrer"
+            className="transition-colors hover:text-brand-500 hover:underline"
+          >
+            {value}
+          </a>
+        </p>
       ) : (
         <p className={valueClassName}>-</p>
       )}
@@ -532,7 +531,9 @@ function CertificatePreviewField({
     <div className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-4">
       <p className={labelClassName}>사업자등록증</p>
       <div className="flex min-w-0 items-center gap-2">
-        <p className={`${valueClassName} min-w-0 truncate`}>{displayValue}</p>
+        <p className={`${valueClassName} min-w-0 truncate`} title={media ? displayValue : undefined}>
+          {displayValue}
+        </p>
         {mediaUrl ? (
           <Button
             type="button"

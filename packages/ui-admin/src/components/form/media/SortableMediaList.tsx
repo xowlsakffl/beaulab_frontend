@@ -3,6 +3,9 @@ import React from "react";
 import type { MediaListLayout, DropPosition, ScrollAxis } from "./MediaUploader.types";
 
 export function getMediaListClassName(layout: MediaListLayout) {
+  if (layout === "grid") {
+    return "grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] items-start gap-3";
+  }
   if (layout === "horizontal") {
     return "grid auto-cols-[calc((100%_-_2.25rem)_/_4)] grid-flow-col gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain pt-2 pb-4 [scrollbar-gutter:stable]";
   }
@@ -11,7 +14,7 @@ export function getMediaListClassName(layout: MediaListLayout) {
 }
 
 function getMediaListItemClassName(layout: MediaListLayout, itemIndex: number, itemCount: number) {
-  if (layout === "horizontal") {
+  if (layout !== "stack") {
     return "relative min-w-0 will-change-transform";
   }
 
@@ -25,8 +28,8 @@ function resolveDropPositionWithBias(
   layout: MediaListLayout,
 ): DropPosition {
   const rect = event.currentTarget.getBoundingClientRect();
-  const offset = layout === "horizontal" ? event.clientX - rect.left : event.clientY - rect.top;
-  const size = layout === "horizontal" ? rect.width : rect.height;
+  const offset = layout !== "stack" ? event.clientX - rect.left : event.clientY - rect.top;
+  const size = layout !== "stack" ? rect.width : rect.height;
 
   if (itemIndex === 0) {
     return offset < size * 0.72 ? "before" : "after";
@@ -61,7 +64,11 @@ function reorderItemsByInsertionIndex<T>(items: T[], draggedIndex: number, inser
 
 function useMediaListLayoutAnimation(itemKeys: string[], layout: MediaListLayout) {
   const containerRef = React.useRef<HTMLDivElement | null>(null);
-  const previousRectsRef = React.useRef<Map<string, DOMRect>>(new Map());
+  const previousLayoutRef = React.useRef<{
+    width: number;
+    layout: MediaListLayout;
+    positions: Map<string, { left: number; top: number }>;
+  } | null>(null);
   const keySignature = itemKeys.join("|");
 
   React.useLayoutEffect(() => {
@@ -69,44 +76,60 @@ function useMediaListLayoutAnimation(itemKeys: string[], layout: MediaListLayout
     if (!container) return;
 
     const nextItems = measureMediaListItemLayouts(container);
+    const previousLayout = previousLayoutRef.current;
+    const width = container.clientWidth;
+    const animations: Animation[] = [];
     const shouldReduceMotion =
       typeof window !== "undefined" &&
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    if (!shouldReduceMotion) {
-      nextItems.forEach(({ element, rect }, key) => {
-        const previousRect = previousRectsRef.current.get(key);
-        if (!previousRect) return;
+    if (!shouldReduceMotion && previousLayout?.layout === layout && previousLayout.width === width) {
+      nextItems.forEach(({ element, position }, key) => {
+        const previousPosition = previousLayout.positions.get(key);
+        if (!previousPosition) return;
 
-        const deltaX = previousRect.left - rect.left;
-        const deltaY = layout === "horizontal" ? 0 : previousRect.top - rect.top;
+        const deltaX = previousPosition.left - position.left;
+        const deltaY = layout === "horizontal" ? 0 : previousPosition.top - position.top;
         if (Math.abs(deltaX) < 0.5 && Math.abs(deltaY) < 0.5) return;
 
-        element.getAnimations().forEach((animation) => animation.cancel());
-        element.animate([{ transform: `translate(${deltaX}px, ${deltaY}px)` }, { transform: "translate(0, 0)" }], {
-          duration: 220,
-          easing: "cubic-bezier(0.2, 0, 0, 1)",
-        });
+        animations.push(
+          element.animate([{ transform: `translate(${deltaX}px, ${deltaY}px)` }, { transform: "translate(0, 0)" }], {
+            duration: 220,
+            easing: "cubic-bezier(0.2, 0, 0, 1)",
+          }),
+        );
       });
     }
 
-    previousRectsRef.current = new Map(Array.from(nextItems.entries()).map(([key, item]) => [key, item.rect]));
+    previousLayoutRef.current = {
+      width,
+      layout,
+      positions: new Map(Array.from(nextItems.entries()).map(([key, item]) => [key, item.position])),
+    };
+
+    return () => animations.forEach((animation) => animation.cancel());
   }, [keySignature, layout]);
 
   return containerRef;
 }
 
 function measureMediaListItemLayouts(container: HTMLElement) {
-  const items = new Map<string, { element: HTMLElement; rect: DOMRect }>();
+  const items = new Map<string, { element: HTMLElement; position: { left: number; top: number } }>();
+  const containerRect = container.getBoundingClientRect();
 
   container.querySelectorAll<HTMLElement>("[data-media-list-token]").forEach((element) => {
     const key = element.dataset.mediaListToken;
     if (!key) return;
 
+    // 페이지와 목록의 스크롤 이동을 이미지 순서 변경으로 계산하지 않는다.
+    const rect = element.getBoundingClientRect();
     items.set(key, {
       element,
-      rect: element.getBoundingClientRect(),
+      position: {
+        left: rect.left - containerRect.left + container.scrollLeft,
+        top: rect.top - containerRect.top + container.scrollTop,
+      },
     });
   });
 
@@ -114,7 +137,7 @@ function measureMediaListItemLayouts(container: HTMLElement) {
 }
 
 function DropIndicator({ position, layout }: { position: DropPosition; layout: MediaListLayout }) {
-  if (layout === "horizontal") {
+  if (layout !== "stack") {
     return (
       <div
         className={`pointer-events-none absolute inset-y-3 z-20 ${position === "before" ? "-left-1.5" : "-right-1.5"}`}
@@ -293,12 +316,14 @@ export function SortableMediaList<T>({
   layout,
   onReorder,
   children,
+  trailing,
 }: {
   items: T[];
   getKey: (item: T) => string;
   layout: MediaListLayout;
   onReorder: (items: T[]) => void;
   children: (item: T, index: number, drag: DragState) => React.ReactNode;
+  trailing?: React.ReactNode;
 }) {
   const [draggedKey, setDraggedKey] = React.useState<string | null>(null);
   const [dropInsertionIndex, setDropInsertionIndex] = React.useState<number | null>(null);
@@ -363,6 +388,7 @@ export function SortableMediaList<T>({
           </div>
         );
       })}
+      {trailing}
     </div>
   );
 }
