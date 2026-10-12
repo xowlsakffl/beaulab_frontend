@@ -210,13 +210,23 @@ export function defaultChatbotDashboardRange(): DateRange {
 /**
  * URL의 from·to를 기간으로 읽는다. 하나만 있으면 그날 하루, 둘 다 없거나 틀리면 기본값.
  *
- * 뒤집힌 기간은 서버가 422로 막는다. 여기서 몰래 바로잡지 않는다. 무엇이 잘못됐는지 보여야 한다.
+ * 뒤집히거나 366일을 넘는 기간도 그대로 돌려준다. 화면이 chatbotDashboardRangeProblem으로 확인해
+ * 기본 30일로 되돌리고 안내한다(§14). 여기서 몰래 바로잡으면 무엇이 잘못됐는지 보이지 않는다.
  */
 export function parseChatbotDashboardRange(params: URLSearchParams): DateRange {
   const from = parseDateParam(params.get("from"));
   const to = parseDateParam(params.get("to"));
   if (!from && !to) return defaultChatbotDashboardRange();
   return { from: from ?? to, to: to ?? from };
+}
+
+/** 서버가 422로 막을 기간인지. 뒤집힘 → "reversed", 366일 초과 → "too_long", 문제 없으면 null. */
+export function chatbotDashboardRangeProblem(range: DateRange | undefined): "reversed" | "too_long" | null {
+  const query = chatbotDashboardQuery(range);
+  const days = (new Date(query.to).getTime() - new Date(query.from).getTime()) / 86_400_000 + 1;
+  if (days < 1) return "reversed";
+  if (days > CHATBOT_DASHBOARD_MAX_DAYS) return "too_long";
+  return null;
 }
 
 /** 기본 기간이면 URL에 아무것도 남기지 않는다. */

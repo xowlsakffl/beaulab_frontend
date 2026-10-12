@@ -23,12 +23,33 @@ import {
   CHATBOT_DASHBOARD_MAX_DAYS,
   buildChatbotDashboardQueryString,
   chatbotDashboardQuery,
+  chatbotDashboardRangeProblem,
+  defaultChatbotDashboardRange,
   formatChatbotNumber,
   parseChatbotDashboardRange,
   usageCollectedForPeriod,
   type ChatbotDashboardHospitalRow,
   type ChatbotDashboardQnaRow,
 } from "@/lib/hospital-chatbot/dashboard";
+
+/** Q&A 관리 목록 검색어(`q`)의 서버 상한. HospitalChatBotQnaListForStaffRequest와 같다. */
+const QNA_SEARCH_MAX_LENGTH = 100;
+
+/**
+ * 서버가 422로 막을 기간(뒤집힘·366일 초과)은 기본 30일로 되돌리고 그 사실을 알린다(§14).
+ * 멀쩡한 기간은 그대로 두고 안내를 지운다.
+ */
+function settleRange(range: DateRange): { range: DateRange; notice: string | null } {
+  const problem = chatbotDashboardRangeProblem(range);
+  if (!problem) return { range, notice: null };
+  return {
+    range: defaultChatbotDashboardRange(),
+    notice:
+      problem === "too_long"
+        ? `조회 기간은 최대 ${CHATBOT_DASHBOARD_MAX_DAYS}일입니다. 기본 30일로 되돌렸습니다.`
+        : "시작일이 종료일보다 늦어 기본 30일로 되돌렸습니다.",
+  };
+}
 
 /**
  * 병의원 챗봇 대시보드(대시보드 PRD ADM-D01).
@@ -42,11 +63,15 @@ export default function HospitalChatbotDashboardPageClient() {
   const searchParams = useSearchParams();
 
   // 첫 진입의 URL만 읽는다. 이후 되돌아오기는 useSyncCurrentPageQuery가 알려 준다.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const initial = React.useMemo(() => parseChatbotDashboardRange(new URLSearchParams(searchParams.toString())), []);
+  const initial = React.useMemo(
+    () => settleRange(parseChatbotDashboardRange(new URLSearchParams(searchParams.toString()))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
 
-  const [range, setRange] = React.useState<DateRange | undefined>(initial);
-  const [draftRange, setDraftRange] = React.useState<DateRange | undefined>(initial);
+  const [range, setRange] = React.useState<DateRange>(initial.range);
+  const [draftRange, setDraftRange] = React.useState<DateRange | undefined>(initial.range);
+  const [rangeNotice, setRangeNotice] = React.useState<string | null>(initial.notice);
   const [datePickerOpen, setDatePickerOpen] = React.useState(false);
   const datePickerRef = React.useRef<HTMLDivElement | null>(null);
 
@@ -58,36 +83,41 @@ export default function HospitalChatbotDashboardPageClient() {
     queryString,
     searchParams,
     onNavigate: (params) => {
-      const next = parseChatbotDashboardRange(params);
-      setRange(next);
-      setDraftRange(next);
+      const next = settleRange(parseChatbotDashboardRange(params));
+      setRange(next.range);
+      setDraftRange(next.range);
+      setRangeNotice(next.notice);
     },
   });
 
-  const applyRange = React.useCallback((next: DateRange | undefined) => {
-    setDraftRange(next);
-    // 시작일만 고르고 닫으면 그날 하루를 본다.
-    if (next?.from) setRange({ from: next.from, to: next.to ?? next.from });
-    setDatePickerOpen(false);
-  }, []);
+  const applyRange = React.useCallback(
+    (next: DateRange | undefined) => {
+      setDatePickerOpen(false);
+      // 달력에서 선택을 지우고 확인하면 아무것도 바꾸지 않는다. 라벨도 적용된 기간으로 되돌린다.
+      if (!next?.from) {
+        setDraftRange(range);
+        return;
+      }
+      // 시작일만 고르고 닫으면 그날 하루를 본다.
+      const settled = settleRange({ from: next.from, to: next.to ?? next.from });
+      setRange(settled.range);
+      setDraftRange(settled.range);
+      setRangeNotice(settled.notice);
+    },
+    [range],
+  );
 
   const applyPreset = React.useCallback(
     (preset: StandardDatePresetKey) => applyRange(buildPresetDateRange(preset)),
     [applyRange],
   );
 
-  const rangeTooLong = React.useMemo(() => {
-    const query = chatbotDashboardQuery(range);
-    const days = (new Date(query.to).getTime() - new Date(query.from).getTime()) / 86_400_000 + 1;
-    return days > CHATBOT_DASHBOARD_MAX_DAYS;
-  }, [range]);
-
   const usageCollected = overview ? usageCollectedForPeriod(overview.funnel.collectedSince, overview.period.to) : false;
 
   const openQna = React.useCallback(
     (row: ChatbotDashboardQnaRow) => {
-      // Q&A 관리는 질문 본문으로 찾는다. 삭제된 질문은 행 자체가 눌리지 않는다.
-      router.push(`/hospital-chatbot/qnas?q=${encodeURIComponent(row.question)}`);
+      // Q&A 관리는 질문 본문으로 찾는다. 검색어는 서버가 100자까지만 받으므로 앞부분만 넘긴다. 삭제된 질문은 행 자체가 눌리지 않는다.
+      router.push(`/hospital-chatbot/qnas?q=${encodeURIComponent(row.question.slice(0, QNA_SEARCH_MAX_LENGTH))}`);
     },
     [router],
   );
@@ -137,9 +167,9 @@ export default function HospitalChatbotDashboardPageClient() {
         </div>
       </div>
 
-      {rangeTooLong ? (
+      {rangeNotice ? (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          조회 기간은 최대 {CHATBOT_DASHBOARD_MAX_DAYS}일입니다. 기간을 줄여 주세요.
+          {rangeNotice}
         </div>
       ) : null}
 
