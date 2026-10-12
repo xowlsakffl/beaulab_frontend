@@ -9,6 +9,7 @@ import {
 
 import { hospitalApi } from "@/lib/common/api";
 import { realtime } from "@/lib/common/realtime";
+import { createUsageEventReporter, type HospitalChatbotUsageEvent } from "@/lib/hospital-chatbot/usage-events";
 
 /** 상담 API는 운영시간과 상담 상태를 함께 돌려준다. */
 type ConsultationEnvelope = {
@@ -17,7 +18,14 @@ type ConsultationEnvelope = {
 };
 
 export function createHospitalChatbotConfig(): HospitalChatbotConfig {
+  // 열람·질문 클릭을 대시보드용으로 서버에 남긴다. 기존 래퍼를 쓰므로 세션·CSRF는 따로 다루지 않는다.
+  const reportUsage = createUsageEventReporter((events: HospitalChatbotUsageEvent[]) =>
+    // 401이어도 로그인 화면으로 밀어내지 않는다. 열람 하나 기록하려는 전송이 사용자를 움직이면 안 된다.
+    hospitalApi.post("/hospital-chatbot/events", events, undefined, { timeoutMs: 5000, skipUnauthorizedHandler: true }),
+  );
+
   return {
+    onEvent: reportUsage,
     loadQnas: async ({ signal }) => {
       const response = await hospitalApi.get<HospitalChatbotQna[]>("/hospital-chatbot/qnas", undefined, {
         signal,
