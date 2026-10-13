@@ -3,6 +3,7 @@
 import React from "react";
 
 import type { MediaPreviewState } from "@/components/common/MediaPreviewModal";
+import { ImageSlotLabel } from "@/components/common/EmptyImagePlaceholder";
 
 export type DetailImageGalleryItem = {
   id: string | number;
@@ -104,7 +105,7 @@ function DetailImageGalleryButton({
       disabled={!item.url}
       onClick={onClick}
       className={[
-        "relative flex aspect-square items-center justify-center overflow-hidden rounded-2xl border border-gray-200 bg-gray-50 text-left disabled:cursor-default",
+        "relative flex aspect-square items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-white text-left disabled:cursor-default",
         item.url ? "cursor-pointer" : "",
         className,
       ]
@@ -113,11 +114,7 @@ function DetailImageGalleryButton({
       style={style}
       aria-label={item.url ? `${item.title} 보기` : undefined}
     >
-      {item.badge ? (
-        <span className="absolute top-2 left-2 z-10 rounded-full bg-white/90 px-2 py-0.5 text-xs font-semibold text-gray-700 shadow-sm">
-          {item.badge}
-        </span>
-      ) : null}
+      {item.badge ? <ImageSlotLabel>{item.badge}</ImageSlotLabel> : null}
 
       {item.url ? (
         // eslint-disable-next-line @next/next/no-img-element -- runtime storage URL

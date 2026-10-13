@@ -1,15 +1,9 @@
 "use client";
 
+import { ListSearchInput, ListSearchButton, ListResetButton, ListFilterPanel } from "@/components/common/ListBoard";
 import React from "react";
 import type { DateRange } from "react-day-picker";
-import {
-  Button,
-  Card,
-  DateRangeFilterDropdown,
-  FormCheckbox,
-  InputField,
-  SingleCheckboxFilterDropdown,
-} from "@beaulab/ui-admin";
+import { DateRangeFilterDropdown, Select, InputField, SingleCheckboxFilterDropdown } from "@beaulab/ui-admin";
 
 import {
   REPORTED_CONTENT_DATE_PRESET_OPTIONS,
@@ -47,7 +41,6 @@ type ReportedContentFilterPanelProps = {
   reportStatusOptions?: ReportedContentOption[];
   searchInputPlaceholder?: string;
   reportStatusLabel?: string;
-  dateTypeInline?: boolean;
   showVisibilityFilter?: boolean;
   showReportStatusFilter?: boolean;
   showReportCountFilter?: boolean;
@@ -77,7 +70,6 @@ export function ReportedContentFilterPanel({
   reportStatusOptions = REPORTED_CONTENT_STATUS_OPTIONS,
   searchInputPlaceholder,
   reportStatusLabel = "신고상태",
-  dateTypeInline = true,
   showVisibilityFilter = true,
   showReportStatusFilter = true,
   showReportCountFilter = true,
@@ -90,24 +82,6 @@ export function ReportedContentFilterPanel({
     draftFilters.reportCountMin !== "" &&
     draftFilters.reportCountMax !== "" &&
     Number(draftFilters.reportCountMax) < Number(draftFilters.reportCountMin);
-  const dateControlsClass = dateTypeInline
-    ? "flex min-w-0 flex-1 flex-row items-center gap-4"
-    : "grid min-w-0 flex-1 grid-cols-[minmax(7rem,0.55fr)_minmax(0,1fr)] gap-2";
-  const secondaryFilterCount =
-    Number(showVisibilityFilter) + Number(showReportStatusFilter) + Number(showWarningFilter);
-  const isWarningOnlyLayout =
-    !showReportCountFilter && !showVisibilityFilter && !showReportStatusFilter && showWarningFilter;
-  const searchDesktopSpan = isWarningOnlyLayout
-    ? "xl:col-span-12"
-    : secondaryFilterCount === 3
-      ? "xl:col-span-6"
-      : secondaryFilterCount === 2
-        ? "xl:col-span-8"
-        : secondaryFilterCount === 1
-          ? "xl:col-span-10"
-          : "xl:col-span-12";
-  const reportReasonDesktopSpan = showReportCountFilter || isWarningOnlyLayout ? "xl:col-span-3" : "xl:col-span-6";
-  const warningDesktopSpan = isWarningOnlyLayout ? "xl:col-span-3" : "xl:col-span-2";
   const handleEnterToSearch = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") {
       event.preventDefault();
@@ -116,7 +90,7 @@ export function ReportedContentFilterPanel({
     }
   };
   const reportCountFilter = showReportCountFilter ? (
-    <div className={`${filterRowClass} xl:col-span-3`}>
+    <div className={`${filterRowClass} staff-content-filter-metric`}>
       <span className={inlineLabelClass}>신고횟수</span>
       <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
         <InputField
@@ -144,7 +118,7 @@ export function ReportedContentFilterPanel({
     </div>
   ) : null;
   const warningFilter = showWarningFilter ? (
-    <div className={`${filterRowClass} ${warningDesktopSpan}`}>
+    <div className={`${filterRowClass} staff-content-filter-status`}>
       <span className={inlineLabelClass}>경고</span>
       <div className="min-w-0 flex-1">
         <SingleCheckboxFilterDropdown
@@ -158,7 +132,7 @@ export function ReportedContentFilterPanel({
     </div>
   ) : null;
   const visibilityFilter = showVisibilityFilter ? (
-    <div className={`${filterRowClass} xl:col-span-2`}>
+    <div className={`${filterRowClass} staff-content-filter-visibility`}>
       <span className={inlineLabelClass}>공개여부</span>
       <div className="min-w-0 flex-1">
         <SingleCheckboxFilterDropdown
@@ -172,7 +146,7 @@ export function ReportedContentFilterPanel({
     </div>
   ) : null;
   const reportStatusFilter = showReportStatusFilter ? (
-    <div className={`${filterRowClass} xl:col-span-2`}>
+    <div className={`${filterRowClass} staff-content-filter-secondary`}>
       <span className={inlineLabelClass}>{reportStatusLabel}</span>
       <div className="min-w-0 flex-1">
         <SingleCheckboxFilterDropdown
@@ -186,62 +160,61 @@ export function ReportedContentFilterPanel({
     </div>
   ) : null;
   const searchFilter = (
-    <div
-      className={`flex min-w-0 flex-col gap-3 py-1.5 md:col-span-2 ${searchDesktopSpan} sm:flex-row sm:items-center`}
-    >
-      <div className="flex min-w-0 flex-1 items-center gap-3">
-        <span className={inlineLabelClass}>검색</span>
+    <div className="staff-list-filter-search">
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <span className="sr-only">검색</span>
         <div className="min-w-0 flex-1">
-          <InputField
+          <ListSearchInput
             value={searchInput}
             onChange={(event) => onSearchChange(event.target.value)}
             onKeyDown={handleEnterToSearch}
-            placeholder={searchInputPlaceholder ?? "ID, 닉네임, 병의원명, 내용 등을 입력해주세요"}
+            placeholder={searchInputPlaceholder ?? "ID, 닉네임, 병의원명, 내용 검색"}
             className="bg-white"
           />
         </div>
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-        <Button
+        <ListSearchButton
           type="button"
           variant="brand"
           onClick={onApplyFilters}
           size="filter"
           className="shrink-0"
           disabled={isReportCountRangeInvalid}
-        >
-          검색
-        </Button>
-        <Button type="button" variant="brandOutline" size="filter" onClick={onResetFilters} className="shrink-0">
-          검색 초기화
-        </Button>
+        />
+        <ListResetButton
+          type="button"
+          variant="brandOutline"
+          size="filter"
+          onClick={onResetFilters}
+          className="shrink-0"
+        />
       </div>
     </div>
   );
 
   return (
-    <Card className="min-w-0 rounded-xl p-3">
-      <div className="space-y-3">
-        <div className="grid min-w-0 gap-x-4 gap-y-3 md:grid-cols-2 xl:grid-cols-12">
-          <div className={`${filterRowClass} md:col-span-2 xl:col-span-6`}>
+    <ListFilterPanel>
+      <div className="staff-list-filter-layout staff-list-filter-layout-content">
+        <div
+          className={`staff-list-filter-fields staff-list-filter-fields-content staff-list-filter-fields-reports ${!showVisibilityFilter && !showReportStatusFilter && !showReportCountFilter ? "staff-list-filter-fields-chat-reports" : ""}`}
+        >
+          <div className={`${filterRowClass} staff-content-filter-period`}>
             <span className={inlineLabelClass}>기간</span>
-            <div className={dateControlsClass}>
-              {dateTypeInline ? null : (
-                <SingleCheckboxFilterDropdown
-                  label="기간 기준"
-                  hideLabel
-                  value={draftFilters.dateType}
-                  options={dateTypeOptions}
-                  onChange={onDateTypeChange}
-                />
-              )}
+            <div className="grid min-w-0 flex-1 grid-cols-[120px_minmax(0,1fr)] gap-2">
+              <Select
+                aria-label="기간 기준"
+                value={draftFilters.dateType}
+                options={dateTypeOptions}
+                showPlaceholderOption={false}
+                onChange={(value) => onDateTypeChange(value as ReportedContentDateType)}
+              />
               <DateRangeFilterDropdown
                 label="기간"
                 hideLabel
                 containerRef={datePickerRef}
                 value={draftFilters.dateRange}
-                placeholder="기간 선택"
                 selected={draftDateRange}
                 isOpen={isDatePickerOpen}
                 presetOptions={REPORTED_CONTENT_DATE_PRESET_OPTIONS}
@@ -254,22 +227,10 @@ export function ReportedContentFilterPanel({
                 }}
                 onConfirm={onToggleDatePicker}
               />
-              {dateTypeInline ? (
-                <div className="flex shrink-0 items-center gap-5 px-1">
-                  {dateTypeOptions.map((option) => (
-                    <FormCheckbox
-                      key={option.value}
-                      checked={draftFilters.dateType === option.value}
-                      onChange={() => onDateTypeChange(option.value)}
-                      label={option.label}
-                    />
-                  ))}
-                </div>
-              ) : null}
             </div>
           </div>
 
-          <div className={`${filterRowClass} ${reportReasonDesktopSpan}`}>
+          <div className={`${filterRowClass} staff-content-filter-category`}>
             <span className={inlineLabelClass}>신고사유</span>
             <div className="min-w-0 flex-1">
               <SingleCheckboxFilterDropdown
@@ -287,13 +248,15 @@ export function ReportedContentFilterPanel({
           {visibilityFilter}
           {reportStatusFilter}
           {warningFilter}
-          {searchFilter}
-        </div>
 
-        {isReportCountRangeInvalid ? (
-          <p className="text-right text-xs text-error-500">신고횟수 최대값은 최소값 이상이어야 합니다.</p>
-        ) : null}
+          <div className="staff-list-filter-error" role="alert">
+            {isReportCountRangeInvalid ? (
+              <p className="text-xs text-error-500">신고횟수 최대값은 최소값 이상이어야 합니다.</p>
+            ) : null}
+          </div>
+        </div>
+        {searchFilter}
       </div>
-    </Card>
+    </ListFilterPanel>
   );
 }

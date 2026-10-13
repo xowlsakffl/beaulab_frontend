@@ -205,7 +205,7 @@ export function EventExposureDataTable({
       columns={columns}
       rows={rows}
       getRowKey={(row) => row.source_key}
-      tableClassName="w-full min-w-[1240px] table-fixed"
+      tableClassName="w-[max(100%,1240px)] table-fixed"
       loading={loading}
       loadingVariant="spinner"
       error={error}

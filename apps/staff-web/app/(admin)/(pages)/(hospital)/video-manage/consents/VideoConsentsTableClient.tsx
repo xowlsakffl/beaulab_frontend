@@ -1,5 +1,7 @@
 "use client";
+import { useImmediateListFilters } from "@/hooks/common/useImmediateListFilters";
 
+import { ListBoard } from "@/components/common/ListBoard";
 import React from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { isApiSuccess } from "@beaulab/types";
@@ -27,6 +29,9 @@ export default function VideoConsentsTableClient() {
   const searchParams = useSearchParams();
   const [query, setQuery] = React.useState(() => parseVideoConsentQuery(new URLSearchParams(searchParams.toString())));
   const [filters, setFilters] = React.useState(() => videoConsentFilters(query));
+  useImmediateListFilters({ ...filters, q: query.q }, videoConsentFilters(query), (next) => {
+    setQuery((current) => ({ ...current, ...next, page: 1 }));
+  });
   const queryString = React.useMemo(() => videoConsentSearch(query), [query]);
 
   const fetchRows = React.useCallback(async (nextQuery: VideoConsentQuery, signal: AbortSignal) => {
@@ -66,29 +71,35 @@ export default function VideoConsentsTableClient() {
 
   return (
     <div className="space-y-6">
-      <VideoConsentsFilterPanel
-        filters={filters}
-        onChange={setFilters}
-        onSearch={() => {
-          const next = { ...filters, q: filters.q.trim() };
-          setFilters(next);
-          setQuery((previous) => ({ ...previous, ...next, page: 1 }));
-        }}
-        onReset={() => {
-          setFilters(videoConsentFilters(EMPTY_VIDEO_CONSENT_FILTERS));
-          setQuery({ ...videoConsentFilters(EMPTY_VIDEO_CONSENT_FILTERS), page: 1, sort: DEFAULT_VIDEO_CONSENT_SORT });
-        }}
-      />
-      <VideoConsentsDataTable
-        rows={rows}
-        meta={meta}
-        error={error}
-        loading={loading}
-        refreshing={refreshing}
-        sort={query.sort}
-        onToggleSort={onToggleSort}
-        onGoPage={(page) => setQuery((previous) => ({ ...previous, page }))}
-      />
+      <ListBoard>
+        <VideoConsentsFilterPanel
+          filters={filters}
+          onChange={setFilters}
+          onSearch={() => {
+            const next = { ...filters, q: filters.q.trim() };
+            setFilters(next);
+            setQuery((previous) => ({ ...previous, ...next, page: 1 }));
+          }}
+          onReset={() => {
+            setFilters(videoConsentFilters(EMPTY_VIDEO_CONSENT_FILTERS));
+            setQuery({
+              ...videoConsentFilters(EMPTY_VIDEO_CONSENT_FILTERS),
+              page: 1,
+              sort: DEFAULT_VIDEO_CONSENT_SORT,
+            });
+          }}
+        />
+        <VideoConsentsDataTable
+          rows={rows}
+          meta={meta}
+          error={error}
+          loading={loading}
+          refreshing={refreshing}
+          sort={query.sort}
+          onToggleSort={onToggleSort}
+          onGoPage={(page) => setQuery((previous) => ({ ...previous, page }))}
+        />
+      </ListBoard>
     </div>
   );
 }

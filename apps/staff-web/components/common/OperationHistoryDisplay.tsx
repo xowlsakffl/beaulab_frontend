@@ -4,7 +4,7 @@ import React from "react";
 import { ArrowRight, StatusValueBadge } from "@beaulab/ui-admin";
 import type { BadgeColor } from "@beaulab/ui-admin";
 
-import { reportStatusBadgeColor } from "@/lib/common/report-status";
+import { reportStatusBadgeColor, reportStatusBadgeLabel } from "@/lib/common/report-status";
 import { labelReviewAllowStatus, reviewAllowStatusColor } from "@/lib/common/review-status";
 import {
   adminStatusColor,
@@ -48,7 +48,7 @@ export function OperationHistoryActionBadge({
   const baseLabel = history.action_label?.trim() || labelHistoryAction(action) || fallbackAction || "-";
   const label = actionLabelOverride?.(history, baseLabel) || baseLabel;
 
-  return <span className="text-xs font-medium whitespace-nowrap text-gray-700">{label}</span>;
+  return <span className="text-xs leading-5 font-medium break-words text-gray-600">{label}</span>;
 }
 
 type OperationHistoryReasonProps = {
@@ -98,11 +98,7 @@ export function OperationHistoryReason({
 
 function HistoryReasonNote({ reason }: { reason: string }) {
   return (
-    <span className="ml-1 inline-flex max-w-full items-start gap-1.5 text-xs leading-5 text-gray-500">
-      <span className="mt-2 size-1.5 shrink-0 rounded-full bg-brand-400" aria-hidden="true" />
-      <span className="shrink-0 font-medium text-gray-500">사유:</span>
-      <span className="min-w-0 break-words text-gray-600">{reason}</span>
-    </span>
+    <span className="block max-w-full text-xs leading-5 break-words whitespace-pre-wrap text-gray-600">{reason}</span>
   );
 }
 
@@ -161,7 +157,7 @@ function summarizeUpdatedChanges(changes?: OperationHistoryChangeLike[] | null) 
   );
 
   if (labels.length === 0) {
-    return "수정";
+    return "-";
   }
 
   if (labels.length === 1) {
@@ -281,7 +277,7 @@ function HistoryTransitionLine({
   allowStatusLabel?: (status: string, fallbackLabel?: string) => string;
 }) {
   return (
-    <span className="inline-flex min-w-0 items-center gap-1.5 whitespace-nowrap">
+    <span className="inline-flex min-w-0 flex-wrap items-center gap-1.5">
       <span className="shrink-0 font-medium text-gray-700">{transition.fieldLabel}:</span>
       <HistoryStatusValueBadge
         transition={transition}
@@ -353,12 +349,12 @@ function statusDisplayLabel(
   const normalized = stringifyHistoryValue(value);
   const displayLabel = fallbackLabel?.trim();
 
-  if (field === "report_status" && statusLabel) {
-    return statusLabel(normalized, displayLabel || fallbackLabel) || displayLabel || normalized || "-";
-  }
-
   if (displayLabel && displayLabel !== "-" && displayLabel !== normalized) {
     return displayLabel;
+  }
+
+  if (field === "report_status") {
+    return reportStatusBadgeLabel(normalized, displayLabel || normalized || "-");
   }
 
   if (field === "status") {
@@ -459,7 +455,7 @@ function defaultFieldLabel(field?: string | null) {
     case "warning_status":
       return "경고여부";
     case "report_status":
-      return "조치유형";
+      return "신고상태";
     default:
       return field?.trim() || "변경 항목";
   }

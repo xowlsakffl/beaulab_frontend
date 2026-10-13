@@ -1,15 +1,9 @@
 "use client";
 
+import { ListFilterPanel, ListSearchInput, ListSearchButton, ListResetButton } from "@/components/common/ListBoard";
 import React from "react";
 import type { DateRange } from "react-day-picker";
-import {
-  Button,
-  Card,
-  DateRangeFilterDropdown,
-  FormCheckbox,
-  InputField,
-  SingleCheckboxFilterDropdown,
-} from "@beaulab/ui-admin";
+import { DateRangeFilterDropdown, Select, InputField, SingleCheckboxFilterDropdown } from "@beaulab/ui-admin";
 
 import {
   ACCOUNT_USER_DATE_PRESET_OPTIONS,
@@ -73,18 +67,24 @@ export function AccountUsersFilterPanel({
   const filterLabelClassName = "staff-filter-inline-label";
 
   return (
-    <Card className="min-w-0 rounded-xl p-3">
-      <form onSubmit={handleSubmit} className="space-y-3">
-        <div className="grid min-w-0 gap-x-4 gap-y-3 md:grid-cols-2 xl:grid-cols-5">
-          <div className={`${filterRowClassName} md:col-span-2 xl:col-span-2`}>
+    <ListFilterPanel>
+      <form onSubmit={handleSubmit} className="staff-list-filter-layout">
+        <div role="group" aria-label="목록 필터" className="staff-list-filter-fields">
+          <div className="staff-filter-wide staff-filter-row w-[300px] max-w-full">
             <span className={filterLabelClassName}>기간</span>
-            <div className="flex min-w-0 flex-1 items-center gap-4">
+            <div className="grid min-w-0 flex-1 grid-cols-[120px_minmax(0,1fr)] gap-2">
+              <Select
+                aria-label="기간 기준"
+                value={draftFilters.dateType}
+                options={ACCOUNT_USER_DATE_TYPE_OPTIONS}
+                showPlaceholderOption={false}
+                onChange={(value) => onDateTypeChange(value as AccountUserDateType)}
+              />
               <DateRangeFilterDropdown
                 label="기간"
                 hideLabel
                 containerRef={datePickerRef}
                 value={draftFilters.dateRange}
-                placeholder="기간 선택"
                 selected={draftDateRange}
                 isOpen={isDatePickerOpen}
                 presetOptions={ACCOUNT_USER_DATE_PRESET_OPTIONS}
@@ -97,20 +97,9 @@ export function AccountUsersFilterPanel({
                 }}
                 onConfirm={onToggleDatePicker}
               />
-              <div className="flex shrink-0 items-center gap-4">
-                {ACCOUNT_USER_DATE_TYPE_OPTIONS.map((option) => (
-                  <FormCheckbox
-                    key={option.value}
-                    checked={draftFilters.dateType === option.value}
-                    onChange={() => onDateTypeChange(option.value)}
-                    label={option.label}
-                  />
-                ))}
-              </div>
             </div>
           </div>
-
-          <div className={filterRowClassName}>
+          <div className="staff-filter-row w-[200px] max-w-full">
             <span className={filterLabelClassName}>가입경로</span>
             <div className="min-w-0 flex-1">
               <SingleCheckboxFilterDropdown
@@ -122,8 +111,7 @@ export function AccountUsersFilterPanel({
               />
             </div>
           </div>
-
-          <div className={filterRowClassName}>
+          <div className="staff-filter-row w-[200px] max-w-full">
             <span className={filterLabelClassName}>회원상태</span>
             <div className="min-w-0 flex-1">
               <SingleCheckboxFilterDropdown
@@ -135,8 +123,7 @@ export function AccountUsersFilterPanel({
               />
             </div>
           </div>
-
-          <div className={filterRowClassName}>
+          <div className="staff-filter-wide staff-filter-row w-[360px] max-w-full">
             <span className={filterLabelClassName}>경고횟수</span>
             <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
               <InputField
@@ -162,15 +149,20 @@ export function AccountUsersFilterPanel({
               />
             </div>
           </div>
-        </div>
 
-        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="staff-list-filter-error" role="alert">
+            {isWarningRangeInvalid ? (
+              <p className="text-xs text-error-500">최대 경고횟수는 최소 경고횟수 이상이어야 합니다.</p>
+            ) : null}
+          </div>
+        </div>
+        <div className="staff-list-filter-search">
           <div className={`${filterRowClassName} min-w-0 flex-1`}>
-            <label htmlFor="account-user-search" className={filterLabelClassName}>
+            <label htmlFor="account-user-search" className="sr-only">
               검색
             </label>
             <div className="min-w-0 flex-1">
-              <InputField
+              <ListSearchInput
                 id="account-user-search"
                 value={searchInput}
                 onChange={(event) => onSearchChange(event.target.value)}
@@ -181,19 +173,11 @@ export function AccountUsersFilterPanel({
           </div>
 
           <div className="flex shrink-0 items-center justify-end gap-2">
-            <Button type="submit" variant="brand" size="filter" disabled={isWarningRangeInvalid}>
-              검색
-            </Button>
-            <Button type="button" variant="brandOutline" size="filter" onClick={onResetFilters}>
-              검색 초기화
-            </Button>
+            <ListSearchButton type="submit" variant="brand" size="filter" disabled={isWarningRangeInvalid} />
+            <ListResetButton type="button" variant="brandOutline" size="filter" onClick={onResetFilters} />
           </div>
         </div>
-
-        {isWarningRangeInvalid ? (
-          <p className="pr-1 text-right text-xs text-error-500">최대 경고횟수는 최소 경고횟수 이상이어야 합니다.</p>
-        ) : null}
       </form>
-    </Card>
+    </ListFilterPanel>
   );
 }

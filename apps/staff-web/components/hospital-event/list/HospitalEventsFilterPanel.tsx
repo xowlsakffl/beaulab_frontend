@@ -1,14 +1,13 @@
 "use client";
 
+import { ListFilterPanel, ListSearchInput, ListSearchButton, ListResetButton } from "@/components/common/ListBoard";
 import Link from "next/link";
 import React from "react";
 import type { DateRange } from "react-day-picker";
 import {
   Button,
-  Card,
   CheckboxFilterDropdown,
   DateRangeFilterDropdown,
-  FormCheckbox,
   InputField,
   Select,
   SingleCheckboxFilterDropdown,
@@ -96,7 +95,6 @@ export function HospitalEventsFilterPanel({
   onApplyFilters,
   onResetFilters,
 }: HospitalEventsFilterPanelProps) {
-  const filterRowClass = "staff-filter-row";
   const inlineLabelClass = "staff-filter-inline-label";
   const handleEnterToSearch = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") {
@@ -116,150 +114,149 @@ export function HospitalEventsFilterPanel({
   const isRangeInvalid = isQuantityRangeInvalid || isAmountRangeInvalid;
 
   return (
-    <Card className="min-w-0 rounded-xl p-3">
+    <ListFilterPanel>
       <div className="space-y-3">
-        <div className="grid min-w-0 gap-x-4 gap-y-3 md:grid-cols-2 xl:grid-cols-11">
-          <div className={`${filterRowClass} xl:order-1 md:col-span-2 xl:col-span-4`}>
-            <span className={inlineLabelClass}>기간</span>
-            <div className="flex min-w-0 flex-1 flex-row items-center gap-2">
-              <DateRangeFilterDropdown
-                label="기간"
-                hideLabel
-                containerRef={datePickerRef}
-                value={draftFilters.dateRange}
-                placeholder="기간 선택"
-                selected={draftDateRange}
-                isOpen={isDatePickerOpen}
-                presetOptions={HOSPITAL_EVENT_DATE_PRESET_OPTIONS}
-                onToggleOpen={onToggleDatePicker}
-                onSelect={onApplyDateRange}
-                onPresetSelect={(presetKey) => onApplyDatePreset(presetKey as HospitalEventDatePresetKey)}
-                onReset={() => {
-                  onApplyDateRange(undefined);
-                  onToggleDatePicker();
-                }}
-                onConfirm={onToggleDatePicker}
-              />
-              <div className="flex shrink-0 items-center gap-5 px-1">
-                {HOSPITAL_EVENT_DATE_TYPE_OPTIONS.map((option) => (
-                  <FormCheckbox
-                    key={option.value}
-                    checked={draftFilters.dateTypes.includes(option.value)}
-                    onChange={() => onToggleDateType(option.value)}
-                    label={option.label}
-                  />
-                ))}
+        <div className="staff-list-filter-layout staff-list-filter-layout-events">
+          <div role="group" aria-label="목록 필터" className="staff-list-filter-fields staff-list-filter-fields-events">
+            <div className="staff-event-filter-period staff-filter-row">
+              <span className={inlineLabelClass}>기간</span>
+              <div className="grid min-w-0 flex-1 grid-cols-[120px_minmax(0,1fr)] gap-2">
+                <Select
+                  aria-label="기간 기준"
+                  value={draftFilters.dateTypes[0] ?? "event_start_at"}
+                  options={HOSPITAL_EVENT_DATE_TYPE_OPTIONS}
+                  showPlaceholderOption={false}
+                  onChange={(value) => onToggleDateType(value as HospitalEventDateType)}
+                />
+                <DateRangeFilterDropdown
+                  label="기간"
+                  hideLabel
+                  containerRef={datePickerRef}
+                  value={draftFilters.dateRange}
+                  selected={draftDateRange}
+                  isOpen={isDatePickerOpen}
+                  presetOptions={HOSPITAL_EVENT_DATE_PRESET_OPTIONS}
+                  onToggleOpen={onToggleDatePicker}
+                  onSelect={onApplyDateRange}
+                  onPresetSelect={(presetKey) => onApplyDatePreset(presetKey as HospitalEventDatePresetKey)}
+                  onReset={() => {
+                    onApplyDateRange(undefined);
+                    onToggleDatePicker();
+                  }}
+                  onConfirm={onToggleDatePicker}
+                />
               </div>
             </div>
-          </div>
-
-          <div className={`${filterRowClass} xl:order-2 md:col-span-2 xl:col-span-3`}>
-            <span className={inlineLabelClass}>카테고리</span>
-            <div className="grid min-w-0 flex-1 grid-cols-2 gap-2">
-              <Select
-                value={draftFilters.majorCategoryId}
-                options={majorCategoryOptions}
-                showPlaceholderOption={false}
-                onChange={onMajorCategoryChange}
-                className=""
-              />
-              <Select
-                value={draftFilters.middleCategoryId}
-                options={middleCategoryOptions}
-                showPlaceholderOption={false}
-                disabled={!draftFilters.majorCategoryId}
-                onChange={onMiddleCategoryChange}
-                className=""
-              />
+            <div className="staff-event-filter-category staff-filter-row">
+              <span className={inlineLabelClass}>카테고리</span>
+              <div className="grid min-w-0 flex-1 grid-cols-2 gap-2">
+                <Select
+                  value={draftFilters.majorCategoryId}
+                  options={majorCategoryOptions}
+                  showPlaceholderOption={false}
+                  onChange={onMajorCategoryChange}
+                  className=""
+                />
+                <Select
+                  value={draftFilters.middleCategoryId}
+                  options={middleCategoryOptions}
+                  showPlaceholderOption={false}
+                  disabled={!draftFilters.majorCategoryId}
+                  onChange={onMiddleCategoryChange}
+                  className=""
+                />
+              </div>
             </div>
-          </div>
-
-          <div className={`${filterRowClass} xl:order-3 xl:col-span-2`}>
-            <span className={inlineLabelClass}>강제중지</span>
-            <div className="min-w-0 flex-1">
-              <SingleCheckboxFilterDropdown
-                label="강제중지"
-                hideLabel
-                value={draftFilters.adminStatus}
-                options={HOSPITAL_EVENT_ADMIN_STATUS_OPTIONS}
-                onChange={onAdminStatusChange}
-              />
-            </div>
-          </div>
-
-          <MetricRangeFilter
-            className="xl:order-5 md:col-span-2 xl:col-span-3"
-            label="수량"
-            metricValue={draftFilters.quantityMetric}
-            metricOptions={HOSPITAL_EVENT_QUANTITY_METRIC_OPTIONS}
-            minValue={draftFilters.quantityMin}
-            maxValue={draftFilters.quantityMax}
-            onMetricChange={(value) => onQuantityMetricChange(value as HospitalEventQuantityMetric)}
-            onMinChange={onQuantityMinChange}
-            onMaxChange={onQuantityMaxChange}
-            onEnter={handleEnterToSearch}
-            error={isQuantityRangeInvalid}
-          />
-
-          <div className={`${filterRowClass} xl:order-4 xl:col-span-2`}>
-            <span className={inlineLabelClass}>검수상태</span>
-            <div className="min-w-0 flex-1">
-              <CheckboxFilterDropdown
-                label="검수상태"
-                hideLabel
-                containerRef={allowStatusDropdownRef}
-                selectedValues={draftFilters.allowStatuses}
-                options={HOSPITAL_EVENT_ALLOW_STATUS_OPTIONS}
-                isOpen={isAllowStatusDropdownOpen}
-                onToggleOpen={onToggleAllowStatusDropdown}
-                onToggleValue={onToggleAllowStatus}
-                onToggleAll={onToggleAllAllowStatus}
-              />
-            </div>
-          </div>
-
-          <MetricRangeFilter
-            className="xl:order-6 md:col-span-2 xl:col-span-3"
-            label="금액"
-            metricValue={draftFilters.amountMetric}
-            metricOptions={HOSPITAL_EVENT_AMOUNT_METRIC_OPTIONS}
-            minValue={draftFilters.amountMin}
-            maxValue={draftFilters.amountMax}
-            onMetricChange={(value) => onAmountMetricChange(value as HospitalEventAmountMetric)}
-            onMinChange={onAmountMinChange}
-            onMaxChange={onAmountMaxChange}
-            onEnter={handleEnterToSearch}
-            error={isAmountRangeInvalid}
-          />
-
-          <div className="flex min-w-0 flex-col gap-3 py-1.5 xl:order-7 md:col-span-2 xl:col-span-5 sm:flex-row sm:items-center">
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-              <span className={inlineLabelClass}>검색</span>
+            <div className="staff-event-filter-stop staff-filter-row">
+              <span className={inlineLabelClass}>강제중지</span>
               <div className="min-w-0 flex-1">
-                <InputField
+                <SingleCheckboxFilterDropdown
+                  label="강제중지"
+                  hideLabel
+                  value={draftFilters.adminStatus}
+                  options={HOSPITAL_EVENT_ADMIN_STATUS_OPTIONS}
+                  onChange={onAdminStatusChange}
+                />
+              </div>
+            </div>
+            <MetricRangeFilter
+              className="staff-event-filter-quantity"
+              label="수량"
+              metricValue={draftFilters.quantityMetric}
+              metricOptions={HOSPITAL_EVENT_QUANTITY_METRIC_OPTIONS}
+              minValue={draftFilters.quantityMin}
+              maxValue={draftFilters.quantityMax}
+              onMetricChange={(value) => onQuantityMetricChange(value as HospitalEventQuantityMetric)}
+              onMinChange={onQuantityMinChange}
+              onMaxChange={onQuantityMaxChange}
+              onEnter={handleEnterToSearch}
+              error={isQuantityRangeInvalid}
+            />
+            <div className="staff-event-filter-approval staff-filter-row">
+              <span className={inlineLabelClass}>검수상태</span>
+              <div className="min-w-0 flex-1">
+                <CheckboxFilterDropdown
+                  label="검수상태"
+                  hideLabel
+                  containerRef={allowStatusDropdownRef}
+                  selectedValues={draftFilters.allowStatuses}
+                  options={HOSPITAL_EVENT_ALLOW_STATUS_OPTIONS}
+                  isOpen={isAllowStatusDropdownOpen}
+                  onToggleOpen={onToggleAllowStatusDropdown}
+                  onToggleValue={onToggleAllowStatus}
+                  onToggleAll={onToggleAllAllowStatus}
+                  selectionDisplay="count"
+                />
+              </div>
+            </div>
+            <MetricRangeFilter
+              className="staff-event-filter-amount"
+              label="금액"
+              metricValue={draftFilters.amountMetric}
+              metricOptions={HOSPITAL_EVENT_AMOUNT_METRIC_OPTIONS}
+              minValue={draftFilters.amountMin}
+              maxValue={draftFilters.amountMax}
+              onMetricChange={(value) => onAmountMetricChange(value as HospitalEventAmountMetric)}
+              onMinChange={onAmountMinChange}
+              onMaxChange={onAmountMaxChange}
+              onEnter={handleEnterToSearch}
+              error={isAmountRangeInvalid}
+            />
+
+            <div className="staff-list-filter-error" role="alert">
+              {isRangeInvalid ? <p className="text-xs text-error-500">최대값은 최소값 이상이어야 합니다.</p> : null}
+            </div>
+          </div>
+          <div className="staff-list-filter-search">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <span className="sr-only">검색</span>
+              <div className="min-w-0 flex-1">
+                <ListSearchInput
                   value={searchInput}
                   onChange={(event) => onSearchChange(event.target.value)}
                   onKeyDown={handleEnterToSearch}
-                  placeholder="병의원명, 이벤트명, 담당자를 입력해주세요"
+                  placeholder="병의원명, 이벤트명, 담당자 검색"
                   className="bg-white"
                 />
               </div>
             </div>
 
             <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-              <Button
+              <ListSearchButton
                 type="button"
                 variant="brand"
                 onClick={onApplyFilters}
                 size="filter"
                 className="shrink-0"
                 disabled={isRangeInvalid}
-              >
-                검색
-              </Button>
-              <Button type="button" variant="brandOutline" size="filter" onClick={onResetFilters} className="shrink-0">
-                검색 초기화
-              </Button>
+              />
+              <ListResetButton
+                type="button"
+                variant="brandOutline"
+                size="filter"
+                onClick={onResetFilters}
+                className="shrink-0"
+              />
               <Can permission="beaulab.hospital_event.create">
                 <Link href="/ads-manage/events/new">
                   <Button type="button" variant="brand" size="filter">
@@ -271,12 +268,8 @@ export function HospitalEventsFilterPanel({
             </div>
           </div>
         </div>
-
-        {isRangeInvalid ? (
-          <p className="text-right text-xs text-error-500">최대값은 최소값 이상이어야 합니다.</p>
-        ) : null}
       </div>
-    </Card>
+    </ListFilterPanel>
   );
 }
 
@@ -320,22 +313,24 @@ function MetricRangeFilter({
         />
         <InputField
           type="number"
+          aria-label={`${label} 최소값`}
           min="0"
           value={minValue}
           onChange={(event) => onMinChange(event.target.value)}
           onKeyDown={onEnter}
-          placeholder="0"
+          placeholder="최소"
           className="bg-white"
           error={error}
         />
         <span className="text-sm text-gray-400">~</span>
         <InputField
           type="number"
+          aria-label={`${label} 최대값`}
           min="0"
           value={maxValue}
           onChange={(event) => onMaxChange(event.target.value)}
           onKeyDown={onEnter}
-          placeholder="999999999"
+          placeholder="최대"
           className="bg-white"
           error={error}
         />

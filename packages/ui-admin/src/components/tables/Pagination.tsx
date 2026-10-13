@@ -35,7 +35,7 @@ const Pagination: React.FC<PaginationProps> = ({ currentPage, totalPages, onPage
   const pages = React.useMemo(() => buildPages(currentPage, safeTotalPages), [currentPage, safeTotalPages]);
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center justify-center gap-2 @max-[479px]/data-table:gap-1">
       {currentPage > 1 ? (
         <Button
           variant="outline"

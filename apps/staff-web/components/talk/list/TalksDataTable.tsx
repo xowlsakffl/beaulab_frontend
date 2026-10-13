@@ -51,7 +51,14 @@ function SelectionCheckbox({
 }) {
   return (
     <span onClick={(event) => event.stopPropagation()}>
-      <FormCheckbox ariaLabel={label} checked={checked} disabled={disabled} onChange={onChange} className="size-4" />
+      <FormCheckbox
+        size="sm"
+        ariaLabel={label}
+        checked={checked}
+        disabled={disabled}
+        onChange={onChange}
+        className="size-4"
+      />
     </span>
   );
 }
@@ -82,7 +89,7 @@ function buildTalkColumns({
   onRowVisibilityChange: (id: number, status: string) => void;
 }): DataTableColumn<TalkRow>[] {
   const headerBaseClass = "px-2 py-3 text-left font-semibold text-gray-600 text-theme-xs ";
-  const cellBaseClass = "px-2 py-4 text-start align-top ";
+  const cellBaseClass = "px-2 py-4 text-start align-middle ";
   const nowrapCellClass = `${cellBaseClass} whitespace-nowrap`;
   const twoLineClampStyle: React.CSSProperties = {
     display: "-webkit-box",
@@ -93,8 +100,8 @@ function buildTalkColumns({
 
   const selectionColumn: DataTableColumn<TalkRow> = {
     key: "select",
-    headerClassName: `${headerBaseClass} lg:w-[40px] xl:w-[3%]`,
-    cellClassName: `${nowrapCellClass} lg:w-[40px] xl:w-[3%]`,
+    headerClassName: `${headerBaseClass} w-[48px]`,
+    cellClassName: `${nowrapCellClass} w-[48px]`,
     header: (
       <SelectionCheckbox
         label="현재 페이지 토크 전체 선택"
@@ -117,22 +124,22 @@ function buildTalkColumns({
     ...(canUpdateStatus ? [selectionColumn] : []),
     {
       key: "id",
-      headerClassName: `${headerBaseClass} lg:w-[56px] xl:w-[4%]`,
-      cellClassName: `${nowrapCellClass} lg:w-[56px] xl:w-[4%]`,
+      headerClassName: `${headerBaseClass} w-[88px]`,
+      cellClassName: `${nowrapCellClass} w-[88px]`,
       header: <SortHeader field="id" label="ID" sortState={sortState} onToggleSort={onToggleSort} />,
       render: (row) => row.id,
     },
     {
       key: "createdAt",
-      headerClassName: `${headerBaseClass} lg:w-[132px] xl:w-[9%]`,
-      cellClassName: `${nowrapCellClass} lg:w-[132px] xl:w-[9%]`,
+      headerClassName: `${headerBaseClass} w-[132px]`,
+      cellClassName: `${nowrapCellClass} w-[132px]`,
       header: <SortHeader field="created_at" label="작성일" sortState={sortState} onToggleSort={onToggleSort} />,
       render: (row) => row.createdAt,
     },
     {
       key: "category",
-      headerClassName: `${headerBaseClass} min-w-[170px] lg:min-w-0 lg:w-[130px] xl:w-[10%]`,
-      cellClassName: `${cellBaseClass} min-w-[170px] lg:min-w-0 lg:w-[130px] xl:w-[10%]`,
+      headerClassName: `${headerBaseClass} min-w-[170px] lg:min-w-0 w-[130px]`,
+      cellClassName: `${cellBaseClass} min-w-[170px] lg:min-w-0 w-[130px]`,
       header: "토크유형",
       render: (row) => (
         <div className="text-sm leading-6 break-words whitespace-normal text-gray-700">{row.categoryName || "-"}</div>
@@ -140,8 +147,8 @@ function buildTalkColumns({
     },
     {
       key: "nickname",
-      headerClassName: `${headerBaseClass} lg:w-[110px] xl:w-[8%]`,
-      cellClassName: `${cellBaseClass} lg:w-[110px] xl:w-[8%]`,
+      headerClassName: `${headerBaseClass} w-[110px]`,
+      cellClassName: `${cellBaseClass} w-[110px]`,
       header: "닉네임",
       render: (row) => (
         <span className="block text-sm break-words whitespace-normal text-gray-700">{row.nickname}</span>
@@ -149,8 +156,8 @@ function buildTalkColumns({
     },
     {
       key: "title",
-      headerClassName: `${headerBaseClass} lg:w-[180px] xl:w-[13%]`,
-      cellClassName: `${cellBaseClass} lg:w-[180px] xl:w-[13%]`,
+      headerClassName: `${headerBaseClass} w-[180px]`,
+      cellClassName: `${cellBaseClass} w-[180px]`,
       header: <SortHeader field="title" label="제목" sortState={sortState} onToggleSort={onToggleSort} />,
       render: (row) => (
         <span className="block font-medium break-words whitespace-normal text-gray-800" style={twoLineClampStyle}>
@@ -160,8 +167,8 @@ function buildTalkColumns({
     },
     {
       key: "content",
-      headerClassName: `${headerBaseClass} lg:w-[220px] xl:w-[17%]`,
-      cellClassName: `${cellBaseClass} lg:w-[220px] xl:w-[17%]`,
+      headerClassName: `${headerBaseClass}`,
+      cellClassName: `${cellBaseClass}`,
       header: "내용",
       render: (row) => (
         <div className="text-sm leading-6 break-words whitespace-normal text-gray-600" style={twoLineClampStyle}>
@@ -171,15 +178,14 @@ function buildTalkColumns({
     },
     {
       key: "isVisible",
-      headerClassName: `${headerBaseClass} lg:w-[82px] xl:w-[6%]`,
-      cellClassName: `${nowrapCellClass} lg:w-[82px] xl:w-[6%]`,
+      headerClassName: `${headerBaseClass} w-[82px]`,
+      cellClassName: `${nowrapCellClass} w-[82px]`,
       header: <SortHeader field="status" label="공개여부" sortState={sortState} onToggleSort={onToggleSort} />,
       render: (row) => (
         <span onClick={(event) => event.stopPropagation()}>
           <Switch
             ariaLabel={`토크 ${row.id} ${row.isVisible ? "미노출로 변경" : "노출로 변경"}`}
             checked={row.isVisible}
-            color="gray"
             disabled={
               !canUpdateStatus ||
               visibilityControlsDisabled ||
@@ -193,36 +199,36 @@ function buildTalkColumns({
     },
     {
       key: "likeCount",
-      headerClassName: `${headerBaseClass} lg:w-[76px] xl:w-[6%]`,
-      cellClassName: `${nowrapCellClass} lg:w-[76px] xl:w-[6%]`,
+      headerClassName: `${headerBaseClass} w-[76px]`,
+      cellClassName: `${nowrapCellClass} w-[76px]`,
       header: <SortHeader field="like_count" label="좋아요수" sortState={sortState} onToggleSort={onToggleSort} />,
       render: (row) => row.likeCount.toLocaleString(),
     },
     {
       key: "saveCount",
-      headerClassName: `${headerBaseClass} lg:w-[68px] xl:w-[5%]`,
-      cellClassName: `${nowrapCellClass} lg:w-[68px] xl:w-[5%]`,
+      headerClassName: `${headerBaseClass} w-[76px]`,
+      cellClassName: `${nowrapCellClass} w-[76px]`,
       header: <SortHeader field="save_count" label="저장횟수" sortState={sortState} onToggleSort={onToggleSort} />,
       render: (row) => row.saveCount.toLocaleString(),
     },
     {
       key: "commentCount",
-      headerClassName: `${headerBaseClass} lg:w-[68px] xl:w-[5%]`,
-      cellClassName: `${nowrapCellClass} lg:w-[68px] xl:w-[5%]`,
+      headerClassName: `${headerBaseClass} w-[76px]`,
+      cellClassName: `${nowrapCellClass} w-[76px]`,
       header: <SortHeader field="comment_count" label="댓글수" sortState={sortState} onToggleSort={onToggleSort} />,
       render: (row) => row.commentCount.toLocaleString(),
     },
     {
       key: "viewCount",
-      headerClassName: `${headerBaseClass} lg:w-[68px] xl:w-[5%]`,
-      cellClassName: `${nowrapCellClass} lg:w-[68px] xl:w-[5%]`,
+      headerClassName: `${headerBaseClass} w-[76px]`,
+      cellClassName: `${nowrapCellClass} w-[76px]`,
       header: <SortHeader field="view_count" label="조회수" sortState={sortState} onToggleSort={onToggleSort} />,
       render: (row) => row.viewCount.toLocaleString(),
     },
     {
       key: "reportStatus",
-      headerClassName: `${headerBaseClass} lg:w-[86px] xl:w-[6%]`,
-      cellClassName: `${nowrapCellClass} lg:w-[86px] xl:w-[6%]`,
+      headerClassName: `${headerBaseClass} w-[86px]`,
+      cellClassName: `${nowrapCellClass} w-[86px]`,
       header: "상태",
       render: (row) => (
         <StatusValueBadge
@@ -314,7 +320,7 @@ export function TalksDataTable({
 
   return (
     <DataTable
-      tableClassName="w-[1560px] min-w-[1560px] table-fixed"
+      tableClassName="w-full min-w-[1560px] table-fixed"
       columns={columns}
       rows={rows}
       getRowKey={(row) => row.id}
@@ -337,7 +343,7 @@ export function TalksDataTable({
               size="sm"
               disabled={selectedCount === 0 || bulkUpdating || loading || refreshing}
               onClick={() => onBulkVisibilityChange("ACTIVE")}
-              className="h-9 min-w-16 px-3 text-sm"
+              className="h-8 min-w-16 px-3 text-[13px]"
             >
               노출
             </Button>
@@ -347,7 +353,7 @@ export function TalksDataTable({
               size="sm"
               disabled={selectedCount === 0 || bulkUpdating || loading || refreshing}
               onClick={() => onBulkVisibilityChange("INACTIVE")}
-              className="h-9 min-w-16 px-3 text-sm"
+              className="h-8 min-w-16 px-3 text-[13px]"
             >
               미노출
             </Button>

@@ -147,7 +147,9 @@ export function HospitalWalletRefundModal({
         <form onSubmit={handleSubmit}>
           <ModalBody>
             <div>
-              <Label htmlFor="hospital-wallet-refund-points">포인트</Label>
+              <Label htmlFor="hospital-wallet-refund-points" className="text-xs font-semibold text-gray-500">
+                포인트
+              </Label>
               <div className="relative">
                 <InputField
                   id="hospital-wallet-refund-points"
@@ -159,7 +161,7 @@ export function HospitalWalletRefundModal({
                   onChange={(event) => handlePointsChange(event.target.value)}
                   className="bg-white pr-9"
                 />
-                <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-gray-500">
+                <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[13px] text-gray-500">
                   P
                 </span>
               </div>
@@ -168,7 +170,9 @@ export function HospitalWalletRefundModal({
               </p>
             </div>
             <div>
-              <Label htmlFor="hospital-wallet-refund-money">금액</Label>
+              <Label htmlFor="hospital-wallet-refund-money" className="text-xs font-semibold text-gray-500">
+                금액
+              </Label>
               <div className="relative">
                 <InputField
                   id="hospital-wallet-refund-money"
@@ -180,7 +184,7 @@ export function HospitalWalletRefundModal({
                   onChange={(event) => handleMoneyChange(event.target.value)}
                   className="bg-white pr-10"
                 />
-                <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-gray-500">
+                <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[13px] text-gray-500">
                   원
                 </span>
               </div>
@@ -206,7 +210,9 @@ export function HospitalWalletRefundModal({
             ) : null}
 
             <div>
-              <Label htmlFor="hospital-wallet-refund-reason">환불 사유</Label>
+              <Label htmlFor="hospital-wallet-refund-reason" className="text-xs font-semibold text-gray-500">
+                환불 사유
+              </Label>
               <InputField
                 id="hospital-wallet-refund-reason"
                 value={reason}
@@ -224,7 +230,7 @@ export function HospitalWalletRefundModal({
             </div>
 
             <div>
-              <Label>환불 입금 계좌</Label>
+              <Label className="text-xs font-semibold text-gray-500">환불 입금 계좌</Label>
               <div className="grid grid-cols-[9rem_minmax(0,1fr)] gap-2">
                 <Select
                   value={bankName}
@@ -256,7 +262,9 @@ export function HospitalWalletRefundModal({
             </div>
 
             <div>
-              <Label htmlFor="hospital-wallet-refund-business-file">첨부서류1 (사업자등록증)</Label>
+              <Label htmlFor="hospital-wallet-refund-business-file" className="text-xs font-semibold text-gray-500">
+                첨부서류1 (사업자등록증)
+              </Label>
               <InlineFileSelect
                 id="hospital-wallet-refund-business-file"
                 accept={REFUND_DOCUMENT_ACCEPT}
@@ -276,7 +284,9 @@ export function HospitalWalletRefundModal({
               ) : null}
             </div>
             <div>
-              <Label htmlFor="hospital-wallet-refund-bankbook-file">첨부서류2 (통장 사본)</Label>
+              <Label htmlFor="hospital-wallet-refund-bankbook-file" className="text-xs font-semibold text-gray-500">
+                첨부서류2 (통장 사본)
+              </Label>
               <InlineFileSelect
                 id="hospital-wallet-refund-bankbook-file"
                 accept={REFUND_DOCUMENT_ACCEPT}
@@ -298,10 +308,10 @@ export function HospitalWalletRefundModal({
           </ModalBody>
 
           <ModalFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
+            <Button type="button" variant="outline" size="filter" onClick={onClose} disabled={submitting}>
               취소
             </Button>
-            <Button type="submit" variant="brand" disabled={submitting || exceedsBalance || !hospital}>
+            <Button type="submit" variant="brand" size="filter" disabled={submitting || exceedsBalance || !hospital}>
               {submitting ? "처리 중..." : actionLabel}
             </Button>
           </ModalFooter>

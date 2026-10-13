@@ -6,7 +6,6 @@ import {
   DataTable,
   DataTableSortHeader,
   FormCheckbox,
-  Spinner,
   type DataTableColumn,
   type DataTableMeta,
   StatusValueBadge,
@@ -35,7 +34,7 @@ function SortHeader({
   return (
     <DataTableSortHeader
       label={label}
-      active={sortState.field === field}
+      active={sortState.enabled && sortState.field === field}
       direction={sortState.direction}
       onClick={() => onToggleSort(field)}
     />
@@ -48,7 +47,7 @@ function HospitalLink({ row }: { row: WalletOperationRow }) {
   return (
     <Link
       href={`/hospital-manage/hospitals/${row.hospitalId}`}
-      className="inline font-medium text-gray-800 underline decoration-gray-300 underline-offset-4 transition hover:text-brand-500 hover:decoration-brand-500"
+      className="staff-data-link inline"
       title={row.hospitalName}
     >
       {row.hospitalName}
@@ -114,9 +113,16 @@ function buildColumns({
   const headerClass = "px-2 py-3 text-left font-semibold text-theme-xs text-gray-600";
   const cellClass = "px-2 py-4 text-start align-top";
   const nowrapCellClass = `${cellClass} overflow-hidden text-ellipsis whitespace-nowrap`;
+  const ariaSort = (field: WalletOperationSortField): React.AriaAttributes["aria-sort"] =>
+    sortState.enabled && sortState.field === field
+      ? sortState.direction === "asc"
+        ? "ascending"
+        : "descending"
+      : "none";
   const columns: DataTableColumn<WalletOperationRow>[] = [
     {
       key: "id",
+      ariaSort: ariaSort("id"),
       headerClassName: `${headerClass} w-20`,
       cellClassName: `${nowrapCellClass} w-20`,
       header: <SortHeader field="id" label="ID" sortState={sortState} onToggleSort={onToggleSort} />,
@@ -124,6 +130,7 @@ function buildColumns({
     },
     {
       key: "createdAt",
+      ariaSort: ariaSort("created_at"),
       headerClassName: `${headerClass} w-44`,
       cellClassName: `${nowrapCellClass} w-44 tabular-nums`,
       header: (
@@ -142,7 +149,7 @@ function buildColumns({
       cellClassName: `${cellClass} w-72`,
       header: "병의원",
       render: (row) => (
-        <span className="line-clamp-2 block break-words" title={row.hospitalName}>
+        <span className="line-clamp-2 block pb-1 break-words" title={row.hospitalName}>
           <HospitalLink row={row} />
         </span>
       ),
@@ -156,6 +163,7 @@ function buildColumns({
     },
     {
       key: "amount",
+      ariaSort: ariaSort("amount"),
       headerClassName: `${headerClass} w-40`,
       cellClassName: `${nowrapCellClass} w-40 font-semibold tabular-nums`,
       header: <SortHeader field="amount" label="포인트" sortState={sortState} onToggleSort={onToggleSort} />,
@@ -309,24 +317,17 @@ export function HospitalWalletHistoryDataTable({
           ? "w-[1184px] min-w-[1184px] table-fixed"
           : "w-[1088px] min-w-[1088px] table-fixed";
 
-  if (loading || refreshing) {
-    return (
-      <div className="flex min-h-[420px] items-center justify-center rounded-xl border border-gray-200 bg-white">
-        <Spinner className="size-8 text-brand-500" label="충전금 내역 불러오는 중" />
-      </div>
-    );
-  }
-
   return (
     <DataTable
+      variant="embedded"
       tableClassName={tableClassName}
       columns={columns}
       rows={rows}
       getRowKey={(row) => row.id}
       loadingVariant="spinner"
       loadingLabel="충전금 내역 불러오는 중"
-      loading={false}
-      refreshing={false}
+      loading={loading}
+      refreshing={refreshing}
       error={error}
       meta={meta}
       onGoPage={onGoPage}

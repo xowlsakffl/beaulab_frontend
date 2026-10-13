@@ -13,12 +13,10 @@ import {
   type DataTableMeta,
 } from "@beaulab/ui-admin";
 
-import {
-  OperationHistoryActionBadge,
-  OperationHistoryReason,
-  type OperationHistoryLike,
-} from "@/components/common/OperationHistoryDisplay";
+import { type OperationHistoryLike } from "@/components/common/OperationHistoryDisplay";
+import { OperationHistoryCard } from "@/components/common/OperationHistoryCard";
 import { VisibilityActionButtons } from "@/components/common/VisibilityActionButtons";
+import { AddCircleButton } from "@/components/common/AddCircleButton";
 import { isVisibilityLockedByReport, type ContentReportSummary } from "@/lib/common/content-report";
 
 type CommentHistoryLike = OperationHistoryLike & {
@@ -207,44 +205,34 @@ function ManagedCommentItemComponent<TAuthor, TComment extends ManagedComment<TA
       </div>
 
       {histories.length > 0 ? (
-        <div className="rounded-2xl bg-gray-50 px-4 py-3">
-          <div className="flex items-start gap-3">
-            <div className="min-w-0 flex-1 space-y-2">
-              {(expanded ? histories : histories.slice(0, 1)).map((history, historyIndex) => {
-                const historyForDisplay = {
-                  ...history,
-                  action: history.action ?? "STATE_UPDATED",
-                  field: history.field ?? "status",
-                  after_value: history.after_value ?? history.status,
-                };
-                return (
-                  <div
-                    key={`${comment.id}-${history.created_at ?? historyIndex}`}
-                    className="grid gap-2 text-xs text-gray-600 md:grid-cols-[9.5rem_6.5rem_7rem_minmax(0,1fr)]"
-                  >
-                    <span className="whitespace-nowrap text-gray-500">{formatDateTime(history.created_at)}</span>
-                    <span className="truncate font-medium">{history.actor_label?.trim() || "-"}</span>
-                    <span>
-                      <OperationHistoryActionBadge history={historyForDisplay} />
-                    </span>
-                    <span className="min-w-0 break-words">
-                      <OperationHistoryReason history={historyForDisplay} />
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
+        <div className="staff-comment-history min-w-0 space-y-3 p-3">
+          <div className="flex items-center justify-between gap-3">
+            <h4 className="text-xs font-semibold text-gray-700">히스토리</h4>
             {histories.length > 1 ? (
-              <button
-                type="button"
+              <AddCircleButton
                 onClick={() => onToggleHistory(comment.id)}
-                className="-mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-gray-300 bg-white p-0 text-xs leading-none font-semibold text-gray-600 transition hover:border-brand-400 hover:text-brand-600"
-                aria-label={expanded ? "댓글 히스토리 접기" : "댓글 히스토리 펼치기"}
-              >
-                {expanded ? "-" : "+"}
-              </button>
+                className="shrink-0"
+                label={expanded ? "댓글 히스토리 접기" : "댓글 히스토리 펼치기"}
+                expanded={expanded}
+              />
             ) : null}
           </div>
+          <OperationHistoryCard
+            variant="content"
+            histories={(expanded ? histories : histories.slice(0, 1)).map((history, historyIndex) => ({
+              ...history,
+              id: historyIndex,
+              action: history.action ?? "STATE_UPDATED",
+              field: history.field ?? "status",
+              after_value: history.after_value ?? history.status,
+            }))}
+            meta={null}
+            loading={false}
+            onPageChange={() => undefined}
+            formatDateTime={formatDateTime}
+            statusLabel={statusLabel}
+            statusBadgeColor={statusColor}
+          />
         </div>
       ) : null}
     </article>

@@ -1,5 +1,8 @@
 "use client";
 
+import { useImmediateListFilters, isValidFilterRange } from "@/hooks/common/useImmediateListFilters";
+
+import { ListBoard } from "@/components/common/ListBoard";
 import { replaceCurrentPageUrl } from "@/lib/common/navigation/replaceCurrentPageUrl";
 import { useSyncCurrentPageQuery } from "@/hooks/common/useSyncCurrentPageQuery";
 
@@ -241,7 +244,19 @@ export default function VideosTableClient() {
     return () => document.removeEventListener("mousedown", onOutsideClick);
   }, []);
 
+  const immediateFiltersValid = isValidFilterRange(draftFilters.metricMin, draftFilters.metricMax);
+  useImmediateListFilters(
+    draftFilters,
+    appliedFilters,
+    (next) => {
+      setPage(1);
+      setAppliedFilters(next);
+    },
+    immediateFiltersValid,
+  );
+
   const applyFilters = React.useCallback(() => {
+    if (!immediateFiltersValid) return;
     setIsCategoryDropdownOpen(false);
     setPage(1);
     setSearchKeyword(searchInput.trim());
@@ -250,7 +265,7 @@ export default function VideosTableClient() {
       metricMin: normalizeNumberBound(draftFilters.metricMin),
       metricMax: normalizeNumberBound(draftFilters.metricMax),
     });
-  }, [draftFilters, searchInput]);
+  }, [draftFilters, searchInput, immediateFiltersValid]);
 
   const resetFilters = React.useCallback(() => {
     const defaultFilters = cloneDefaultFilters();
@@ -342,85 +357,87 @@ export default function VideosTableClient() {
 
   return (
     <div className="min-w-0 space-y-4">
-      <VideosSummaryCards summary={summary} activeKey={activeSummaryKey} onSelect={applySummaryFilter} />
+      <ListBoard>
+        <VideosSummaryCards summary={summary} activeKey={activeSummaryKey} onSelect={applySummaryFilter} />
 
-      <VideosFilterPanel
-        searchInput={searchInput}
-        draftFilters={draftFilters}
-        draftDateRange={draftDateRange}
-        categoryOptions={categoryOptions}
-        isCategoryDropdownOpen={isCategoryDropdownOpen}
-        categoryDropdownRef={categoryDropdownRef}
-        onToggleCategoryDropdown={() => {
-          setIsDatePickerOpen(false);
-          setIsReportStatusDropdownOpen(false);
-          setIsCategoryDropdownOpen((open) => !open);
-        }}
-        isDatePickerOpen={isDatePickerOpen}
-        isReportStatusDropdownOpen={isReportStatusDropdownOpen}
-        datePickerRef={datePickerRef}
-        reportStatusDropdownRef={reportStatusDropdownRef}
-        onSearchChange={setSearchInput}
-        onToggleDatePicker={() => {
-          setIsCategoryDropdownOpen(false);
-          setIsReportStatusDropdownOpen(false);
-          setIsDatePickerOpen((prev) => !prev);
-        }}
-        onToggleReportStatusDropdown={() => {
-          setIsCategoryDropdownOpen(false);
-          setIsDatePickerOpen(false);
-          setIsReportStatusDropdownOpen((prev) => !prev);
-        }}
-        onApplyDateRange={applyDateRange}
-        onApplyDatePreset={applyDatePreset}
-        onCategoryChange={(value) =>
-          setDraftFilters((prev) => ({
-            ...prev,
-            categoryIds: prev.categoryIds.includes(value)
-              ? prev.categoryIds.filter((id) => id !== value)
-              : [...prev.categoryIds, value],
-          }))
-        }
-        onToggleAllCategories={() =>
-          setDraftFilters((prev) => ({
-            ...prev,
-            categoryIds: categoryOptions.every((option) => prev.categoryIds.includes(option.value))
-              ? []
-              : categoryOptions.map((option) => option.value),
-          }))
-        }
-        onHospitalStatusChange={(value) => setDraftFilters((prev) => ({ ...prev, hospitalStatus: value }))}
-        onToggleReportStatus={toggleReportStatus}
-        onToggleAllReportStatus={toggleAllReportStatus}
-        onMetricChange={(value: VideoMetric) =>
-          setDraftFilters((prev) => ({
-            ...prev,
-            metric: value,
-          }))
-        }
-        onMetricMinChange={(value) => setDraftFilters((prev) => ({ ...prev, metricMin: value }))}
-        onMetricMaxChange={(value) => setDraftFilters((prev) => ({ ...prev, metricMax: value }))}
-        onAdminStatusChange={(value) => setDraftFilters((prev) => ({ ...prev, adminStatus: value }))}
-        onApplyFilters={applyFilters}
-        onResetFilters={resetFilters}
-      />
+        <VideosFilterPanel
+          searchInput={searchInput}
+          draftFilters={draftFilters}
+          draftDateRange={draftDateRange}
+          categoryOptions={categoryOptions}
+          isCategoryDropdownOpen={isCategoryDropdownOpen}
+          categoryDropdownRef={categoryDropdownRef}
+          onToggleCategoryDropdown={() => {
+            setIsDatePickerOpen(false);
+            setIsReportStatusDropdownOpen(false);
+            setIsCategoryDropdownOpen((open) => !open);
+          }}
+          isDatePickerOpen={isDatePickerOpen}
+          isReportStatusDropdownOpen={isReportStatusDropdownOpen}
+          datePickerRef={datePickerRef}
+          reportStatusDropdownRef={reportStatusDropdownRef}
+          onSearchChange={setSearchInput}
+          onToggleDatePicker={() => {
+            setIsCategoryDropdownOpen(false);
+            setIsReportStatusDropdownOpen(false);
+            setIsDatePickerOpen((prev) => !prev);
+          }}
+          onToggleReportStatusDropdown={() => {
+            setIsCategoryDropdownOpen(false);
+            setIsDatePickerOpen(false);
+            setIsReportStatusDropdownOpen((prev) => !prev);
+          }}
+          onApplyDateRange={applyDateRange}
+          onApplyDatePreset={applyDatePreset}
+          onCategoryChange={(value) =>
+            setDraftFilters((prev) => ({
+              ...prev,
+              categoryIds: prev.categoryIds.includes(value)
+                ? prev.categoryIds.filter((id) => id !== value)
+                : [...prev.categoryIds, value],
+            }))
+          }
+          onToggleAllCategories={() =>
+            setDraftFilters((prev) => ({
+              ...prev,
+              categoryIds: categoryOptions.every((option) => prev.categoryIds.includes(option.value))
+                ? []
+                : categoryOptions.map((option) => option.value),
+            }))
+          }
+          onHospitalStatusChange={(value) => setDraftFilters((prev) => ({ ...prev, hospitalStatus: value }))}
+          onToggleReportStatus={toggleReportStatus}
+          onToggleAllReportStatus={toggleAllReportStatus}
+          onMetricChange={(value: VideoMetric) =>
+            setDraftFilters((prev) => ({
+              ...prev,
+              metric: value,
+            }))
+          }
+          onMetricMinChange={(value) => setDraftFilters((prev) => ({ ...prev, metricMin: value }))}
+          onMetricMaxChange={(value) => setDraftFilters((prev) => ({ ...prev, metricMax: value }))}
+          onAdminStatusChange={(value) => setDraftFilters((prev) => ({ ...prev, adminStatus: value }))}
+          onApplyFilters={applyFilters}
+          onResetFilters={resetFilters}
+        />
 
-      <VideosDataTable
-        rows={rows}
-        meta={meta}
-        loading={loading}
-        refreshing={refreshing}
-        error={error}
-        highlightedRowId={highlightedRowId}
-        sortState={sortState}
-        onToggleSort={handleToggleSort}
+        <VideosDataTable
+          rows={rows}
+          meta={meta}
+          loading={loading}
+          refreshing={refreshing}
+          error={error}
+          highlightedRowId={highlightedRowId}
+          sortState={sortState}
+          onToggleSort={handleToggleSort}
 
-        onGoPage={handleGoPage}
-        onRowClick={(row) => {
-          const returnTo = buildReturnToPath();
-          router.push(`/video-manage/videos/${row.id}?returnTo=${encodeURIComponent(returnTo)}`);
-        }}
-      />
+          onGoPage={handleGoPage}
+          onRowClick={(row) => {
+            const returnTo = buildReturnToPath();
+            router.push(`/video-manage/videos/${row.id}?returnTo=${encodeURIComponent(returnTo)}`);
+          }}
+        />
+      </ListBoard>
     </div>
   );
 }

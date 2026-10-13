@@ -385,7 +385,7 @@ export function parseEventAdsTableState(searchParams: URLSearchParams) {
     searchKeyword: searchParams.get("q")?.trim() ?? "",
     filters: {
       ...DEFAULT_EVENT_AD_FILTERS,
-      dateTypes: dateTypes.length > 0 ? dateTypes : DEFAULT_EVENT_AD_FILTERS.dateTypes,
+      dateTypes: dateTypes.length > 0 ? [dateTypes[0]] : DEFAULT_EVENT_AD_FILTERS.dateTypes,
       dateRange: dateState.label,
       startDate,
       endDate,

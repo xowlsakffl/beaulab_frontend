@@ -1,7 +1,15 @@
 "use client";
 
 import React from "react";
-import { Button, InputField, DateRangeFilterDropdown, Label, Plus, Trash2, CalendarDays } from "@beaulab/ui-admin";
+import {
+  Button,
+  InputField,
+  DateRangeFilterDropdown,
+  Label,
+  Plus,
+  DeleteIconButton,
+  CalendarDays,
+} from "@beaulab/ui-admin";
 import type { DateRange } from "react-day-picker";
 
 import {
@@ -140,17 +148,13 @@ export function HospitalChatbotClosureDatesCard({
                   </p>
                   {item.reason ? <p className="text-sm break-words text-gray-500">{item.reason}</p> : null}
                 </div>
-                <Button
+                <DeleteIconButton
                   type="button"
-                  variant="ghost"
-                  size="icon"
                   title="휴무일 삭제"
                   aria-label={`${item.date} 휴무일 삭제`}
                   disabled={disabled}
                   onClick={() => onChange(closureDates.filter((closure) => closure.date !== item.date))}
-                >
-                  <Trash2 className="size-4" />
-                </Button>
+                />
               </li>
             ))}
           </ul>

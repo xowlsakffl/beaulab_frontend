@@ -1,5 +1,8 @@
 "use client";
 
+import { useImmediateListFilters, isValidFilterRange } from "@/hooks/common/useImmediateListFilters";
+
+import { ListBoard } from "@/components/common/ListBoard";
 import { useSyncCurrentPageQuery } from "@/hooks/common/useSyncCurrentPageQuery";
 
 import React from "react";
@@ -194,12 +197,26 @@ export function HospitalEvaluationsTableClient() {
     return () => document.removeEventListener("mousedown", onOutsideClick);
   }, []);
 
+  const immediateFiltersValid =
+    isValidFilterRange(draftFilters.costMin, draftFilters.costMax) &&
+    isValidFilterRange(draftFilters.viewCountMin, draftFilters.viewCountMax);
+  useImmediateListFilters(
+    draftFilters,
+    appliedFilters,
+    (next) => {
+      setPage(1);
+      setAppliedFilters(next);
+    },
+    immediateFiltersValid,
+  );
+
   const applyFilters = React.useCallback(() => {
+    if (!immediateFiltersValid) return;
     setSearchKeyword(searchInput.trim());
     setAppliedFilters(draftFilters);
     setPage(1);
     setSelectedIds(new Set());
-  }, [draftFilters, searchInput]);
+  }, [draftFilters, searchInput, immediateFiltersValid]);
 
   const resetFilters = React.useCallback(() => {
     setSearchInput("");
@@ -408,67 +425,69 @@ export function HospitalEvaluationsTableClient() {
 
   return (
     <div className="space-y-4">
-      <HospitalEvaluationsFilterPanel
-        searchInput={searchInput}
-        draftFilters={draftFilters}
-        reviewTypeOptions={reviewTypeOptions}
-        draftDateRange={draftDateRange}
-        isReviewTypeDropdownOpen={isReviewTypeDropdownOpen}
-        isDatePickerOpen={isDatePickerOpen}
-        reviewTypeDropdownRef={reviewTypeDropdownRef}
-        datePickerRef={datePickerRef}
-        onSearchChange={setSearchInput}
-        onToggleReviewTypeDropdown={() => {
-          setIsReviewTypeDropdownOpen((value) => !value);
-        }}
-        onToggleDatePicker={() => {
-          setIsDatePickerOpen((value) => !value);
-        }}
-        onVisibilityChange={(value) => setDraftFilters((prev) => ({ ...prev, visibilityStatus: value }))}
-        onReportStatusChange={(value) => setDraftFilters((prev) => ({ ...prev, reportStatus: value }))}
-        onRatingChange={(value) => setDraftFilters((prev) => ({ ...prev, rating: value }))}
-        onToggleReviewType={toggleReviewType}
-        onToggleAllReviewType={toggleAllReviewTypes}
-        onCostMinChange={(value) => setDraftFilters((prev) => ({ ...prev, costMin: normalizeMetricBound(value) }))}
-        onCostMaxChange={(value) => setDraftFilters((prev) => ({ ...prev, costMax: normalizeMetricBound(value) }))}
-        onViewCountMinChange={(value) =>
-          setDraftFilters((prev) => ({ ...prev, viewCountMin: normalizeMetricBound(value) }))
-        }
-        onViewCountMaxChange={(value) =>
-          setDraftFilters((prev) => ({ ...prev, viewCountMax: normalizeMetricBound(value) }))
-        }
-        onApplyDateRange={applyDateRange}
-        onApplyDatePreset={applyDatePreset}
-        onApplyFilters={applyFilters}
-        onResetFilters={resetFilters}
-      />
+      <ListBoard>
+        <HospitalEvaluationsFilterPanel
+          searchInput={searchInput}
+          draftFilters={draftFilters}
+          reviewTypeOptions={reviewTypeOptions}
+          draftDateRange={draftDateRange}
+          isReviewTypeDropdownOpen={isReviewTypeDropdownOpen}
+          isDatePickerOpen={isDatePickerOpen}
+          reviewTypeDropdownRef={reviewTypeDropdownRef}
+          datePickerRef={datePickerRef}
+          onSearchChange={setSearchInput}
+          onToggleReviewTypeDropdown={() => {
+            setIsReviewTypeDropdownOpen((value) => !value);
+          }}
+          onToggleDatePicker={() => {
+            setIsDatePickerOpen((value) => !value);
+          }}
+          onVisibilityChange={(value) => setDraftFilters((prev) => ({ ...prev, visibilityStatus: value }))}
+          onReportStatusChange={(value) => setDraftFilters((prev) => ({ ...prev, reportStatus: value }))}
+          onRatingChange={(value) => setDraftFilters((prev) => ({ ...prev, rating: value }))}
+          onToggleReviewType={toggleReviewType}
+          onToggleAllReviewType={toggleAllReviewTypes}
+          onCostMinChange={(value) => setDraftFilters((prev) => ({ ...prev, costMin: normalizeMetricBound(value) }))}
+          onCostMaxChange={(value) => setDraftFilters((prev) => ({ ...prev, costMax: normalizeMetricBound(value) }))}
+          onViewCountMinChange={(value) =>
+            setDraftFilters((prev) => ({ ...prev, viewCountMin: normalizeMetricBound(value) }))
+          }
+          onViewCountMaxChange={(value) =>
+            setDraftFilters((prev) => ({ ...prev, viewCountMax: normalizeMetricBound(value) }))
+          }
+          onApplyDateRange={applyDateRange}
+          onApplyDatePreset={applyDatePreset}
+          onApplyFilters={applyFilters}
+          onResetFilters={resetFilters}
+        />
 
-      {actionError ? (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-          {actionError}
-        </div>
-      ) : null}
+        {actionError ? (
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            {actionError}
+          </div>
+        ) : null}
 
-      <HospitalEvaluationsDataTable
-        rows={rows}
-        meta={meta}
-        loading={loading}
-        refreshing={refreshing}
-        error={error}
-        sortState={sortState}
-        selectedIds={selectedIds}
-        visibilityUpdatingIds={rowVisibilityUpdatingIds}
-        bulkUpdating={bulkUpdating}
-        canUpdateStatus={canUpdateStatus}
-        onToggleSort={toggleSort}
+        <HospitalEvaluationsDataTable
+          rows={rows}
+          meta={meta}
+          loading={loading}
+          refreshing={refreshing}
+          error={error}
+          sortState={sortState}
+          selectedIds={selectedIds}
+          visibilityUpdatingIds={rowVisibilityUpdatingIds}
+          bulkUpdating={bulkUpdating}
+          canUpdateStatus={canUpdateStatus}
+          onToggleSort={toggleSort}
 
-        onGoPage={setPage}
-        onToggleRow={toggleRow}
-        onToggleAllRows={toggleAllRows}
-        onBulkVisibilityChange={requestBulkVisibilityChange}
-        onRowVisibilityChange={requestRowVisibilityChange}
-        onOpenDetail={openEvaluationDetail}
-      />
+          onGoPage={setPage}
+          onToggleRow={toggleRow}
+          onToggleAllRows={toggleAllRows}
+          onBulkVisibilityChange={requestBulkVisibilityChange}
+          onRowVisibilityChange={requestRowVisibilityChange}
+          onOpenDetail={openEvaluationDetail}
+        />
+      </ListBoard>
 
       {canUpdateStatus ? (
         <VisibilityConfirmModal

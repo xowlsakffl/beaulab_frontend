@@ -1,7 +1,16 @@
 "use client";
 import React from "react";
-import { Card, CardContent, CardHeader, CardTitle, CategoryBadgeList, StatusValueBadge } from "@beaulab/ui-admin";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CategoryBadgeList,
+  FormCheckbox,
+  StatusValueBadge,
+} from "@beaulab/ui-admin";
 import { ConsultationPhoto } from "./ConsultationPhoto";
+import { EmptyImagePlaceholder, ImageSlotLabel } from "@/components/common/EmptyImagePlaceholder";
 import {
   CONDITION_LABELS,
   TIMING_LABELS,
@@ -97,18 +106,12 @@ function Photos({
                   consultationId={consultationId}
                   image={photo}
                   title={title}
-                  className="aspect-[76/44] w-full rounded-lg border border-gray-200 bg-gray-50"
+                  className="aspect-[76/44] min-h-28 w-full rounded-lg border border-gray-200 bg-gray-50"
                 />
               ) : (
-                <div className="flex aspect-[76/44] items-center justify-center rounded-lg border border-gray-200 bg-gray-50 text-sm text-gray-400">
-                  {title}
-                </div>
+                <EmptyImagePlaceholder className="aspect-[76/44] min-h-28 w-full pt-6" label={`${title} 이미지 없음`} />
               )}
-              {member && photo ? (
-                <span className="pointer-events-none absolute top-2 left-2 rounded bg-gray-700 px-2 py-0.5 text-[10px] font-semibold text-white">
-                  {title}
-                </span>
-              ) : null}
+              <ImageSlotLabel>{title ?? "이미지"}</ImageSlotLabel>
             </div>
           );
         })}
@@ -139,20 +142,19 @@ export function ApplicationSections({ data }: { data: ConsultationDetail }) {
       </Section>
       <div className="grid min-w-0 gap-4 md:grid-cols-2">
         <Section title="회원 특이사항">
-          <div className="space-y-3">
+          <div className="flex flex-col items-start gap-3">
             {Object.entries(CONDITION_LABELS).map(([key, label]) => {
               const selected = data.special_conditions.includes(key);
               return (
-                <div key={key} className="flex items-start gap-2 text-sm leading-6 text-gray-700">
-                  <span
-                    role="img"
-                    aria-label={selected ? "선택됨" : "선택 안 됨"}
-                    className={`mt-1 flex size-4 shrink-0 items-center justify-center rounded border ${selected ? "border-brand-500 bg-brand-500" : "border-gray-300 bg-white"}`}
-                  >
-                    {selected ? <span className="size-1.5 rounded-full bg-white" /> : null}
-                  </span>
-                  <span>{label}</span>
-                </div>
+                <FormCheckbox
+                  key={key}
+                  size="sm"
+                  checked={selected}
+                  readOnly
+                  onChange={() => undefined}
+                  label={label}
+                  labelClassName={`text-sm leading-6 ${selected ? "font-medium text-gray-800" : "text-gray-500"}`}
+                />
               );
             })}
           </div>

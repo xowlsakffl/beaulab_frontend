@@ -1,5 +1,6 @@
 "use client";
 
+import { ListBoard } from "@/components/common/ListBoard";
 import { useSyncCurrentPageQuery } from "@/hooks/common/useSyncCurrentPageQuery";
 
 import React from "react";
@@ -63,7 +64,7 @@ export default function HospitalWalletsTableClient() {
     () => buildHospitalWalletsQuery({ searchKeyword, sortState, perPage, page }),
     [page, perPage, searchKeyword, sortState],
   );
-  const queryString = React.useMemo(() => buildHospitalWalletsQueryString(query), [query]);
+  const queryString = React.useMemo(() => buildHospitalWalletsQueryString(query, sortState), [query, sortState]);
   const fetchHospitalWalletRows = React.useCallback(async (nextQuery: typeof query, signal: AbortSignal) => {
     const response = await api.get<HospitalWalletApiItem[]>("/hospital-wallets", nextQuery, {
       signal,
@@ -191,41 +192,43 @@ export default function HospitalWalletsTableClient() {
   return (
     <>
       <div className="space-y-4">
-        <HospitalWalletsFilterPanel
-          searchInput={searchInput}
-          onSearchChange={setSearchInput}
-          onApplyFilters={applyFilters}
-          onResetFilters={resetFilters}
-        />
+        <ListBoard>
+          <HospitalWalletsFilterPanel
+            searchInput={searchInput}
+            onSearchChange={setSearchInput}
+            onApplyFilters={applyFilters}
+            onResetFilters={resetFilters}
+          />
 
-        <HospitalWalletsDataTable
-          rows={rows}
-          meta={meta}
-          loading={loading}
-          refreshing={refreshing}
-          error={error}
-          sortState={sortState}
-          selectedHospitalIds={selectedHospitalIds}
-          recentChanges={recentChanges}
-          submitting={submitting}
-          onToggleSort={(field: SortField) => {
-            clearSelection();
-            setRecentChanges(new Map());
-            setPage(1);
-            setSortState((current) => nextSortState(current, field));
-          }}
-          onToggleRow={toggleRow}
-          onToggleAllRows={toggleAllRows}
-          onOpenServicePointModal={servicePoint.open}
-          onOpenNoticeModal={notice.open}
-          onOpenRefundModal={refund.open}
-          directRefund={canDirectRefund}
-          onGoPage={(nextPage) => {
-            clearSelection();
-            setRecentChanges(new Map());
-            setPage(nextPage);
-          }}
-        />
+          <HospitalWalletsDataTable
+            rows={rows}
+            meta={meta}
+            loading={loading}
+            refreshing={refreshing}
+            error={error}
+            sortState={sortState}
+            selectedHospitalIds={selectedHospitalIds}
+            recentChanges={recentChanges}
+            submitting={submitting}
+            onToggleSort={(field: SortField) => {
+              clearSelection();
+              setRecentChanges(new Map());
+              setPage(1);
+              setSortState((current) => nextSortState(current, field));
+            }}
+            onToggleRow={toggleRow}
+            onToggleAllRows={toggleAllRows}
+            onOpenServicePointModal={servicePoint.open}
+            onOpenNoticeModal={notice.open}
+            onOpenRefundModal={refund.open}
+            directRefund={canDirectRefund}
+            onGoPage={(nextPage) => {
+              clearSelection();
+              setRecentChanges(new Map());
+              setPage(nextPage);
+            }}
+          />
+        </ListBoard>
       </div>
 
       {servicePoint.mode ? (

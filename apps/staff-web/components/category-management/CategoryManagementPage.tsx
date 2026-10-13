@@ -25,7 +25,7 @@ import {
   Settings,
   SpinnerBlock,
   Switch,
-  Trash2,
+  DeleteIconButton,
   useGlobalAlert,
 } from "@beaulab/ui-admin";
 import { api } from "@/lib/common/api";
@@ -571,9 +571,8 @@ export function CategoryManagementPage() {
                                         <Settings className="size-4" />
                                       </button>
                                     )}
-                                    <button
+                                    <DeleteIconButton
                                       type="button"
-                                      className={iconClass + " hover:text-error-500"}
                                       disabled={saving}
                                       title="삭제"
                                       aria-label={displayName(row) + " 삭제"}
@@ -594,9 +593,7 @@ export function CategoryManagementPage() {
                                           },
                                         })
                                       }
-                                    >
-                                      <Trash2 className="size-4" />
-                                    </button>
+                                    />
                                   </>
                                 )}
                               </div>

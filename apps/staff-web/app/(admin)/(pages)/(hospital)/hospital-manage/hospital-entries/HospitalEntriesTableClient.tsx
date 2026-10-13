@@ -1,5 +1,8 @@
 "use client";
 
+import { useImmediateListFilters } from "@/hooks/common/useImmediateListFilters";
+
+import { ListBoard } from "@/components/common/ListBoard";
 import { useSyncCurrentPageQuery } from "@/hooks/common/useSyncCurrentPageQuery";
 
 import React from "react";
@@ -191,7 +194,19 @@ export default function HospitalEntriesTableClient() {
     return () => document.removeEventListener("mousedown", onOutsideClick);
   }, []);
 
+  const immediateFiltersValid = true;
+  useImmediateListFilters(
+    draftFilters,
+    appliedFilters,
+    (next) => {
+      setPage(1);
+      setAppliedFilters(next);
+    },
+    immediateFiltersValid,
+  );
+
   const applyFilters = () => {
+    if (!immediateFiltersValid) return;
     setPage(1);
     setSearchKeyword(searchInput.trim());
     setAppliedFilters({
@@ -271,40 +286,42 @@ export default function HospitalEntriesTableClient() {
 
   return (
     <div className="space-y-4">
-      <HospitalEntriesSummaryCards summary={summary} activeKey={activeSummaryKey} onSelect={applySummaryFilter} />
-      <HospitalEntriesFilterPanel
-        draftFilters={draftFilters}
-        draftDateRange={draftDateRange}
-        isAllowStatusDropdownOpen={isAllowStatusDropdownOpen}
-        isDatePickerOpen={isDatePickerOpen}
-        allowStatusDropdownRef={allowStatusDropdownRef}
-        datePickerRef={datePickerRef}
-        searchInput={searchInput}
-        onSearchChange={setSearchInput}
-        onToggleAllowStatusDropdown={() => setIsAllowStatusDropdownOpen((prev) => !prev)}
-        onToggleDatePicker={() => setIsDatePickerOpen((prev) => !prev)}
-        onToggleAllowStatus={toggleAllowStatus}
-        onToggleAllAllowStatus={toggleAllAllowStatus}
-        onApplyDateRange={applyDateRange}
-        onApplyDatePreset={applyDatePreset}
-        onApplyFilters={applyFilters}
-        onResetFilters={resetFilters}
-      />
-      <HospitalEntriesDataTable
-        rows={rows}
-        meta={meta}
-        loading={loading}
-        refreshing={refreshing}
-        error={error}
-        sortState={sortState}
-        onToggleSort={toggleSort}
+      <ListBoard>
+        <HospitalEntriesSummaryCards summary={summary} activeKey={activeSummaryKey} onSelect={applySummaryFilter} />
+        <HospitalEntriesFilterPanel
+          draftFilters={draftFilters}
+          draftDateRange={draftDateRange}
+          isAllowStatusDropdownOpen={isAllowStatusDropdownOpen}
+          isDatePickerOpen={isDatePickerOpen}
+          allowStatusDropdownRef={allowStatusDropdownRef}
+          datePickerRef={datePickerRef}
+          searchInput={searchInput}
+          onSearchChange={setSearchInput}
+          onToggleAllowStatusDropdown={() => setIsAllowStatusDropdownOpen((prev) => !prev)}
+          onToggleDatePicker={() => setIsDatePickerOpen((prev) => !prev)}
+          onToggleAllowStatus={toggleAllowStatus}
+          onToggleAllAllowStatus={toggleAllAllowStatus}
+          onApplyDateRange={applyDateRange}
+          onApplyDatePreset={applyDatePreset}
+          onApplyFilters={applyFilters}
+          onResetFilters={resetFilters}
+        />
+        <HospitalEntriesDataTable
+          rows={rows}
+          meta={meta}
+          loading={loading}
+          refreshing={refreshing}
+          error={error}
+          sortState={sortState}
+          onToggleSort={toggleSort}
 
-        onGoPage={setPage}
-        onRowClick={(row) => {
-          const returnTo = buildReturnToPath();
-          router.push(`/hospital-manage/hospital-entries/${row.id}?returnTo=${encodeURIComponent(returnTo)}`);
-        }}
-      />
+          onGoPage={setPage}
+          onRowClick={(row) => {
+            const returnTo = buildReturnToPath();
+            router.push(`/hospital-manage/hospital-entries/${row.id}?returnTo=${encodeURIComponent(returnTo)}`);
+          }}
+        />
+      </ListBoard>
     </div>
   );
 }

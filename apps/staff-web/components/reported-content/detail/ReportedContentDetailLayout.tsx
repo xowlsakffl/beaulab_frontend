@@ -47,7 +47,7 @@ export function ReportedContentDetailLayout<THistory extends ReportedContentDeta
   topContent,
   leftContent,
   rightContent,
-  gridClassName = "grid gap-6 xl:grid-cols-[minmax(0,1.08fr)_minmax(400px,0.92fr)]",
+  gridClassName = "grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.08fr)_minmax(400px,0.92fr)]",
   histories,
   historiesMeta,
   historiesRefreshing,
@@ -65,7 +65,7 @@ export function ReportedContentDetailLayout<THistory extends ReportedContentDeta
   modals,
 }: ReportedContentDetailLayoutProps<THistory>) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {actionError ? (
         <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
           {actionError}
@@ -75,7 +75,7 @@ export function ReportedContentDetailLayout<THistory extends ReportedContentDeta
       {topContent}
 
       <div className={gridClassName}>
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-4">
           {leftContent}
           <ReportedOriginalHistoryCard
             histories={histories}
@@ -86,7 +86,7 @@ export function ReportedContentDetailLayout<THistory extends ReportedContentDeta
           />
         </div>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-4">
           {rightContent}
           <ReportedContentDetailPanel
             targetType={targetType}

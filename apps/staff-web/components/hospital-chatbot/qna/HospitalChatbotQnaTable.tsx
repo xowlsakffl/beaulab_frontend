@@ -1,5 +1,5 @@
 import React from "react";
-import { Button, Trash2 } from "@beaulab/ui-admin";
+import { DeleteIconButton } from "@beaulab/ui-admin";
 import { useQnaDrag } from "@/hooks/hospital-chatbot/useQnaDrag";
 import type { QnaMove } from "@/lib/hospital-chatbot/qna-drag";
 import {
@@ -183,9 +183,7 @@ export function HospitalChatbotQnaTable({
       headerClassName: "w-16 px-3 py-3 text-center text-theme-xs font-semibold text-gray-600",
       cellClassName: "px-3 py-3 text-center",
       render: (row: HospitalChatbotQnaRow) => (
-        <Button
-          variant="ghost"
-          size="icon"
+        <DeleteIconButton
           title="Q&A 삭제"
           aria-label={`${row.question} 삭제`}
           disabled={deleteDisabled}
@@ -193,9 +191,7 @@ export function HospitalChatbotQnaTable({
             event.stopPropagation();
             onDelete(row);
           }}
-        >
-          <Trash2 />
-        </Button>
+        />
       ),
     },
   ];

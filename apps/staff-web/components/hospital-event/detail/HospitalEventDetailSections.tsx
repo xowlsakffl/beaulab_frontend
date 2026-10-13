@@ -70,7 +70,7 @@ export type OperationHistoryItem = {
 };
 
 const cardClassName = "rounded-xl border border-gray-200 bg-white p-5";
-const labelClassName = "text-xs font-semibold text-gray-500";
+const labelClassName = "pt-0.5 text-xs font-semibold text-gray-500";
 const valueClassName = "min-w-0 break-words text-sm leading-6 text-gray-800";
 
 export function EventMainCard({
@@ -117,7 +117,7 @@ export function EventMainCard({
         <span className="sr-only">현재 강제중지 상태: {labelHospitalEventAdminStatus(detail.admin_status)}</span>
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-3">
         <ReadonlyField label="병의원" value={detail.hospital?.name} />
         <ReadonlyField
           label="대표 카테고리"
@@ -175,8 +175,8 @@ export function EventMainCard({
 export function EventInfoSummaryCard({ detail }: { detail: HospitalEventApiItem }) {
   return (
     <Card className={cardClassName}>
-      <h3 className="mb-4 border-b border-gray-200 pb-3 text-sm font-bold text-gray-900">이벤트 정보</h3>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <h3 className="mb-5 text-sm font-bold text-gray-900">이벤트 정보</h3>
+      <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
         <ReadonlyMini label="등록일자" value={formatDate(detail.created_at)} />
         <ReadonlyMini label="최근수정일" value={formatDate(detail.updated_at)} />
         <ReadonlyMini label="공개여부" value={labelHospitalEventHospitalStatus(detail.hospital_status)} />
@@ -198,10 +198,10 @@ export function AllowStatusCard({
 }) {
   return (
     <Card className={cardClassName}>
-      <div className="border-b border-gray-200 pb-3">
+      <div className="mb-5">
         <h3 className="text-sm font-bold text-gray-900">검수상태</h3>
       </div>
-      <div className="mt-4">
+      <div>
         {canUpdateStatus ? (
           <AllowStatusActionButtons currentStatus={detail.allow_status} disabled={updating} onChange={onChange} />
         ) : (
@@ -479,7 +479,7 @@ function ReadonlyField({
       className={
         compact
           ? "grid grid-cols-[5.5rem_minmax(0,1fr)] items-start gap-2"
-          : "grid grid-cols-[8rem_minmax(0,1fr)] items-start gap-4"
+          : "grid grid-cols-[7.25rem_minmax(0,1fr)] items-start gap-3"
       }
     >
       <p className={labelClassName}>{label}</p>

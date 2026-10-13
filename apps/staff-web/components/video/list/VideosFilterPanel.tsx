@@ -1,9 +1,9 @@
+import { ListFilterPanel, ListSearchInput, ListSearchButton, ListResetButton } from "@/components/common/ListBoard";
 import Link from "next/link";
 import React from "react";
 import type { DateRange } from "react-day-picker";
 import {
   Button,
-  Card,
   CheckboxFilterDropdown,
   DateRangeFilterDropdown,
   InputField,
@@ -88,7 +88,6 @@ export function VideosFilterPanel({
   onApplyFilters,
   onResetFilters,
 }: VideosFilterPanelProps) {
-  const filterRowClass = "staff-filter-row";
   const inlineLabelClass = "staff-filter-inline-label";
   const isMetricRangeInvalid =
     draftFilters.metricMin !== "" &&
@@ -103,133 +102,143 @@ export function VideosFilterPanel({
   };
 
   return (
-    <Card className="min-w-0 rounded-xl p-3">
+    <ListFilterPanel>
       <div className="space-y-3">
-        <div className="grid min-w-0 gap-x-4 gap-y-3 md:grid-cols-2 xl:grid-cols-10">
-          <div className={`${filterRowClass} xl:col-span-3`}>
-            <span className={inlineLabelClass}>기간</span>
-            <div className="min-w-0 flex-1">
-              <DateRangeFilterDropdown
-                label="기간"
-                hideLabel
-                containerRef={datePickerRef}
-                value={draftFilters.dateRange}
-                placeholder="기간 선택"
-                selected={draftDateRange}
-                isOpen={isDatePickerOpen}
-                presetOptions={DATE_PRESET_OPTIONS}
-                onToggleOpen={onToggleDatePicker}
-                onSelect={onApplyDateRange}
-                onPresetSelect={(presetKey) => onApplyDatePreset(presetKey as DatePresetKey)}
-                onReset={() => {
-                  onApplyDateRange(undefined);
-                  onToggleDatePicker();
-                }}
-                onConfirm={onToggleDatePicker}
-              />
-            </div>
-          </div>
-
-          <div className={`${filterRowClass} xl:col-span-3`}>
-            <span className={inlineLabelClass}>카테고리</span>
-            <div className="min-w-0 flex-1">
-              <CheckboxFilterDropdown
-                label="카테고리"
-                hideLabel
-                containerRef={categoryDropdownRef}
-                selectedValues={draftFilters.categoryIds}
-                options={categoryOptions}
-                isOpen={isCategoryDropdownOpen}
-                onToggleOpen={onToggleCategoryDropdown}
-                onToggleValue={onCategoryChange}
-                onToggleAll={onToggleAllCategories}
-              />
-            </div>
-          </div>
-
-          <div className={`${filterRowClass} xl:col-span-2`}>
-            <span className={inlineLabelClass}>공개여부</span>
-            <div className="min-w-0 flex-1">
-              <SingleCheckboxFilterDropdown
-                label="공개여부"
-                hideLabel
-                value={draftFilters.hospitalStatus}
-                options={VIDEO_HOSPITAL_STATUS_OPTIONS}
-                onChange={onHospitalStatusChange}
-              />
-            </div>
-          </div>
-
-          <div className={`${filterRowClass} xl:col-span-2`}>
-            <span className={inlineLabelClass}>신고상태</span>
-            <div className="min-w-0 flex-1">
-              <CheckboxFilterDropdown
-                label="신고상태"
-                hideLabel
-                containerRef={reportStatusDropdownRef}
-                selectedValues={draftFilters.reportStatuses}
-                options={VIDEO_REPORT_STATUS_OPTIONS}
-                isOpen={isReportStatusDropdownOpen}
-                onToggleOpen={onToggleReportStatusDropdown}
-                onToggleValue={onToggleReportStatus}
-                onToggleAll={onToggleAllReportStatus}
-              />
-            </div>
-          </div>
-
-          <MetricRangeFilter
-            className="md:col-span-2 xl:col-span-3"
-            label="지표"
-            metricValue={draftFilters.metric}
-            minValue={draftFilters.metricMin}
-            maxValue={draftFilters.metricMax}
-            onMetricChange={(value) => onMetricChange(value as VideoMetric)}
-            onMinChange={onMetricMinChange}
-            onMaxChange={onMetricMaxChange}
-            onEnter={handleEnterToSearch}
-            error={isMetricRangeInvalid}
-          />
-
-          <div className={`${filterRowClass} xl:col-span-2`}>
-            <span className={inlineLabelClass}>강제중지</span>
-            <div className="min-w-0 flex-1">
-              <SingleCheckboxFilterDropdown
-                label="강제중지"
-                hideLabel
-                value={draftFilters.adminStatus}
-                options={VIDEO_ADMIN_STATUS_OPTIONS}
-                onChange={onAdminStatusChange}
-              />
-            </div>
-          </div>
-          <div className="flex min-w-0 flex-col gap-3 py-1.5 md:col-span-2 xl:col-span-5 sm:flex-row sm:items-center">
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-              <span className={inlineLabelClass}>검색</span>
+        <div className="staff-list-filter-layout staff-list-filter-layout-content">
+          <div
+            role="group"
+            aria-label="목록 필터"
+            className="staff-list-filter-fields staff-list-filter-fields-content"
+          >
+            <div className="staff-content-filter-period staff-filter-row">
+              <span className={inlineLabelClass}>기간</span>
               <div className="min-w-0 flex-1">
-                <InputField
+                <DateRangeFilterDropdown
+                  label="기간"
+                  hideLabel
+                  containerRef={datePickerRef}
+                  value={draftFilters.dateRange}
+                  selected={draftDateRange}
+                  isOpen={isDatePickerOpen}
+                  presetOptions={DATE_PRESET_OPTIONS}
+                  onToggleOpen={onToggleDatePicker}
+                  onSelect={onApplyDateRange}
+                  onPresetSelect={(presetKey) => onApplyDatePreset(presetKey as DatePresetKey)}
+                  onReset={() => {
+                    onApplyDateRange(undefined);
+                    onToggleDatePicker();
+                  }}
+                  onConfirm={onToggleDatePicker}
+                />
+              </div>
+            </div>
+            <div className="staff-content-filter-category staff-filter-row">
+              <span className={inlineLabelClass}>카테고리</span>
+              <div className="min-w-0 flex-1">
+                <CheckboxFilterDropdown
+                  label="카테고리"
+                  hideLabel
+                  containerRef={categoryDropdownRef}
+                  selectedValues={draftFilters.categoryIds}
+                  options={categoryOptions}
+                  isOpen={isCategoryDropdownOpen}
+                  onToggleOpen={onToggleCategoryDropdown}
+                  onToggleValue={onCategoryChange}
+                  onToggleAll={onToggleAllCategories}
+                  selectionDisplay="count"
+                />
+              </div>
+            </div>
+            <div className="staff-content-filter-visibility staff-filter-row">
+              <span className={inlineLabelClass}>공개여부</span>
+              <div className="min-w-0 flex-1">
+                <SingleCheckboxFilterDropdown
+                  label="공개여부"
+                  hideLabel
+                  value={draftFilters.hospitalStatus}
+                  options={VIDEO_HOSPITAL_STATUS_OPTIONS}
+                  onChange={onHospitalStatusChange}
+                />
+              </div>
+            </div>
+            <div className="staff-content-filter-secondary staff-filter-row">
+              <span className={inlineLabelClass}>신고상태</span>
+              <div className="min-w-0 flex-1">
+                <CheckboxFilterDropdown
+                  label="신고상태"
+                  hideLabel
+                  containerRef={reportStatusDropdownRef}
+                  selectedValues={draftFilters.reportStatuses}
+                  options={VIDEO_REPORT_STATUS_OPTIONS}
+                  isOpen={isReportStatusDropdownOpen}
+                  onToggleOpen={onToggleReportStatusDropdown}
+                  onToggleValue={onToggleReportStatus}
+                  onToggleAll={onToggleAllReportStatus}
+                  selectionDisplay="count"
+                />
+              </div>
+            </div>
+            <MetricRangeFilter
+              className="staff-content-filter-metric"
+              label="지표"
+              metricValue={draftFilters.metric}
+              minValue={draftFilters.metricMin}
+              maxValue={draftFilters.metricMax}
+              onMetricChange={(value) => onMetricChange(value as VideoMetric)}
+              onMinChange={onMetricMinChange}
+              onMaxChange={onMetricMaxChange}
+              onEnter={handleEnterToSearch}
+              error={isMetricRangeInvalid}
+            />
+            <div className="staff-content-filter-status staff-filter-row">
+              <span className={inlineLabelClass}>강제중지</span>
+              <div className="min-w-0 flex-1">
+                <SingleCheckboxFilterDropdown
+                  label="강제중지"
+                  hideLabel
+                  value={draftFilters.adminStatus}
+                  options={VIDEO_ADMIN_STATUS_OPTIONS}
+                  onChange={onAdminStatusChange}
+                />
+              </div>
+            </div>
+
+            <div className="staff-list-filter-error" role="alert">
+              {isMetricRangeInvalid ? (
+                <p className="text-xs text-error-500">지표 최대값은 최소값 이상이어야 합니다.</p>
+              ) : null}
+            </div>
+          </div>
+          <div className="staff-list-filter-search">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <span className="sr-only">검색</span>
+              <div className="min-w-0 flex-1">
+                <ListSearchInput
                   value={searchInput}
                   onChange={(event) => onSearchChange(event.target.value)}
                   onKeyDown={handleEnterToSearch}
-                  placeholder="VID, 병의원명, 제목을 입력해주세요"
+                  placeholder="VID, 병의원명, 제목 검색"
                   className="bg-white"
                 />
               </div>
             </div>
 
             <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-              <Button
+              <ListSearchButton
                 type="button"
                 variant="brand"
                 onClick={onApplyFilters}
                 size="filter"
                 className="shrink-0"
                 disabled={isMetricRangeInvalid}
-              >
-                검색
-              </Button>
-              <Button type="button" variant="brandOutline" size="filter" onClick={onResetFilters} className="shrink-0">
-                검색 초기화
-              </Button>
+              />
+              <ListResetButton
+                type="button"
+                variant="brandOutline"
+                size="filter"
+                onClick={onResetFilters}
+                className="shrink-0"
+              />
               <Can permission="beaulab.video.create">
                 <Link href="/video-manage/videos/new">
                   <Button type="button" variant="brand" size="filter">
@@ -240,12 +249,9 @@ export function VideosFilterPanel({
               </Can>
             </div>
           </div>
-          {isMetricRangeInvalid ? (
-            <p className="text-right text-xs text-error-500">지표 최대값은 최소값 이상이어야 합니다.</p>
-          ) : null}
         </div>
       </div>
-    </Card>
+    </ListFilterPanel>
   );
 }
 
@@ -277,7 +283,7 @@ function MetricRangeFilter({
   return (
     <div className={["staff-filter-row", className].filter(Boolean).join(" ")}>
       <span className={inlineLabelClass}>{label}</span>
-      <div className="grid min-w-0 flex-1 grid-cols-[minmax(8.5rem,1.25fr)_minmax(0,0.8fr)_auto_minmax(0,0.8fr)] items-center gap-2">
+      <div className="grid min-w-0 flex-1 grid-cols-[minmax(100px,1.25fr)_minmax(0,0.8fr)_auto_minmax(0,0.8fr)] items-center gap-2">
         <Select
           value={metricValue}
           options={VIDEO_METRIC_OPTIONS}
@@ -291,7 +297,8 @@ function MetricRangeFilter({
           value={minValue}
           onChange={(event) => onMinChange(event.target.value)}
           onKeyDown={onEnter}
-          placeholder="0"
+          placeholder="최소"
+          aria-label="지표 최소값"
           className="bg-white"
           error={error}
         />
@@ -302,7 +309,8 @@ function MetricRangeFilter({
           value={maxValue}
           onChange={(event) => onMaxChange(event.target.value)}
           onKeyDown={onEnter}
-          placeholder="999999999"
+          placeholder="최대"
+          aria-label="지표 최대값"
           className="bg-white"
           error={error}
         />

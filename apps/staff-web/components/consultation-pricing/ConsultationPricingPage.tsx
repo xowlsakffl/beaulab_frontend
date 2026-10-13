@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Plus, Trash2 } from "@beaulab/ui-admin";
+import { Plus, DeleteIconButton } from "@beaulab/ui-admin";
 import { isApiSuccess } from "@beaulab/types";
 import {
   Button,
@@ -502,17 +502,14 @@ export function ConsultationPricingPage() {
                         header: "",
                         render: (row: PricingRange & { index: number }) =>
                           row.upper !== null && (
-                            <button
+                            <DeleteIconButton
                               type="button"
                               title="다음 구간과 합치기"
                               aria-label="다음 구간과 합치기"
-                              className="p-2 text-gray-400 hover:text-error-500"
                               onClick={() => {
                                 setRemoveIndex(row.index);
                               }}
-                            >
-                              <Trash2 size={16} />
-                            </button>
+                            />
                           ),
                       },
                     ]

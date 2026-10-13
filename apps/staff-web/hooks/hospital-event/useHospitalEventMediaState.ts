@@ -43,6 +43,16 @@ export function useHospitalEventMediaState() {
     setIsAppPreviewOpen(true);
   }, []);
 
+  const changeThumbnailImage = React.useCallback((file: File | null) => {
+    setThumbnailImage(file);
+    if (!file) setExistingThumbnailImage(null);
+  }, []);
+
+  const changeEventPageImage = React.useCallback((file: File | null) => {
+    setEventPageImage(file);
+    if (!file) setExistingEventPageImage(null);
+  }, []);
+
   const closeAppPreview = React.useCallback(() => {
     setIsAppPreviewOpen(false);
   }, []);
@@ -59,9 +69,9 @@ export function useHospitalEventMediaState() {
     beforeAfterPhotos,
     setBeforeAfterPhotos,
     thumbnailImage,
-    setThumbnailImage,
+    setThumbnailImage: changeThumbnailImage,
     eventPageImage,
-    setEventPageImage,
+    setEventPageImage: changeEventPageImage,
     existingThumbnailImage,
     existingEventPageImage,
     previewMedia,

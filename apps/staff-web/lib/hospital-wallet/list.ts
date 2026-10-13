@@ -1,4 +1,5 @@
 import type { TemplateMessagePart, TemplateVariableOption } from "@beaulab/ui-admin";
+import { cycleTableSort } from "@/lib/common/sort";
 
 export type HospitalWalletApiItem = {
   id: number;
@@ -128,6 +129,7 @@ export type SortDirection = "asc" | "desc";
 export type SortState = {
   field: SortField;
   direction: SortDirection;
+  enabled: boolean;
 };
 
 export type HospitalWalletsQuery = {
@@ -141,6 +143,7 @@ export type HospitalWalletsQuery = {
 export const DEFAULT_SORT: SortState = {
   field: "hospital_id",
   direction: "desc",
+  enabled: false,
 };
 
 export const DEFAULT_PER_PAGE = 15;
@@ -261,26 +264,22 @@ export function parseHospitalWalletInsufficientHospitals(details: unknown): Hosp
 }
 
 export function nextSortState(current: SortState, field: SortField): SortState {
-  if (current.field !== field) {
-    return { field, direction: "desc" };
-  }
-
-  return {
-    field,
-    direction: current.direction === "desc" ? "asc" : "desc",
-  };
+  return cycleTableSort(current, field, DEFAULT_SORT);
 }
 
 export function parseHospitalWalletsTableState(searchParams: URLSearchParams) {
   const sortParam = searchParams.get("sort");
+  const directionParam = searchParams.get("direction");
+  const hasValidSort = Boolean(sortParam && SORT_FIELDS.has(sortParam as SortField));
   const parsedPerPage = Number(searchParams.get("per_page"));
   const parsedPage = Number(searchParams.get("page"));
 
   return {
     searchKeyword: searchParams.get("q")?.trim() ?? "",
     sortState: {
-      field: sortParam && SORT_FIELDS.has(sortParam as SortField) ? (sortParam as SortField) : DEFAULT_SORT.field,
-      direction: searchParams.get("direction") === "asc" ? ("asc" as const) : ("desc" as const),
+      field: hasValidSort ? (sortParam as SortField) : DEFAULT_SORT.field,
+      direction: directionParam === "asc" ? ("asc" as const) : ("desc" as const),
+      enabled: hasValidSort || directionParam === "asc" || directionParam === "desc",
     },
     perPage:
       Number.isFinite(parsedPerPage) && parsedPerPage >= 1 && parsedPerPage <= 100 ? parsedPerPage : DEFAULT_PER_PAGE,
@@ -312,12 +311,14 @@ export function buildHospitalWalletsQuery({
   return query;
 }
 
-export function buildHospitalWalletsQueryString(query: HospitalWalletsQuery) {
+export function buildHospitalWalletsQueryString(query: HospitalWalletsQuery, sortState: SortState) {
   const params = new URLSearchParams();
 
   if (query.q) params.set("q", query.q);
-  if (query.sort !== DEFAULT_SORT.field) params.set("sort", query.sort);
-  if (query.direction !== DEFAULT_SORT.direction) params.set("direction", query.direction);
+  if (sortState.enabled) {
+    params.set("sort", query.sort);
+    params.set("direction", query.direction);
+  }
   if (query.per_page !== DEFAULT_PER_PAGE) params.set("per_page", String(query.per_page));
   if (query.page !== 1) params.set("page", String(query.page));
 

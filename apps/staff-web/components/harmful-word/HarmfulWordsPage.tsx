@@ -1,13 +1,19 @@
 "use client";
+import { useImmediateListFilters } from "@/hooks/common/useImmediateListFilters";
 
+import {
+  ListFilterPanel,
+  ListSearchInput,
+  ListSearchButton,
+  ListResetButton,
+  ListBoard,
+} from "@/components/common/ListBoard";
 import React from "react";
 import {
   Button,
-  Card,
   CheckboxFilterDropdown,
   DataTable,
   FormCheckbox,
-  InputField,
   Modal,
   ModalBody,
   ModalFooter,
@@ -16,9 +22,8 @@ import {
   ModalTitle,
   SquarePlus,
   ScanText,
-  Search,
   Switch,
-  Trash2,
+  DeleteIconButton,
   useGlobalAlert,
   type DataTableColumn,
 } from "@beaulab/ui-admin";
@@ -67,6 +72,7 @@ function MultiFilter({
         onToggleOpen={() => setOpen(!open)}
         onToggleValue={(v) => onChange(value.includes(v) ? value.filter((item) => item !== v) : [...value, v])}
         onToggleAll={() => onChange(value.length === options.length ? [] : options.map((item) => item.value))}
+        selectionDisplay="count"
       />
     </div>
   );
@@ -85,6 +91,11 @@ const dateFormatter = new Intl.DateTimeFormat("ko-KR", {
 export function HarmfulWordsPage() {
   const [query, setQuery] = React.useState<WordQuery>(emptyQuery);
   const [draft, setDraft] = React.useState<WordQuery>(emptyQuery);
+  useImmediateListFilters(
+    { scopes: draft.scopes, statuses: draft.statuses },
+    { scopes: query.scopes, statuses: query.statuses },
+    (next) => setQuery((current) => ({ ...current, ...next, page: 1 })),
+  );
   const [selected, setSelected] = React.useState<WordRow[]>([]);
   const [dialog, setDialog] = React.useState<{ row: WordRow | null } | null>(null);
   const [checkOpen, setCheckOpen] = React.useState(false);
@@ -256,9 +267,7 @@ export function HarmfulWordsPage() {
             headerClassName: "w-16 px-3 py-3 text-center text-theme-xs font-semibold text-gray-600",
             cellClassName: "px-3 py-4 text-center align-middle",
             render: (row: WordRow) => (
-              <Button
-                variant="ghost"
-                size="icon"
+              <DeleteIconButton
                 type="button"
                 title="금지어 삭제"
                 aria-label={`${row.word} 삭제`}
@@ -268,9 +277,7 @@ export function HarmfulWordsPage() {
                   setDeleteError(null);
                   setDeleting([row]);
                 }}
-              >
-                <Trash2 />
-              </Button>
+              />
             ),
           },
         ]
@@ -278,151 +285,150 @@ export function HarmfulWordsPage() {
   ];
   return (
     <section className="min-w-0 space-y-4" aria-label="금지어 설정">
-      <Card className="min-w-0 rounded-xl p-3">
-        <div className="grid min-w-0 grid-cols-[210px_200px_minmax(0,1fr)] items-center gap-4">
-          <div className="staff-filter-row">
-            <span className="staff-filter-inline-label">적용 영역</span>
-            <div className="min-w-0 flex-1">
-              <MultiFilter
-                label="적용 영역"
-                options={[...SCOPES]}
-                value={draft.scopes}
-                onChange={(scopes) => setDraft((current) => ({ ...current, scopes }))}
-              />
+      <ListBoard>
+        <ListFilterPanel>
+          <div className="staff-list-filter-layout">
+            <div className="staff-list-filter-fields">
+              <div className="staff-filter-row w-[210px]">
+                <span className="staff-filter-inline-label">적용 영역</span>
+                <div className="min-w-0 flex-1">
+                  <MultiFilter
+                    label="적용 영역"
+                    options={[...SCOPES]}
+                    value={draft.scopes}
+                    onChange={(scopes) => setDraft((current) => ({ ...current, scopes }))}
+                  />
+                </div>
+              </div>
+              <div className="staff-filter-row w-[200px]">
+                <span className="staff-filter-inline-label">사용 여부</span>
+                <div className="min-w-0 flex-1">
+                  <MultiFilter
+                    label="사용 여부"
+                    options={STATUSES}
+                    value={draft.statuses}
+                    onChange={(statuses) => setDraft((current) => ({ ...current, statuses }))}
+                  />
+                </div>
+              </div>
             </div>
-          </div>
-          <div className="staff-filter-row">
-            <span className="staff-filter-inline-label">사용 여부</span>
-            <div className="min-w-0 flex-1">
-              <MultiFilter
-                label="사용 여부"
-                options={STATUSES}
-                value={draft.statuses}
-                onChange={(statuses) => setDraft((current) => ({ ...current, statuses }))}
+            <div className="staff-list-filter-search">
+              <label htmlFor="harmful-word-search" className="sr-only">
+                검색
+              </label>
+              <div className="relative min-w-0 flex-1">
+                <ListSearchInput
+                  id="harmful-word-search"
+                  aria-label="금지어 검색"
+                  placeholder="금지어"
+                  maxLength={100}
+                  value={draft.q}
+                  onChange={(event) => setDraft((current) => ({ ...current, q: event.target.value }))}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && !event.nativeEvent.isComposing)
+                      setQuery({ ...draft, q: draft.q.trim(), page: 1 });
+                  }}
+                />
+              </div>
+              <ListSearchButton
+                variant="brand"
+                size="filter"
+                onClick={() => setQuery({ ...draft, q: draft.q.trim(), page: 1 })}
               />
-            </div>
-          </div>
-          <div className="flex min-w-0 items-center gap-2">
-            <label htmlFor="harmful-word-search" className="staff-filter-inline-label w-12">
-              검색
-            </label>
-            <div className="relative min-w-0 flex-1">
-              <Search className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-gray-400" />
-              <InputField
-                id="harmful-word-search"
-                aria-label="금지어 검색"
-                placeholder="금지어"
-                maxLength={100}
-                value={draft.q}
-                onChange={(event) => setDraft((current) => ({ ...current, q: event.target.value }))}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.nativeEvent.isComposing)
-                    setQuery({ ...draft, q: draft.q.trim(), page: 1 });
+              <ListResetButton
+                variant="brandOutline"
+                size="filter"
+                onClick={() => {
+                  setDraft(emptyQuery);
+                  setQuery(emptyQuery);
                 }}
-                className="pl-9"
               />
-            </div>
-            <Button variant="brand" size="filter" onClick={() => setQuery({ ...draft, q: draft.q.trim(), page: 1 })}>
-              검색
-            </Button>
-            <Button
-              variant="brandOutline"
-              size="filter"
-              onClick={() => {
-                setDraft(emptyQuery);
-                setQuery(emptyQuery);
-              }}
-            >
-              검색 초기화
-            </Button>
-            {canManage && (
-              <Button variant="brand" size="filter" onClick={() => setDialog({ row: null })} disabled={busy}>
-                <SquarePlus className="size-5" />
-                금지어 등록
-              </Button>
-            )}
-          </div>
-        </div>
-      </Card>
-      {error && (
-        <p role="alert" className="text-sm text-error-500">
-          {error}
-        </p>
-      )}
-      <DataTable
-        toolbar={
-          <div className="flex min-h-9 flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-sm text-gray-600">
-              {selected.length > 0 && (
-                <>
-                  <span className="mr-1 text-sm text-gray-500">{selected.length}개 선택</span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-8 px-3"
-                    disabled={disabled}
-                    onClick={() => void mutate("enable", selected)}
-                  >
-                    사용
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-8 px-3"
-                    disabled={disabled}
-                    onClick={() => void mutate("disable", selected)}
-                  >
-                    미사용
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    type="button"
-                    title="선택한 금지어 삭제"
-                    aria-label="선택한 금지어 삭제"
-                    disabled={disabled}
-                    onClick={() => {
-                      setDeleteError(null);
-                      setDeleting(selected);
-                    }}
-                  >
-                    <Trash2 />
-                  </Button>
-                </>
+              {canManage && (
+                <Button variant="brand" size="filter" onClick={() => setDialog({ row: null })} disabled={busy}>
+                  <SquarePlus className="size-5" />
+                  금지어 등록
+                </Button>
               )}
             </div>
-            <Button variant="outline" size="sm" className="h-9 px-3" onClick={() => setCheckOpen(true)}>
-              <ScanText className="size-4" />
-              문장 검사
-            </Button>
           </div>
-        }
-        columns={columns}
-        rows={rows}
-        getRowKey={(row) => row.id}
-        tableClassName="w-full table-fixed"
-        loading={loading}
-        loadingVariant="spinner"
-        loadingLabel="금지어 목록 불러오는 중"
-        refreshing={refreshing}
-        error={loadError}
-        meta={meta}
-        onGoPage={(page) => setQuery((current) => ({ ...current, page }))}
-        onRowClick={
-          canManage
-            ? (row) => {
-                if (!disabled) setDialog({ row });
-              }
-            : undefined
-        }
-        isRowClickable={() => canManage && !disabled}
-        getRowClassName={(row) => (selected.some((item) => item.id === row.id) ? "bg-brand-50" : undefined)}
-        emptyText={
-          query.q || query.scopes.length || query.statuses.length
-            ? "조건에 맞는 금지어가 없습니다."
-            : "등록된 금지어가 없습니다."
-        }
-      />
+        </ListFilterPanel>
+        {error && (
+          <p role="alert" className="px-5 py-3 text-sm text-error-500">
+            {error}
+          </p>
+        )}
+
+        <DataTable
+          toolbar={
+            <div className="flex min-h-9 flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-sm text-gray-600">
+                {selected.length > 0 && (
+                  <>
+                    <span className="mr-1 text-sm text-gray-500">{selected.length}개 선택</span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 px-3"
+                      disabled={disabled}
+                      onClick={() => void mutate("enable", selected)}
+                    >
+                      사용
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 px-3"
+                      disabled={disabled}
+                      onClick={() => void mutate("disable", selected)}
+                    >
+                      미사용
+                    </Button>
+                    <DeleteIconButton
+                      type="button"
+                      title="선택한 금지어 삭제"
+                      aria-label="선택한 금지어 삭제"
+                      disabled={disabled}
+                      onClick={() => {
+                        setDeleteError(null);
+                        setDeleting(selected);
+                      }}
+                    />
+                  </>
+                )}
+              </div>
+              <Button variant="outline" size="sm" className="h-9 px-3" onClick={() => setCheckOpen(true)}>
+                <ScanText className="size-4" />
+                문장 검사
+              </Button>
+            </div>
+          }
+          columns={columns}
+          rows={rows}
+          getRowKey={(row) => row.id}
+          tableClassName="w-full table-fixed"
+          loading={loading}
+          loadingVariant="spinner"
+          loadingLabel="금지어 목록 불러오는 중"
+          refreshing={refreshing}
+          error={loadError}
+          meta={meta}
+          onGoPage={(page) => setQuery((current) => ({ ...current, page }))}
+          onRowClick={
+            canManage
+              ? (row) => {
+                  if (!disabled) setDialog({ row });
+                }
+              : undefined
+          }
+          isRowClickable={() => canManage && !disabled}
+          getRowClassName={(row) => (selected.some((item) => item.id === row.id) ? "bg-brand-50" : undefined)}
+          emptyText={
+            query.q || query.scopes.length || query.statuses.length
+              ? "조건에 맞는 금지어가 없습니다."
+              : "등록된 금지어가 없습니다."
+          }
+        />
+      </ListBoard>
       {dialog && <HarmfulWordModal row={dialog.row} onClose={() => setDialog(null)} />}
       {checkOpen && <HarmfulWordCheckModal onClose={() => setCheckOpen(false)} />}
       <Modal
@@ -441,6 +447,7 @@ export function HarmfulWordsPage() {
               {deleting?.length === 1 ? `‘${deleting[0].word}’ 금지어를` : `선택한 ${deleting?.length ?? 0}개 금지어를`}{" "}
               삭제하시겠습니까?
             </p>
+
             {deleteError && (
               <p role="alert" className="mt-3 text-sm text-error-500">
                 {deleteError}

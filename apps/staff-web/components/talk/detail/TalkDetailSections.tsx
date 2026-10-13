@@ -211,6 +211,7 @@ function TalkImageGrid({
     id: image.id ?? `talk-image-${index}`,
     url: resolveMediaUrl(image as MediaAsset),
     title: `이미지 ${index + 1}`,
+    badge: `이미지 ${index + 1}`,
   }));
 
   return (

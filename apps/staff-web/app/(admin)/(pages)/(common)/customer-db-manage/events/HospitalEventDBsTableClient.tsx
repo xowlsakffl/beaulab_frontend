@@ -1,5 +1,8 @@
 "use client";
 
+import { useImmediateListFilters, isValidFilterRange } from "@/hooks/common/useImmediateListFilters";
+
+import { ListBoard } from "@/components/common/ListBoard";
 import { useSyncCurrentPageQuery } from "@/hooks/common/useSyncCurrentPageQuery";
 
 import React from "react";
@@ -135,7 +138,19 @@ export default function HospitalEventDBsTableClient() {
     setIsDatePickerOpen(false);
   };
 
+  const immediateFiltersValid = isValidFilterRange(draftFilters.amountMin, draftFilters.amountMax);
+  useImmediateListFilters(
+    draftFilters,
+    appliedFilters,
+    (next) => {
+      setPage(1);
+      setAppliedFilters(next);
+    },
+    immediateFiltersValid,
+  );
+
   const applyFilters = () => {
+    if (!immediateFiltersValid) return;
     setPage(1);
     setSearchKeyword(searchInput.trim());
     setAppliedFilters({
@@ -162,59 +177,61 @@ export default function HospitalEventDBsTableClient() {
 
   return (
     <div className="min-w-0 space-y-4">
-      <HospitalEventDBsFilterPanel
-        searchInput={searchInput}
-        draftFilters={draftFilters}
-        draftDateRange={draftDateRange}
-        isDatePickerOpen={isDatePickerOpen}
-        datePickerRef={datePickerRef}
-        onSearchChange={setSearchInput}
-        onToggleDatePicker={() => setIsDatePickerOpen((prev) => !prev)}
-        onApplyDateRange={applyDateRange}
-        onApplyDatePreset={applyDatePreset}
-        onContactMethodChange={(value) => setDraftFilters((prev) => ({ ...prev, contactMethod: value }))}
-        onPreferredTimeChange={(value) => setDraftFilters((prev) => ({ ...prev, preferredTime: value }))}
-        onAmountMetricChange={(value: HospitalEventDBAmountMetric) =>
-          setDraftFilters((prev) => ({ ...prev, amountMetric: value }))
-        }
-        onAmountMinChange={(value) => setDraftFilters((prev) => ({ ...prev, amountMin: value }))}
-        onAmountMaxChange={(value) => setDraftFilters((prev) => ({ ...prev, amountMax: value }))}
-        onStatusChange={(value) => setDraftFilters((prev) => ({ ...prev, status: value }))}
-        onAllowStatusChange={(value) => setDraftFilters((prev) => ({ ...prev, allowStatus: value }))}
-        onApplyFilters={applyFilters}
-        onResetFilters={resetFilters}
-      />
+      <ListBoard>
+        <HospitalEventDBsFilterPanel
+          searchInput={searchInput}
+          draftFilters={draftFilters}
+          draftDateRange={draftDateRange}
+          isDatePickerOpen={isDatePickerOpen}
+          datePickerRef={datePickerRef}
+          onSearchChange={setSearchInput}
+          onToggleDatePicker={() => setIsDatePickerOpen((prev) => !prev)}
+          onApplyDateRange={applyDateRange}
+          onApplyDatePreset={applyDatePreset}
+          onContactMethodChange={(value) => setDraftFilters((prev) => ({ ...prev, contactMethod: value }))}
+          onPreferredTimeChange={(value) => setDraftFilters((prev) => ({ ...prev, preferredTime: value }))}
+          onAmountMetricChange={(value: HospitalEventDBAmountMetric) =>
+            setDraftFilters((prev) => ({ ...prev, amountMetric: value }))
+          }
+          onAmountMinChange={(value) => setDraftFilters((prev) => ({ ...prev, amountMin: value }))}
+          onAmountMaxChange={(value) => setDraftFilters((prev) => ({ ...prev, amountMax: value }))}
+          onStatusChange={(value) => setDraftFilters((prev) => ({ ...prev, status: value }))}
+          onAllowStatusChange={(value) => setDraftFilters((prev) => ({ ...prev, allowStatus: value }))}
+          onApplyFilters={applyFilters}
+          onResetFilters={resetFilters}
+        />
 
-      {appliedFilters.hospitalEventDBId && (
-        <div className="flex items-center gap-2 text-theme-sm text-gray-600">
-          <span>EDID {appliedFilters.hospitalEventDBId}</span>
-          <button
-            type="button"
-            aria-label="이벤트 DB ID 필터 해제"
-            title="이벤트 DB ID 필터 해제"
-            className="inline-flex size-6 items-center justify-center rounded text-gray-400 hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-2 focus-visible:outline-brand-500"
-            onClick={() => {
-              setPage(1);
-              setDraftFilters((prev) => ({ ...prev, hospitalEventDBId: "" }));
-              setAppliedFilters((prev) => ({ ...prev, hospitalEventDBId: "" }));
-            }}
-          >
-            <X className="size-3.5" aria-hidden="true" />
-          </button>
-        </div>
-      )}
+        {appliedFilters.hospitalEventDBId && (
+          <div className="flex items-center gap-2 text-theme-sm text-gray-600">
+            <span>EDID {appliedFilters.hospitalEventDBId}</span>
+            <button
+              type="button"
+              aria-label="이벤트 DB ID 필터 해제"
+              title="이벤트 DB ID 필터 해제"
+              className="inline-flex size-6 items-center justify-center rounded text-gray-400 hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-2 focus-visible:outline-brand-500"
+              onClick={() => {
+                setPage(1);
+                setDraftFilters((prev) => ({ ...prev, hospitalEventDBId: "" }));
+                setAppliedFilters((prev) => ({ ...prev, hospitalEventDBId: "" }));
+              }}
+            >
+              <X className="size-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        )}
 
-      <HospitalEventDBsDataTable
-        rows={rows}
-        meta={meta}
-        loading={loading}
-        refreshing={refreshing}
-        error={error}
-        sortState={sortState}
-        onToggleSort={toggleSort}
+        <HospitalEventDBsDataTable
+          rows={rows}
+          meta={meta}
+          loading={loading}
+          refreshing={refreshing}
+          error={error}
+          sortState={sortState}
+          onToggleSort={toggleSort}
 
-        onGoPage={setPage}
-      />
+          onGoPage={setPage}
+        />
+      </ListBoard>
     </div>
   );
 }

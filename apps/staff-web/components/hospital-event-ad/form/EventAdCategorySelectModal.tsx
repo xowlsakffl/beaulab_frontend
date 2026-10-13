@@ -33,7 +33,7 @@ export function EventAdCategorySelectModal({
   onConfirm: () => void;
 }) {
   return (
-    <Modal isOpen={Boolean(placement)} onClose={onClose} showCloseButton={false} className="mx-4 w-full max-w-2xl">
+    <Modal isOpen={Boolean(placement)} onClose={onClose} showCloseButton={false} className="mx-4 w-full max-w-xl">
       <ModalPanel>
         <ModalHeader className="pr-0">
           <ModalTitle>카테고리 선택</ModalTitle>
@@ -48,7 +48,7 @@ export function EventAdCategorySelectModal({
             ) : categories.length === 0 ? (
               <p className="text-sm text-gray-500">선택 가능한 카테고리가 없습니다.</p>
             ) : (
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-1.5">
                 {categories.map((category) => {
                   const selected = selectedCategoryId === category.id;
 
@@ -57,8 +57,9 @@ export function EventAdCategorySelectModal({
                       key={category.id}
                       type="button"
                       onClick={() => onSelectCategory(category.id)}
+                      aria-pressed={selected}
                       className={[
-                        "h-11 min-w-18 rounded-md border px-4 text-sm font-semibold transition",
+                        "h-7 min-w-14 rounded-md border px-2.5 text-xs font-medium whitespace-nowrap transition-colors",
                         selected
                           ? "border-brand-500 bg-brand-500 text-white"
                           : "border-gray-300 bg-white text-gray-700 hover:border-brand-400 hover:text-brand-500",
@@ -73,12 +74,13 @@ export function EventAdCategorySelectModal({
           </div>
         </ModalBody>
         <ModalFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" size="filter" onClick={onClose}>
             취소
           </Button>
           <Button
             type="button"
             variant="brand"
+            size="filter"
             onClick={onConfirm}
             disabled={isLoading || Boolean(error) || !selectedCategoryId}
           >

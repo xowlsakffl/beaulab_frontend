@@ -456,10 +456,7 @@ function EventAdImageCard({
 
 function DetailLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link
-      href={href}
-      className="inline text-gray-800 underline decoration-gray-300 underline-offset-4 transition hover:text-brand-500 hover:decoration-brand-500"
-    >
+    <Link href={href} className="staff-data-link inline">
       {children}
     </Link>
   );

@@ -1,6 +1,8 @@
 "use client";
+import { useImmediateListFilters } from "@/hooks/common/useImmediateListFilters";
 
 import React from "react";
+import { ListBoard } from "@/components/common/ListBoard";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
@@ -37,13 +39,19 @@ export function NotificationsPage() {
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const { inbox, reloadPreferences, navigating } = useStaffNotifications();
   const queryString = notificationQueryString(query);
-
   function apply(next: NotificationQuery) {
     const value = { ...next, cursor: "" };
     setQuery(value);
     setDraft(value);
     setPreviousCursors([]);
   }
+
+  useImmediateListFilters(
+    { type: draft.type, from: draft.from, to: draft.to },
+    { type: query.type, from: query.from, to: query.to },
+    (next) => apply({ ...query, ...next }),
+    !(draft.from && draft.to && draft.from > draft.to),
+  );
 
   return (
     <section className="min-w-0 space-y-4" aria-label="전체 알림">
@@ -81,32 +89,33 @@ export function NotificationsPage() {
           </Button>
         </div>
       </div>
-      <NotificationFilters
-        draft={draft}
-        types={inbox?.types ?? []}
-        onChange={setDraft}
-        onApply={() => apply(draft)}
-        onReset={() => apply({ ...EMPTY_NOTIFICATION_QUERY, status: query.status })}
-      />
-      <NotificationResults
-        key={queryString}
-        query={query}
-        canGoBack={previousCursors.length > 0}
-        onNext={(cursor) => {
-          setPreviousCursors((current) => [...current, query.cursor]);
-          setQuery((current) => ({ ...current, cursor }));
-        }}
-        onPrevious={() => {
-          const cursor = previousCursors.at(-1);
-          if (cursor === undefined) return;
-          setPreviousCursors((current) => current.slice(0, -1));
-          setQuery((current) => ({ ...current, cursor }));
-        }}
-        onFirst={() => {
-          setQuery((current) => ({ ...current, cursor: "" }));
-          setPreviousCursors([]);
-        }}
-      />
+      <ListBoard>
+        <NotificationFilters
+          draft={draft}
+          types={inbox?.types ?? []}
+          onChange={setDraft}
+          onReset={() => apply({ ...EMPTY_NOTIFICATION_QUERY, status: query.status })}
+        />
+        <NotificationResults
+          key={queryString}
+          query={query}
+          canGoBack={previousCursors.length > 0}
+          onNext={(cursor) => {
+            setPreviousCursors((current) => [...current, query.cursor]);
+            setQuery((current) => ({ ...current, cursor }));
+          }}
+          onPrevious={() => {
+            const cursor = previousCursors.at(-1);
+            if (cursor === undefined) return;
+            setPreviousCursors((current) => current.slice(0, -1));
+            setQuery((current) => ({ ...current, cursor }));
+          }}
+          onFirst={() => {
+            setQuery((current) => ({ ...current, cursor: "" }));
+            setPreviousCursors([]);
+          }}
+        />
+      </ListBoard>
       {settingsOpen && <NotificationSettingsModal onClose={() => setSettingsOpen(false)} />}
     </section>
   );

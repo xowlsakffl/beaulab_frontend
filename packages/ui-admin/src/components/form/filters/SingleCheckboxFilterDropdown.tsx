@@ -6,6 +6,7 @@ import { Button } from "../../ui/button/Button";
 import { Card } from "../../ui/card/Card";
 import Checkbox from "../input/Checkbox";
 import type { CheckboxFilterOption } from "./CheckboxFilterDropdown";
+import { compactFilterDropdownStyles } from "./filterDropdownStyles";
 
 type SingleCheckboxFilterDropdownProps = {
   label: string;
@@ -21,8 +22,6 @@ type SingleCheckboxFilterDropdownProps = {
 };
 
 const filterFieldLabelClass = "mb-1 text-xs font-medium text-gray-500";
-const filterTriggerClass =
-  "flex h-8 w-full min-w-0 items-center justify-between rounded-md border border-gray-300 px-2.5 py-1 text-[13px] leading-5 text-gray-700 has-[>svg]:px-2.5";
 
 export function SingleCheckboxFilterDropdown({
   label,
@@ -69,27 +68,41 @@ export function SingleCheckboxFilterDropdown({
         <Button
           type="button"
           variant="outline"
-          size="default"
+          size="filter"
           disabled={disabled}
+          aria-expanded={isOpen}
           onClick={() => setIsOpen((current) => !current)}
-          className={[filterTriggerClass, disabled ? "cursor-not-allowed opacity-60" : "", triggerClassName, "h-8"]
+          className={[
+            compactFilterDropdownStyles.trigger,
+            disabled ? "cursor-not-allowed opacity-60" : "",
+            triggerClassName,
+            "h-8",
+          ]
             .filter(Boolean)
             .join(" ")}
         >
           <span className="min-w-0 flex-1 truncate text-left">{selectedLabel}</span>
-          <ChevronDown className="size-4" />
+          <ChevronDown className={compactFilterDropdownStyles.chevron} />
         </Button>
 
         {isOpen ? (
-          <Card className="absolute z-20 mt-1 w-full rounded-lg p-2 shadow-lg">
-            <div className="px-1 py-1 text-sm">
-              <Checkbox label={allLabel} checked={!value} onChange={() => handleChange("")} />
+          <Card className={compactFilterDropdownStyles.panel}>
+            <div className={compactFilterDropdownStyles.option}>
+              <Checkbox
+                size="sm"
+                labelClassName={compactFilterDropdownStyles.checkboxLabel}
+                label={allLabel}
+                checked={!value}
+                onChange={() => handleChange("")}
+              />
             </div>
             {options
               .filter((option) => option.value !== "")
               .map((option) => (
-                <div key={option.value} className="px-1 py-1 text-sm">
+                <div key={option.value} className={compactFilterDropdownStyles.option}>
                   <Checkbox
+                    size="sm"
+                    labelClassName={compactFilterDropdownStyles.checkboxLabel}
                     label={option.label}
                     checked={value === option.value}
                     onChange={() => handleChange(option.value)}

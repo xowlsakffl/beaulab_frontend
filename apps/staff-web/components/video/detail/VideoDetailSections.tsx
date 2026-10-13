@@ -347,11 +347,7 @@ function ReportCountInfoField({ videoId, reportCount }: { videoId: number; repor
       <p className={labelClassName}>신고횟수</p>
       <div className="flex min-h-[1.5rem] items-center">
         {canOpen ? (
-          <button
-            type="button"
-            onClick={openSticker}
-            className="text-sm leading-6 font-semibold text-gray-800 underline decoration-gray-300 underline-offset-4 transition hover:text-brand-500 hover:decoration-brand-500"
-          >
+          <button type="button" onClick={openSticker} className="staff-data-link text-sm leading-6">
             {normalizedReportCount.toLocaleString()}회
           </button>
         ) : (
@@ -566,12 +562,7 @@ function LinkInfoField({ label, href, className }: { label: string; href?: strin
     <div className={["grid grid-cols-[8.5rem_minmax(0,1fr)] gap-4", className].filter(Boolean).join(" ")}>
       <p className={labelClassName}>{label}</p>
       {trimmedHref ? (
-        <a
-          href={trimmedHref}
-          target="_blank"
-          rel="noreferrer"
-          className="text-sm leading-6 break-all text-brand-600 underline underline-offset-2 hover:text-brand-500"
-        >
+        <a href={trimmedHref} target="_blank" rel="noreferrer" className="staff-data-link text-sm leading-6 break-all">
           {trimmedHref}
         </a>
       ) : (

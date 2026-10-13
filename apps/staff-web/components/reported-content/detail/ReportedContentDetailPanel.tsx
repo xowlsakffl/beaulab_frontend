@@ -58,7 +58,6 @@ export function ReportedContentDetailPanel({
     reportsLoading,
     reportsError,
     reportsCurrentPage,
-    reportsTotal,
     setReportsPage,
     reportStatus,
     warningStatus,
@@ -109,19 +108,14 @@ export function ReportedContentDetailPanel({
     <>
       <Card as="aside" className="min-w-0">
         <CardHeader className="pb-4">
-          <div className="flex items-center justify-between gap-3">
-            <CardTitle>신고 내용 상세</CardTitle>
-            {!loading && !error ? (
-              <span className="text-sm font-semibold text-gray-800">{reportsTotal.toLocaleString()}회</span>
-            ) : null}
-          </div>
+          <CardTitle className="text-sm font-bold text-gray-900">신고 내용 상세</CardTitle>
         </CardHeader>
 
-        <CardContent className="space-y-8">
+        <CardContent className="space-y-5">
           {loading ? (
             <SpinnerBlock className="min-h-[12rem]" spinnerClassName="size-10" label="신고 상세 불러오는 중" />
           ) : error ? (
-            <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>
+            <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">{error}</div>
           ) : (
             <>
               <section className="space-y-4">
@@ -138,9 +132,9 @@ export function ReportedContentDetailPanel({
                 />
               </section>
 
-              <section className="grid gap-6 sm:grid-cols-2">
+              <section className="flex flex-wrap gap-x-6 gap-y-4 border-t border-gray-200 pt-4">
                 <div className="space-y-3">
-                  <h3 className="text-sm font-semibold text-gray-900">조치유형</h3>
+                  <h3 className="text-xs font-semibold text-gray-500">조치유형</h3>
                   <div className="flex flex-wrap gap-2">
                     {canUpdateStatus ? (
                       <>
@@ -150,7 +144,7 @@ export function ReportedContentDetailPanel({
                           disabled={isAdminHiddenButtonDisabled}
                           onClick={() => openStatusModal("ADMIN_HIDDEN")}
                           className={[
-                            "h-12 px-5 text-base font-semibold",
+                            "h-9 min-w-16 px-3 text-xs",
                             reportStatus === "ADMIN_HIDDEN" ? "" : "text-gray-500",
                           ].join(" ")}
                         >
@@ -162,7 +156,7 @@ export function ReportedContentDetailPanel({
                           disabled={isNormalVisibleButtonDisabled}
                           onClick={() => openStatusModal("NORMAL_VISIBLE")}
                           className={[
-                            "h-12 px-5 text-base font-semibold",
+                            "h-9 min-w-16 px-3 text-xs",
                             reportStatus === "NORMAL_VISIBLE" ? "" : "text-gray-500",
                           ].join(" ")}
                         >
@@ -179,7 +173,7 @@ export function ReportedContentDetailPanel({
                 </div>
 
                 <div className="space-y-3">
-                  <h3 className="text-sm font-semibold text-gray-900">경고여부</h3>
+                  <h3 className="text-xs font-semibold text-gray-500">경고여부</h3>
                   <div className="flex flex-row flex-wrap gap-2">
                     {canUpdateStatus ? (
                       <>
@@ -190,7 +184,7 @@ export function ReportedContentDetailPanel({
                           title={warningDisabledTitle}
                           onClick={() => openWarningModal("WARNED")}
                           className={[
-                            "h-12 px-6 text-base font-semibold",
+                            "h-9 min-w-16 px-3 text-xs",
                             warningStatus === "WARNED" ? "" : "text-gray-500",
                           ].join(" ")}
                         >
@@ -203,7 +197,7 @@ export function ReportedContentDetailPanel({
                           title={ignoreDisabledTitle}
                           onClick={() => openWarningModal("IGNORED")}
                           className={[
-                            "h-12 px-6 text-base font-semibold",
+                            "h-9 min-w-16 px-3 text-xs",
                             warningStatus === "IGNORED" ? "" : "text-gray-500",
                           ].join(" ")}
                         >

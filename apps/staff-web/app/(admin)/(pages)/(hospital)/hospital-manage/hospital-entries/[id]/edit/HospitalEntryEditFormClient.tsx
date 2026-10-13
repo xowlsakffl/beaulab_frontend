@@ -55,9 +55,6 @@ export default function HospitalEntryEditFormClient() {
   const rawEntryId = Array.isArray(params.id) ? params.id[0] : params.id;
   const entryId = Number(rawEntryId);
 
-  const businessFileInputRef = React.useRef<HTMLInputElement | null>(null);
-  const licenseFileInputRef = React.useRef<HTMLInputElement | null>(null);
-
   const [form, setForm] = React.useState<HospitalEntryFormValues>(INITIAL_HOSPITAL_ENTRY_FORM);
   const [detail, setDetail] = React.useState<HospitalEntryDetailResponse | null>(null);
   const [existingBusinessRegistrationFile, setExistingBusinessRegistrationFile] =
@@ -263,8 +260,6 @@ export default function HospitalEntryEditFormClient() {
             licenseMedia={existingLicenseFile}
             businessRegistrationFile={businessRegistrationFile}
             licenseFile={licenseFile}
-            businessFileInputRef={businessFileInputRef}
-            licenseFileInputRef={licenseFileInputRef}
             onFieldChange={setField}
             onBusinessFileChange={(file) => {
               setBusinessRegistrationFile(file);

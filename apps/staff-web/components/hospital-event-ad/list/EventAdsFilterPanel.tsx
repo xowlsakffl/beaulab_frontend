@@ -1,17 +1,10 @@
 "use client";
 
+import { ListFilterPanel, ListSearchInput, ListSearchButton, ListResetButton } from "@/components/common/ListBoard";
 import Link from "next/link";
 import React from "react";
 import type { DateRange } from "react-day-picker";
-import {
-  Button,
-  Card,
-  CheckboxFilterDropdown,
-  DateRangeFilterDropdown,
-  FormCheckbox,
-  InputField,
-  SquarePlus,
-} from "@beaulab/ui-admin";
+import { Button, CheckboxFilterDropdown, DateRangeFilterDropdown, Select, SquarePlus } from "@beaulab/ui-admin";
 
 import { Can } from "@/components/common/guard";
 import {
@@ -84,7 +77,6 @@ export function EventAdsFilterPanel({
   onApplyFilters,
   onResetFilters,
 }: EventAdsFilterPanelProps) {
-  const filterRowClass = "staff-filter-row";
   const inlineLabelClass = "staff-filter-inline-label";
 
   const handleEnterToSearch = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -95,18 +87,24 @@ export function EventAdsFilterPanel({
   };
 
   return (
-    <Card className="min-w-0 rounded-xl p-3">
-      <div className="space-y-3">
-        <div className="grid min-w-0 gap-x-4 gap-y-3 md:grid-cols-2 xl:grid-cols-5">
-          <div className={`${filterRowClass} md:col-span-2 xl:col-span-2`}>
+    <ListFilterPanel>
+      <div className="staff-list-filter-layout staff-list-filter-layout-ads">
+        <div role="group" aria-label="목록 필터" className="staff-list-filter-fields staff-list-filter-fields-ads">
+          <div className="staff-filter-row">
             <span className={inlineLabelClass}>기간</span>
-            <div className="flex min-w-0 flex-1 flex-row items-center gap-2">
+            <div className="grid min-w-0 flex-1 grid-cols-[112px_minmax(0,1fr)] gap-2">
+              <Select
+                aria-label="기간 기준"
+                value={draftFilters.dateTypes[0] ?? "created_at"}
+                options={EVENT_AD_DATE_TYPE_OPTIONS}
+                showPlaceholderOption={false}
+                onChange={(value) => onToggleDateType(value as EventAdDateType)}
+              />
               <DateRangeFilterDropdown
                 label="기간"
                 hideLabel
                 containerRef={datePickerRef}
                 value={draftFilters.dateRange}
-                placeholder="기간 선택"
                 selected={draftDateRange}
                 isOpen={isDatePickerOpen}
                 presetOptions={EVENT_AD_DATE_PRESET_OPTIONS}
@@ -119,20 +117,9 @@ export function EventAdsFilterPanel({
                 }}
                 onConfirm={onToggleDatePicker}
               />
-              <div className="flex shrink-0 items-center gap-5 px-1">
-                {EVENT_AD_DATE_TYPE_OPTIONS.map((option) => (
-                  <FormCheckbox
-                    key={option.value}
-                    checked={draftFilters.dateTypes.includes(option.value)}
-                    onChange={() => onToggleDateType(option.value)}
-                    label={option.label}
-                  />
-                ))}
-              </div>
             </div>
           </div>
-
-          <div className={filterRowClass}>
+          <div className="staff-filter-row w-[200px] max-w-full">
             <span className={inlineLabelClass}>광고위치</span>
             <div className="min-w-0 flex-1">
               <CheckboxFilterDropdown
@@ -145,11 +132,11 @@ export function EventAdsFilterPanel({
                 onToggleOpen={onTogglePlacementDropdown}
                 onToggleValue={onTogglePlacement}
                 onToggleAll={onToggleAllPlacement}
+                selectionDisplay="count"
               />
             </div>
           </div>
-
-          <div className={filterRowClass}>
+          <div className="staff-filter-row w-[200px] max-w-full">
             <span className={inlineLabelClass}>검수상태</span>
             <div className="min-w-0 flex-1">
               <CheckboxFilterDropdown
@@ -162,11 +149,11 @@ export function EventAdsFilterPanel({
                 onToggleOpen={onToggleAllowStatusDropdown}
                 onToggleValue={onToggleAllowStatus}
                 onToggleAll={onToggleAllAllowStatus}
+                selectionDisplay="count"
               />
             </div>
           </div>
-
-          <div className={filterRowClass}>
+          <div className="staff-filter-row w-[200px] max-w-full">
             <span className={inlineLabelClass}>광고상태</span>
             <div className="min-w-0 flex-1">
               <CheckboxFilterDropdown
@@ -179,32 +166,40 @@ export function EventAdsFilterPanel({
                 onToggleOpen={onToggleAdStatusDropdown}
                 onToggleValue={onToggleAdStatus}
                 onToggleAll={onToggleAllAdStatus}
+                selectionDisplay="count"
               />
             </div>
           </div>
         </div>
-
-        <div className="flex min-w-0 flex-col gap-3 py-1.5 sm:flex-row sm:items-center">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            <span className={inlineLabelClass}>검색</span>
+        <div className="staff-list-filter-search">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <span className="sr-only">검색</span>
             <div className="min-w-0 flex-1">
-              <InputField
+              <ListSearchInput
                 value={searchInput}
                 onChange={(event) => onSearchChange(event.target.value)}
                 onKeyDown={handleEnterToSearch}
-                placeholder="병의원명, 이벤트명, 담당자를 입력해주세요"
+                placeholder="병의원명, 이벤트명, 담당자 검색"
                 className="bg-white"
               />
             </div>
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-            <Button type="button" variant="brand" onClick={onApplyFilters} size="filter" className="shrink-0">
-              검색
-            </Button>
-            <Button type="button" variant="brandOutline" size="filter" onClick={onResetFilters} className="shrink-0">
-              검색 초기화
-            </Button>
+            <ListSearchButton
+              type="button"
+              variant="brand"
+              onClick={onApplyFilters}
+              size="filter"
+              className="shrink-0"
+            />
+            <ListResetButton
+              type="button"
+              variant="brandOutline"
+              size="filter"
+              onClick={onResetFilters}
+              className="shrink-0"
+            />
             <Can permission="beaulab.hospital_event_ad.create">
               <Link href="/ads-manage/event-ads/new">
                 <Button type="button" variant="brand" size="filter">
@@ -216,6 +211,6 @@ export function EventAdsFilterPanel({
           </div>
         </div>
       </div>
-    </Card>
+    </ListFilterPanel>
   );
 }

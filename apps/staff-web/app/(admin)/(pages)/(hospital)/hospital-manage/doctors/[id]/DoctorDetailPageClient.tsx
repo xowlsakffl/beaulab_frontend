@@ -25,7 +25,7 @@ import { isApiSuccess } from "@beaulab/types";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 
 const infoCardClassName = "rounded-xl border border-gray-200 bg-white p-5";
-const cardTitleClassName = "text-sm font-semibold text-gray-800";
+const cardTitleClassName = "text-sm font-bold text-gray-900";
 const labelClassName = "pt-0.5 text-xs font-semibold text-gray-500";
 const valueClassName = "min-w-0 break-words text-sm leading-6 text-gray-800";
 
@@ -175,16 +175,18 @@ export default function DoctorDetailPageClient() {
 
   return (
     <div className="min-w-0 space-y-4">
-      <section className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[18rem_minmax(0,1fr)]">
+      <section className="grid min-w-0 grid-cols-1 items-stretch gap-4 xl:grid-cols-[18rem_minmax(0,1fr)]">
         <ProfilePhotoCard media={detail.profile_image ?? null} doctorName={detail.name} onPreview={setPreviewMedia} />
-        <DoctorBasicInfoCard detail={detail} onPreview={setPreviewMedia} />
-        <DoctorAllowStatusCard
-          detail={detail}
-          canUpdate={canUpdateStatus}
-          updating={updatingAllowStatus}
-          error={allowStatusError}
-          onChange={requestAllowStatusChange}
-        />
+        <div className="min-w-0 space-y-4">
+          <DoctorBasicInfoCard detail={detail} onPreview={setPreviewMedia} />
+          <DoctorAllowStatusCard
+            detail={detail}
+            canUpdate={canUpdateStatus}
+            updating={updatingAllowStatus}
+            error={allowStatusError}
+            onChange={requestAllowStatusChange}
+          />
+        </div>
 
         <InfoPanel title="진료분야">
           <BadgeBlock items={categoryLabels(detail.categories)} />
@@ -236,8 +238,8 @@ function DoctorAllowStatusCard({
   onChange: (status: string) => void;
 }) {
   return (
-    <Card className={`${infoCardClassName} xl:col-start-2`}>
-      <div className="flex min-h-[3.5rem] flex-wrap items-center gap-x-8 gap-y-3">
+    <Card className={infoCardClassName}>
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
         <h3 className={cardTitleClassName}>검수상태</h3>
         {canUpdate ? (
           <AllowStatusActionButtons currentStatus={detail.allow_status} disabled={updating} onChange={onChange} />
@@ -266,7 +268,7 @@ function ProfilePhotoCard({
   const isImage = isImageDoctorMedia(media);
 
   return (
-    <Card className="flex min-h-[18rem] items-center justify-center rounded-xl border border-gray-200 bg-white p-3 xl:h-[18rem]">
+    <Card className="relative min-h-[18rem] rounded-xl border border-gray-200 bg-white p-3">
       {mediaUrl ? (
         <button
           type="button"
@@ -277,7 +279,7 @@ function ProfilePhotoCard({
               isImage,
             })
           }
-          className="flex h-full w-full items-center justify-center overflow-hidden rounded-lg bg-white"
+          className="absolute inset-3 flex items-center justify-center overflow-hidden rounded-lg bg-white"
         >
           {isImage ? (
             // eslint-disable-next-line @next/next/no-img-element -- runtime storage URL
@@ -287,7 +289,7 @@ function ProfilePhotoCard({
           )}
         </button>
       ) : (
-        <div className="flex h-full w-full items-center justify-center rounded-lg bg-white text-sm font-medium text-gray-400">
+        <div className="absolute inset-3 flex items-center justify-center rounded-lg bg-white text-sm font-medium text-gray-400">
           프로필 사진
         </div>
       )}
@@ -303,17 +305,17 @@ function DoctorBasicInfoCard({
   onPreview: (preview: MediaPreviewState) => void;
 }) {
   return (
-    <Card className={`${infoCardClassName} flex min-h-[18rem] flex-col`}>
-      <h2 className={`mb-6 ${cardTitleClassName}`}>의료진정보</h2>
-      <div className="grid min-w-0 flex-1 gap-x-16 gap-y-6 md:grid-cols-2">
-        <div className="space-y-6">
+    <Card className={infoCardClassName}>
+      <h2 className={`mb-5 ${cardTitleClassName}`}>의료진정보</h2>
+      <div className="grid min-w-0 gap-x-8 gap-y-3 md:grid-cols-2">
+        <div className="space-y-3">
           <InfoRow label="병의원" value={detail.hospital_name} />
           <InfoRow label="의료진" value={detail.name} />
           <InfoRow label="직책" value={detail.position} />
           <InfoRow label="성별" value={labelDoctorGender(detail.gender)} />
         </div>
 
-        <div className="space-y-6">
+        <div className="space-y-3">
           <InfoRow label="경력기간" value={formatCareerPeriod(detail.career_started_at)} />
           <InfoRow
             label="의사면허 번호"
@@ -394,9 +396,11 @@ function PreviewButton({
 
 function InfoPanel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <Card className={`${infoCardClassName} min-h-[12rem]`}>
-      <h3 className={`mb-5 ${cardTitleClassName}`}>{title}</h3>
-      {children}
+    <Card className={`${infoCardClassName} flex h-56 min-w-0 flex-col`}>
+      <h3 className={`mb-5 shrink-0 ${cardTitleClassName}`}>{title}</h3>
+      <div className="min-h-0 flex-1 overflow-y-auto" role="region" aria-label={title} tabIndex={0}>
+        {children}
+      </div>
     </Card>
   );
 }

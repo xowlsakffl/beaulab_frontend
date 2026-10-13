@@ -123,7 +123,6 @@ export default function HospitalEvaluationReceiptModal({
                 options={[...HOSPITAL_EVALUATION_RECEIPT_REJECTION_OPTIONS]}
                 onChange={onRejectReasonChange}
                 disabled={rejectInputsDisabled}
-                className="pl-4"
               />
 
               {rejectReason === "OTHER" ? (

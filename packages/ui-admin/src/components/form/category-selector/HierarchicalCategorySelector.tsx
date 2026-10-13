@@ -331,8 +331,18 @@ export function HierarchicalCategorySelector({
         setSearchError(null);
         setIsSearchOpen(false);
       }}
-      className={compactSectionTabs ? "w-max min-w-36 shrink-0 rounded-lg p-0.5" : undefined}
-      tabClassName={compactSectionTabs ? "rounded-md px-3 py-1.5 text-xs whitespace-nowrap" : undefined}
+      className={
+        compactSectionTabs
+          ? sectionTabsVariant === "brand"
+            ? "w-max min-w-36 shrink-0"
+            : "w-max min-w-36 shrink-0 rounded-lg p-0.5"
+          : undefined
+      }
+      tabClassName={
+        compactSectionTabs && sectionTabsVariant !== "brand"
+          ? "rounded-md px-3 py-1.5 text-xs whitespace-nowrap"
+          : "whitespace-nowrap"
+      }
     />
   );
 
@@ -864,16 +874,16 @@ export function HierarchicalCategorySelector({
           {selectedDisplay === "input" ? (
             <div className="space-y-2">
               <p className="text-xs font-medium text-gray-500">{mergedText.selectedTitle}</p>
-              <div className="min-h-11 rounded-lg border border-gray-200 bg-white px-2 py-2">
+              <div className="flex min-h-8 items-center rounded-md border border-gray-200 bg-white px-2.5 py-1">
                 {selectedNodes.length > 0 ? (
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-1.5">
                     {selectedNodes.map((node) => {
                       return (
                         <span
                           key={node.id}
-                          className="inline-flex max-w-full items-center rounded-full bg-brand-50 text-xs font-semibold text-brand-600"
+                          className="inline-flex max-w-full items-center rounded-full bg-brand-50 text-[11px] leading-4 font-semibold text-brand-600"
                         >
-                          <span className="max-w-[15rem] truncate px-2.5 py-1">{getNodeName(node)}</span>
+                          <span className="max-w-[15rem] truncate px-2 py-0.5">{getNodeName(node)}</span>
                           <button
                             type="button"
                             onClick={() => onToggleCategory(node.id, false)}
@@ -887,7 +897,7 @@ export function HierarchicalCategorySelector({
                     })}
                   </div>
                 ) : (
-                  <span className="text-sm text-gray-400">{mergedText.selectedPlaceholder}</span>
+                  <span className="text-[13px] leading-5 text-gray-400">{mergedText.selectedPlaceholder}</span>
                 )}
               </div>
             </div>

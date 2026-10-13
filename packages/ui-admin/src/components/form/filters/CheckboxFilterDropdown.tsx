@@ -5,6 +5,7 @@ import { ChevronDown } from "../../../icons";
 import { Button } from "../../ui/button/Button";
 import { Card } from "../../ui/card/Card";
 import Checkbox from "../input/Checkbox";
+import { compactFilterDropdownStyles } from "./filterDropdownStyles";
 
 export type CheckboxFilterOption = {
   value: string;
@@ -52,10 +53,10 @@ export function CheckboxFilterDropdown({
 }: CheckboxFilterDropdownProps) {
   const selectedCount = selectedValues.length;
   const compact = density === "compact";
-  const optionClassName = compact
-    ? "flex min-h-7 items-center rounded px-2 py-1 hover:bg-gray-50 [&>label]:w-full"
-    : "px-1 py-1 text-sm";
-  const checkboxProps = compact ? { size: "sm" as const, labelClassName: "text-xs font-normal text-gray-700" } : {};
+  const optionClassName = compact ? compactFilterDropdownStyles.option : "px-1 py-1 text-sm";
+  const checkboxProps = compact
+    ? { size: "sm" as const, labelClassName: compactFilterDropdownStyles.checkboxLabel }
+    : {};
   const selectedValueSet = React.useMemo(() => new Set(selectedValues), [selectedValues]);
   const selectedLabels = React.useMemo(
     () => options.filter((option) => selectedValueSet.has(option.value)).map((option) => option.label),
@@ -78,21 +79,25 @@ export function CheckboxFilterDropdown({
         <Button
           type="button"
           variant="outline"
-          size="default"
+          size={compact ? "filter" : "default"}
           onClick={onToggleOpen}
           title={selectionDisplay === "count" && selectedLabels.length > 0 ? selectedLabels.join(", ") : undefined}
           aria-expanded={isOpen}
-          className={`${filterTriggerClass} ${density === "compact" ? "h-8 gap-1.5 rounded-md px-2.5 py-1 text-[13px] shadow-none has-[>svg]:px-2.5" : ""} ${selectionDisplay === "count" && selectedCount > 0 && !isAllSelected ? "border-brand-200 bg-brand-25 text-brand-700" : ""}`}
+          className={`${compact ? compactFilterDropdownStyles.trigger : filterTriggerClass} ${selectionDisplay === "count" && selectedCount > 0 && !isAllSelected ? "border-brand-200 bg-brand-25 text-brand-700" : ""}`}
         >
           <span className="min-w-0 flex-1 truncate text-left">
             {selectedCount > 0 ? resolvedSelectedText : emptyLabel}
           </span>
-          <ChevronDown className={density === "compact" ? "size-3.5 text-gray-400" : "size-4"} />
+          <ChevronDown className={compact ? compactFilterDropdownStyles.chevron : "size-4"} />
         </Button>
 
         {isOpen ? (
           <Card
-            className={`absolute z-20 mt-1 max-h-80 w-full overflow-y-auto rounded-lg shadow-lg ${compact ? "p-1" : "p-2"}`}
+            className={
+              compact
+                ? compactFilterDropdownStyles.panel
+                : "absolute z-20 mt-1 max-h-80 w-full overflow-y-auto rounded-lg p-2 shadow-lg"
+            }
           >
             <div className={optionClassName}>
               <Checkbox {...checkboxProps} label={allLabel} checked={isAllSelected} onChange={onToggleAll} />

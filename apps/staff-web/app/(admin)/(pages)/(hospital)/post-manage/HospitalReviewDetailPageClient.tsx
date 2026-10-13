@@ -81,11 +81,11 @@ export default function HospitalReviewDetailPageClient({ type }: HospitalReviewD
   const reviewVisibilityLocked = isVisibilityLockedByReport(detail.report);
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-4">
       <ActionErrorBanner message={state.actionError} />
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.08fr)_minmax(400px,0.92fr)]">
-        <div className="space-y-6">
+      <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.08fr)_minmax(400px,0.92fr)]">
+        <div className="min-w-0 space-y-4">
           <MemberSummaryCard detail={detail} />
           <HospitalReviewContentCard
             boardTitle={config.title}
@@ -104,7 +104,7 @@ export default function HospitalReviewDetailPageClient({ type }: HospitalReviewD
           />
         </div>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-4">
           <HospitalSummaryCard detail={detail} />
           <CommentsCard
             comments={state.comments}

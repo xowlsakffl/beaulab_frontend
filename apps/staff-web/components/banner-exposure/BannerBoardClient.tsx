@@ -1,5 +1,7 @@
 "use client";
+import { useListFilterDraft } from "@/hooks/common/useListFilterDraft";
 
+import { ListBoard } from "@/components/common/ListBoard";
 import React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { hasPermission } from "@beaulab/auth";
@@ -29,7 +31,13 @@ import { BannerForm } from "./BannerFormClient";
 
 export default function BannerBoardClient({ area = "main" }: { area?: "main" | "other" }) {
   const params = useSearchParams();
-  return <Board key={`${area}:${params}`} area={area} params={new URLSearchParams(params.toString())} />;
+  return (
+    <Board
+      key={`${area}:${params.get("placement") ?? ""}:${params.get("edit") ?? ""}:${params.get("create") ?? ""}`}
+      area={area}
+      params={new URLSearchParams(params.toString())}
+    />
+  );
 }
 
 function Board({ params, area }: { params: URLSearchParams; area: "main" | "other" }) {
@@ -44,7 +52,7 @@ function Board({ params, area }: { params: URLSearchParams; area: "main" | "othe
     start_date: params.get("start_date") ?? "",
     end_date: params.get("end_date") ?? "",
   };
-  const [draft, setDraft] = React.useState(applied);
+  const [draft, setDraft] = useListFilterDraft(applied);
   const page = Math.max(1, Number(params.get("page")) || 1);
   const query = new URLSearchParams({ placement, page: String(page), ...applied });
   const [busy, setBusy] = React.useState(false);
@@ -154,74 +162,82 @@ function Board({ params, area }: { params: URLSearchParams; area: "main" | "othe
           </Button>
         ))}
       </div>
-      <BannerFilterPanel
-        filters={draft}
-        onChange={setDraft}
-        onSearch={() => navigate({ ...draft, q: draft.q.trim(), page: "1" })}
-        onReset={() => navigate({ ...EMPTY_FILTERS, page: "1" })}
-        registration={
-          canCreate
-            ? {
-                label: `${placementLabel} 등록 (${board ? `${board.count}/${board.limit}` : "-/6"})`,
-                disabled,
-                onClick: () => {
-                  setEditingId(null);
-                  setRegisterOpen(true);
-                },
-              }
-            : undefined
-        }
-      />
-      <ActionErrorBanner message={error ?? (board ? resource.error : null)} />
-      {registerOpen ? (
-        <Modal
-          isOpen
-          onClose={() => {
-            if (!registerBusy) setRegisterOpen(false);
+      <ListBoard>
+        <BannerFilterPanel
+          filters={draft}
+          onChange={(next) => {
+            setDraft(next);
+            if (next.q === draft.q && JSON.stringify({ ...next, q: applied.q }) !== JSON.stringify(applied)) {
+              navigate({ ...next, q: applied.q, page: "1" });
+            }
           }}
-          className="max-w-2xl"
-        >
-          <ModalPanel className="flex max-h-[calc(100dvh-2rem)] flex-col">
-            {editingId && (editing.loading || editing.error || !editing.data) ? (
-              <>
-                <ModalHeader>
-                  <ModalTitle>{placementLabel} 수정</ModalTitle>
-                </ModalHeader>
-                <ModalBody>
-                  {editing.loading ? (
-                    <div className="flex justify-center py-10">
-                      <Spinner className="size-8 text-brand-500" />
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      <ActionErrorBanner message={editing.error ?? "상세 정보를 불러오지 못했습니다."} />
-                      <Button type="button" variant="outline" onClick={editing.refresh}>
-                        다시 시도
-                      </Button>
-                    </div>
-                  )}
-                </ModalBody>
-              </>
-            ) : (
-              <BannerForm
-                key={editingId ?? "new"}
-                detail={editing.data ?? undefined}
-                placement={placement}
-                readOnly={editingId !== null ? !canEdit : !canCreate}
-                returnTo={path}
-                onClose={() => setRegisterOpen(false)}
-                onBusyChange={setRegisterBusy}
-                onSaved={() => {
-                  setRegisterOpen(false);
-                  resource.refresh();
-                }}
-              />
-            )}
-          </ModalPanel>
-        </Modal>
-      ) : null}
-      <BannerDataTable {...tableProps} active rows={board?.active ?? []} />
-      <div className="pt-2">
+          onSearch={() => navigate({ ...draft, q: draft.q.trim(), page: "1" })}
+          onReset={() => {
+            setDraft(EMPTY_FILTERS);
+            navigate({ ...EMPTY_FILTERS, page: "1" });
+          }}
+          registration={
+            canCreate
+              ? {
+                  label: `${placementLabel} 등록 (${board ? `${board.count}/${board.limit}` : "-/6"})`,
+                  disabled,
+                  onClick: () => {
+                    setEditingId(null);
+                    setRegisterOpen(true);
+                  },
+                }
+              : undefined
+          }
+        />
+        <ActionErrorBanner message={error ?? (board ? resource.error : null)} />
+        {registerOpen ? (
+          <Modal
+            isOpen
+            onClose={() => {
+              if (!registerBusy) setRegisterOpen(false);
+            }}
+            className="max-w-2xl"
+          >
+            <ModalPanel className="flex max-h-[calc(100dvh-2rem)] flex-col">
+              {editingId && (editing.loading || editing.error || !editing.data) ? (
+                <>
+                  <ModalHeader>
+                    <ModalTitle>{placementLabel} 수정</ModalTitle>
+                  </ModalHeader>
+                  <ModalBody>
+                    {editing.loading ? (
+                      <div className="flex justify-center py-10">
+                        <Spinner className="size-8 text-brand-500" />
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        <ActionErrorBanner message={editing.error ?? "상세 정보를 불러오지 못했습니다."} />
+                        <Button type="button" variant="outline" onClick={editing.refresh}>
+                          다시 시도
+                        </Button>
+                      </div>
+                    )}
+                  </ModalBody>
+                </>
+              ) : (
+                <BannerForm
+                  key={editingId ?? "new"}
+                  detail={editing.data ?? undefined}
+                  placement={placement}
+                  readOnly={editingId !== null ? !canEdit : !canCreate}
+                  returnTo={path}
+                  onClose={() => setRegisterOpen(false)}
+                  onBusyChange={setRegisterBusy}
+                  onSaved={() => {
+                    setRegisterOpen(false);
+                    resource.refresh();
+                  }}
+                />
+              )}
+            </ModalPanel>
+          </Modal>
+        ) : null}
+        <BannerDataTable {...tableProps} active rows={board?.active ?? []} />
         <BannerDataTable
           {...tableProps}
           active={false}
@@ -230,7 +246,7 @@ function Board({ params, area }: { params: URLSearchParams; area: "main" | "othe
           meta={board?.inactive.meta}
           onPage={(value) => navigate({ page: String(value) })}
         />
-      </div>
+      </ListBoard>
       <Modal
         isOpen={pending !== null}
         onClose={() => {

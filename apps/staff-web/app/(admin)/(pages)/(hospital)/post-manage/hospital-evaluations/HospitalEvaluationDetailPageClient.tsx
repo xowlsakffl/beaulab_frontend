@@ -375,20 +375,20 @@ export default function HospitalEvaluationDetailPageClient() {
   const pendingVisibilityMessage = pendingVisibilityChange ? `해당 평가를 ${pendingVisibilityLabel} 하시겠습니까?` : "";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {actionError || historiesError ? (
         <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
           {actionError || historiesError}
         </div>
       ) : null}
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid min-w-0 gap-4 xl:grid-cols-2">
         <HospitalEvaluationMemberSummaryCard detail={detail} />
         <HospitalEvaluationHospitalSummaryCard detail={detail} />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-2">
-        <div className="space-y-6">
+      <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+        <div className="min-w-0 space-y-4">
           <HospitalEvaluationContentCard
             detail={detail}
             receiptButtonLabel={receiptButtonLabel}
@@ -401,8 +401,8 @@ export default function HospitalEvaluationDetailPageClient() {
           />
         </div>
 
-        <div className="space-y-6">
-          <div className="grid gap-6 md:grid-cols-2">
+        <div className="min-w-0 space-y-4">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-4">
             <HospitalEvaluationRatingScoreCard detail={detail} />
             <HospitalEvaluationAssessmentCard assessment={detail.assessment} />
           </div>

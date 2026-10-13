@@ -77,12 +77,12 @@ export function ReportedEvaluationDetailView({
     <ReportedContentDetailLayout
       actionError={actionError}
       topContent={
-        <div className="grid gap-6 xl:grid-cols-2">
+        <div className="grid min-w-0 gap-4 xl:grid-cols-2">
           <ReportedEvaluationMemberSummaryCard detail={detail} />
           <ReportedEvaluationHospitalSummaryCard detail={detail} />
         </div>
       }
-      gridClassName="grid gap-6 xl:grid-cols-2"
+      gridClassName="grid min-w-0 gap-4 xl:grid-cols-2"
       leftContent={
         <ReportedEvaluationContentCard
           detail={detail}
@@ -96,7 +96,7 @@ export function ReportedEvaluationDetailView({
         />
       }
       rightContent={
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-4">
           <ReportedEvaluationRatingScoreCard detail={detail} />
           <ReportedEvaluationAssessmentCard assessment={detail.assessment} />
         </div>

@@ -1,7 +1,6 @@
 "use client";
 
-import { Button, Card, Spinner } from "@beaulab/ui-admin";
-
+import { Button, Card, DataTable, type DataTableColumn } from "@beaulab/ui-admin";
 import { AddCircleButton } from "@/components/common/AddCircleButton";
 
 export type AdminNotesCardItem = {
@@ -21,13 +20,6 @@ type AdminNotesCardProps<TNote extends AdminNotesCardItem> = {
   className?: string;
 };
 
-const stateBoxClassName =
-  "flex min-h-24 items-center justify-center rounded-2xl border border-dashed border-gray-300 bg-gray-50 px-4 py-6 text-center text-sm text-gray-500";
-
-function noteKey(note: AdminNotesCardItem, index: number) {
-  return note.id ?? `${note.created_at ?? "unknown"}-${index}`;
-}
-
 export function AdminNotesCard<TNote extends AdminNotesCardItem>({
   notes,
   loading = false,
@@ -37,46 +29,55 @@ export function AdminNotesCard<TNote extends AdminNotesCardItem>({
   formatDateTime,
   className,
 }: AdminNotesCardProps<TNote>) {
+  const rows = notes.map((note, index) => ({ ...note, rowKey: note.id ?? `${note.created_at ?? "unknown"}-${index}` }));
+  const columns: DataTableColumn<(typeof rows)[number]>[] = [
+    {
+      key: "created_at",
+      header: "일시",
+      headerClassName: "w-32 px-3 text-left",
+      cellClassName: "px-3 text-xs text-gray-600 break-words",
+      render: (note) => formatDateTime(note.created_at),
+    },
+    {
+      key: "creator",
+      header: "담당자",
+      headerClassName: "w-22 px-3 text-left",
+      cellClassName: "px-3 text-xs text-gray-600 break-words",
+      render: (note) => note.creator_name || "-",
+    },
+    {
+      key: "note",
+      header: "내용",
+      cellClassName: "px-3 text-xs text-gray-600 break-words whitespace-pre-wrap",
+      render: (note) => note.note || "-",
+    },
+  ];
   return (
     <Card className={className}>
-      <div className={`relative mb-4 min-h-7 border-b border-gray-200 pb-3 ${onAdd ? "pr-9" : ""}`}>
+      <div className="mb-5 flex min-h-5 items-center justify-between gap-3">
         <h3 className="text-sm font-bold text-gray-900">관리자 메모</h3>
-        {onAdd ? (
-          <AddCircleButton label="관리자 메모 추가" onClick={onAdd} className="absolute -top-1 right-0" />
-        ) : null}
+        {onAdd ? <AddCircleButton label="관리자 메모 추가" onClick={onAdd} /> : null}
       </div>
-
-      {loading ? (
-        <div className={stateBoxClassName}>
-          <Spinner label="관리자 메모를 불러오는 중" className="size-6 text-brand-500" />
+      <div className="max-h-64 overflow-y-auto border-t border-gray-200" aria-busy={loading}>
+        <DataTable
+          variant="embedded"
+          tableClassName="w-full table-fixed"
+          columns={columns}
+          rows={rows}
+          getRowKey={(note) => note.rowKey}
+          loading={loading}
+          skeletonRows={2}
+          error={error}
+          emptyText="등록된 관리자 메모가 없습니다."
+        />
+      </div>
+      {!loading && error && onRetry ? (
+        <div className="flex justify-center pt-3">
+          <Button type="button" size="sm" variant="outline" onClick={onRetry}>
+            다시 시도
+          </Button>
         </div>
-      ) : error ? (
-        <div className="flex min-h-24 flex-col items-center justify-center gap-3 py-6">
-          <p role="alert" className="text-center text-sm text-rose-600">
-            {error}
-          </p>
-          {onRetry ? (
-            <Button type="button" size="sm" variant="outline" onClick={onRetry}>
-              다시 시도
-            </Button>
-          ) : null}
-        </div>
-      ) : notes.length > 0 ? (
-        <div className="max-h-44 min-h-24 space-y-3 overflow-y-auto pr-1">
-          {notes.map((note, index) => (
-            <div
-              key={noteKey(note, index)}
-              className="grid grid-cols-[6.5rem_5rem_minmax(0,1fr)] gap-3 text-xs text-gray-600"
-            >
-              <span>{formatDateTime(note.created_at)}</span>
-              <span>{note.creator_name || "-"}</span>
-              <span className="break-words">{note.note || "-"}</span>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className={stateBoxClassName}>등록된 관리자 메모가 없습니다.</div>
-      )}
+      ) : null}
     </Card>
   );
 }

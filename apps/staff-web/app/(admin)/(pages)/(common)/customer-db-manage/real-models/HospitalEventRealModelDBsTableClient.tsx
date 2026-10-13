@@ -1,5 +1,8 @@
 "use client";
 
+import { useImmediateListFilters, isValidFilterRange } from "@/hooks/common/useImmediateListFilters";
+
+import { ListBoard } from "@/components/common/ListBoard";
 import { useSyncCurrentPageQuery } from "@/hooks/common/useSyncCurrentPageQuery";
 
 import React from "react";
@@ -136,7 +139,19 @@ export default function HospitalEventRealModelDBsTableClient() {
     setIsDatePickerOpen(false);
   };
 
+  const immediateFiltersValid = isValidFilterRange(draftFilters.birthYearMin, draftFilters.birthYearMax);
+  useImmediateListFilters(
+    draftFilters,
+    appliedFilters,
+    (next) => {
+      setPage(1);
+      setAppliedFilters(next);
+    },
+    immediateFiltersValid,
+  );
+
   const applyFilters = () => {
+    if (!immediateFiltersValid) return;
     setPage(1);
     setSearchKeyword(searchInput.trim());
     setAppliedFilters(draftFilters);
@@ -159,36 +174,38 @@ export default function HospitalEventRealModelDBsTableClient() {
 
   return (
     <div className="min-w-0 space-y-4">
-      <HospitalEventRealModelDBsFilterPanel
-        searchInput={searchInput}
-        draftFilters={draftFilters}
-        draftDateRange={draftDateRange}
-        isDatePickerOpen={isDatePickerOpen}
-        datePickerRef={datePickerRef}
-        onSearchChange={setSearchInput}
-        onToggleDatePicker={() => setIsDatePickerOpen((prev) => !prev)}
-        onApplyDateRange={applyDateRange}
-        onApplyDatePreset={applyDatePreset}
-        onBirthYearMinChange={(value) => setDraftFilters((prev) => ({ ...prev, birthYearMin: value }))}
-        onBirthYearMaxChange={(value) => setDraftFilters((prev) => ({ ...prev, birthYearMax: value }))}
-        onGenderChange={(value) => setDraftFilters((prev) => ({ ...prev, gender: value }))}
-        onStatusChange={(value) => setDraftFilters((prev) => ({ ...prev, status: value }))}
-        onApplyFilters={applyFilters}
-        onResetFilters={resetFilters}
-      />
+      <ListBoard>
+        <HospitalEventRealModelDBsFilterPanel
+          searchInput={searchInput}
+          draftFilters={draftFilters}
+          draftDateRange={draftDateRange}
+          isDatePickerOpen={isDatePickerOpen}
+          datePickerRef={datePickerRef}
+          onSearchChange={setSearchInput}
+          onToggleDatePicker={() => setIsDatePickerOpen((prev) => !prev)}
+          onApplyDateRange={applyDateRange}
+          onApplyDatePreset={applyDatePreset}
+          onBirthYearMinChange={(value) => setDraftFilters((prev) => ({ ...prev, birthYearMin: value }))}
+          onBirthYearMaxChange={(value) => setDraftFilters((prev) => ({ ...prev, birthYearMax: value }))}
+          onGenderChange={(value) => setDraftFilters((prev) => ({ ...prev, gender: value }))}
+          onStatusChange={(value) => setDraftFilters((prev) => ({ ...prev, status: value }))}
+          onApplyFilters={applyFilters}
+          onResetFilters={resetFilters}
+        />
 
-      <HospitalEventRealModelDBsDataTable
-        rows={rows}
-        meta={meta}
-        loading={loading}
-        refreshing={refreshing}
-        error={error}
-        sortState={sortState}
-        onToggleSort={toggleSort}
-        onOpenDetail={(row) => router.push(`/customer-db-manage/real-models/${row.id}`)}
+        <HospitalEventRealModelDBsDataTable
+          rows={rows}
+          meta={meta}
+          loading={loading}
+          refreshing={refreshing}
+          error={error}
+          sortState={sortState}
+          onToggleSort={toggleSort}
+          onOpenDetail={(row) => router.push(`/customer-db-manage/real-models/${row.id}`)}
 
-        onGoPage={setPage}
-      />
+          onGoPage={setPage}
+        />
+      </ListBoard>
     </div>
   );
 }

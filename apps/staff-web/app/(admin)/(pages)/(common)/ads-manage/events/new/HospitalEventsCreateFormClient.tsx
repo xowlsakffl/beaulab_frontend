@@ -443,7 +443,7 @@ function HospitalEventsFormClient({
         autoComplete="off"
         onFocus={trackPreviewFocus}
         onChange={trackPreviewFocus}
-        className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(450px,1fr)_minmax(390px,0.9fr)_minmax(280px,0.55fr)]"
+        className="grid min-w-0 items-start gap-4 min-[1200px]:grid-cols-2 min-[1600px]:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.55fr)]"
       >
         <div className="min-w-0 space-y-4">
           <HospitalPickerCard

@@ -1,5 +1,6 @@
 import type { BadgeColor, DatePresetOption } from "@beaulab/ui-admin";
 import type { DateRange } from "react-day-picker";
+import { cycleTableSort } from "@/lib/common/sort";
 
 import {
   STANDARD_DATE_PRESET_OPTIONS,
@@ -82,6 +83,7 @@ export type WalletOperationFilters = {
 export type WalletOperationSortState = {
   field: WalletOperationSortField;
   direction: SortDirection;
+  enabled: boolean;
 };
 
 export type WalletOperationsQuery = {
@@ -124,6 +126,7 @@ export const DEFAULT_WALLET_OPERATION_FILTERS: WalletOperationFilters = {
 export const DEFAULT_WALLET_OPERATION_SORT: WalletOperationSortState = {
   field: "created_at",
   direction: "desc",
+  enabled: false,
 };
 
 export const DEFAULT_WALLET_OPERATION_PER_PAGE = 15;
@@ -214,6 +217,8 @@ export function mapWalletOperationDateRange(
 export function parseWalletOperationsTableState(searchParams: URLSearchParams) {
   const tabParam = searchParams.get("tab") as WalletOperationTypeGroup | null;
   const sortParam = searchParams.get("sort") as WalletOperationSortField | null;
+  const directionParam = searchParams.get("direction");
+  const hasValidSort = Boolean(sortParam && SORT_FIELDS.has(sortParam));
   const startDate = searchParams.get("start_date") ?? "";
   const endDate = searchParams.get("end_date") ?? "";
   const from = parseDateParam(startDate);
@@ -234,8 +239,9 @@ export function parseWalletOperationsTableState(searchParams: URLSearchParams) {
     },
     draftDateRange: dateRange,
     sortState: {
-      field: sortParam && SORT_FIELDS.has(sortParam) ? sortParam : DEFAULT_WALLET_OPERATION_SORT.field,
-      direction: searchParams.get("direction") === "asc" ? ("asc" as const) : ("desc" as const),
+      field: hasValidSort ? (sortParam as WalletOperationSortField) : DEFAULT_WALLET_OPERATION_SORT.field,
+      direction: directionParam === "asc" ? ("asc" as const) : ("desc" as const),
+      enabled: hasValidSort || directionParam === "asc" || directionParam === "desc",
     },
     page: Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1,
   };
@@ -270,15 +276,17 @@ export function buildWalletOperationsQuery({
   return query;
 }
 
-export function buildWalletOperationsQueryString(query: WalletOperationsQuery) {
+export function buildWalletOperationsQueryString(query: WalletOperationsQuery, sortState: WalletOperationSortState) {
   const params = new URLSearchParams();
   if (query.type_group !== "CHARGE") params.set("tab", query.type_group);
   if (query.q) params.set("q", query.q);
   if (query.start_date) params.set("start_date", query.start_date);
   if (query.end_date) params.set("end_date", query.end_date);
   if (query["statuses[]"]?.length) params.set("status", query["statuses[]"].join(","));
-  if (query.sort !== DEFAULT_WALLET_OPERATION_SORT.field) params.set("sort", query.sort);
-  if (query.direction !== DEFAULT_WALLET_OPERATION_SORT.direction) params.set("direction", query.direction);
+  if (sortState.enabled) {
+    params.set("sort", query.sort);
+    params.set("direction", query.direction);
+  }
   if (query.page !== 1) params.set("page", String(query.page));
   return params.toString();
 }
@@ -287,6 +295,5 @@ export function nextWalletOperationSortState(
   current: WalletOperationSortState,
   field: WalletOperationSortField,
 ): WalletOperationSortState {
-  if (current.field !== field) return { field, direction: "desc" };
-  return { field, direction: current.direction === "desc" ? "asc" : "desc" };
+  return cycleTableSort(current, field, DEFAULT_WALLET_OPERATION_SORT);
 }

@@ -1,5 +1,8 @@
 "use client";
 
+import { useImmediateListFilters } from "@/hooks/common/useImmediateListFilters";
+
+import { ListBoard } from "@/components/common/ListBoard";
 import { replaceCurrentPageUrl } from "@/lib/common/navigation/replaceCurrentPageUrl";
 import { useSyncCurrentPageQuery } from "@/hooks/common/useSyncCurrentPageQuery";
 
@@ -150,7 +153,19 @@ export default function NoticesTableClient() {
     return () => document.removeEventListener("mousedown", onOutsideClick);
   }, []);
 
+  const immediateFiltersValid = true;
+  useImmediateListFilters(
+    draftFilters,
+    appliedFilters,
+    (next) => {
+      setPage(1);
+      setAppliedFilters(next);
+    },
+    immediateFiltersValid,
+  );
+
   const applyFilters = React.useCallback(() => {
+    if (!immediateFiltersValid) return;
     setPage(1);
     setSearchKeyword(searchInput.trim());
     setAppliedFilters({
@@ -160,7 +175,7 @@ export default function NoticesTableClient() {
       startDate: draftFilters.startDate,
       endDate: draftFilters.endDate,
     });
-  }, [draftFilters, searchInput]);
+  }, [draftFilters, searchInput, immediateFiltersValid]);
 
   const resetFilters = React.useCallback(() => {
     setPage(1);
@@ -254,65 +269,67 @@ export default function NoticesTableClient() {
 
   return (
     <div className="min-w-0 space-y-4">
-      <NoticesFilterPanel
-        searchInput={searchInput}
-        onSearchChange={setSearchInput}
-        draftStatuses={draftFilters.statuses}
-        draftChannels={draftFilters.channels}
-        draftDateLabel={draftFilters.dateRange}
-        isStatusDropdownOpen={isStatusDropdownOpen}
-        isChannelDropdownOpen={isChannelDropdownOpen}
-        isDatePickerOpen={isDatePickerOpen}
-        statusDropdownRef={statusDropdownRef}
-        channelDropdownRef={channelDropdownRef}
-        datePickerRef={datePickerRef}
-        statusOptions={NOTICE_STATUS_OPTIONS}
-        channelOptions={NOTICE_CHANNEL_OPTIONS}
-        datePresetOptions={DATE_PRESET_OPTIONS}
-        draftDateRange={draftDateRange}
-        onToggleStatusDropdown={() => {
-          setIsChannelDropdownOpen(false);
-          setIsDatePickerOpen(false);
-          setIsStatusDropdownOpen((prev) => !prev);
-        }}
-        onToggleChannelDropdown={() => {
-          setIsStatusDropdownOpen(false);
-          setIsDatePickerOpen(false);
-          setIsChannelDropdownOpen((prev) => !prev);
-        }}
-        onToggleDatePicker={() => {
-          setIsStatusDropdownOpen(false);
-          setIsChannelDropdownOpen(false);
-          setIsDatePickerOpen((prev) => !prev);
-        }}
-        onToggleStatus={handleToggleStatus}
-        onToggleChannel={handleToggleChannel}
-        onToggleAllStatuses={handleToggleAllStatuses}
-        onToggleAllChannels={handleToggleAllChannels}
-        onApplyDateRange={applyDateRange}
-        onApplyDatePreset={applyDatePreset}
-        onApplyFilters={applyFilters}
-        onResetFilters={resetFilters}
-        onOpenCreate={() =>
-          router.push(`/notice-manage/notices/new?returnTo=${encodeURIComponent(buildReturnToPath())}`)
-        }
-      />
+      <ListBoard>
+        <NoticesFilterPanel
+          searchInput={searchInput}
+          onSearchChange={setSearchInput}
+          draftStatuses={draftFilters.statuses}
+          draftChannels={draftFilters.channels}
+          draftDateLabel={draftFilters.dateRange}
+          isStatusDropdownOpen={isStatusDropdownOpen}
+          isChannelDropdownOpen={isChannelDropdownOpen}
+          isDatePickerOpen={isDatePickerOpen}
+          statusDropdownRef={statusDropdownRef}
+          channelDropdownRef={channelDropdownRef}
+          datePickerRef={datePickerRef}
+          statusOptions={NOTICE_STATUS_OPTIONS}
+          channelOptions={NOTICE_CHANNEL_OPTIONS}
+          datePresetOptions={DATE_PRESET_OPTIONS}
+          draftDateRange={draftDateRange}
+          onToggleStatusDropdown={() => {
+            setIsChannelDropdownOpen(false);
+            setIsDatePickerOpen(false);
+            setIsStatusDropdownOpen((prev) => !prev);
+          }}
+          onToggleChannelDropdown={() => {
+            setIsStatusDropdownOpen(false);
+            setIsDatePickerOpen(false);
+            setIsChannelDropdownOpen((prev) => !prev);
+          }}
+          onToggleDatePicker={() => {
+            setIsStatusDropdownOpen(false);
+            setIsChannelDropdownOpen(false);
+            setIsDatePickerOpen((prev) => !prev);
+          }}
+          onToggleStatus={handleToggleStatus}
+          onToggleChannel={handleToggleChannel}
+          onToggleAllStatuses={handleToggleAllStatuses}
+          onToggleAllChannels={handleToggleAllChannels}
+          onApplyDateRange={applyDateRange}
+          onApplyDatePreset={applyDatePreset}
+          onApplyFilters={applyFilters}
+          onResetFilters={resetFilters}
+          onOpenCreate={() =>
+            router.push(`/notice-manage/notices/new?returnTo=${encodeURIComponent(buildReturnToPath())}`)
+          }
+        />
 
-      <NoticesDataTable
-        rows={rows}
-        meta={meta}
-        loading={loading}
-        refreshing={refreshing}
-        error={error}
-        highlightedRowId={highlightedRowId}
-        sortState={sortState}
-        onToggleSort={handleToggleSort}
-        onGoPage={setPage}
-        onRowClick={(row) => {
-          const returnTo = buildReturnToPath();
-          router.push(`/notice-manage/notices/${row.id}?returnTo=${encodeURIComponent(returnTo)}`);
-        }}
-      />
+        <NoticesDataTable
+          rows={rows}
+          meta={meta}
+          loading={loading}
+          refreshing={refreshing}
+          error={error}
+          highlightedRowId={highlightedRowId}
+          sortState={sortState}
+          onToggleSort={handleToggleSort}
+          onGoPage={setPage}
+          onRowClick={(row) => {
+            const returnTo = buildReturnToPath();
+            router.push(`/notice-manage/notices/${row.id}?returnTo=${encodeURIComponent(returnTo)}`);
+          }}
+        />
+      </ListBoard>
     </div>
   );
 }

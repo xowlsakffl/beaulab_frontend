@@ -123,6 +123,7 @@ export function HospitalWalletNoticeModal({
                   setMessageError(null);
                 }}
                 placeholder="문자 내용을 입력해 주세요."
+                className="[&_.tiptap]:text-[13px]"
                 disabled={disabled}
                 error={Boolean(messageError)}
                 hint={messageError ?? undefined}
@@ -146,7 +147,7 @@ export function HospitalWalletNoticeModal({
                   <FormCheckbox
                     id="hospital-wallet-notice-manager"
                     label="담당자 광고 수신번호로 발송"
-                    labelClassName="whitespace-nowrap text-sm font-medium text-gray-800"
+                    labelClassName="text-xs font-semibold text-gray-500"
                     checked={sendToManager}
                     disabled={disabled}
                     onChange={(checked) => {
@@ -163,10 +164,10 @@ export function HospitalWalletNoticeModal({
           </ModalBody>
 
           <ModalFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
+            <Button type="button" variant="outline" size="filter" onClick={onClose} disabled={submitting}>
               취소
             </Button>
-            <Button type="submit" variant="brand" disabled={disabled || selectedRows.length === 0}>
+            <Button type="submit" variant="brand" size="filter" disabled={disabled || selectedRows.length === 0}>
               {submitting ? "발송 요청 중..." : "발송하기"}
             </Button>
           </ModalFooter>

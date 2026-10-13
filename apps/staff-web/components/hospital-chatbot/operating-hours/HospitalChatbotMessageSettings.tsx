@@ -9,7 +9,7 @@ import {
   FormTextArea as TextArea,
   SpinnerBlock,
   Plus,
-  Trash2,
+  DeleteIconButton,
   Hash,
   useGlobalAlert,
 } from "@beaulab/ui-admin";
@@ -275,16 +275,14 @@ export function HospitalChatbotMessageSettings({ mode = "messages" }: { mode?: "
                         }
                       />
                     </div>
-                    <button
+                    <DeleteIconButton
+                      className="self-start"
                       type="button"
-                      className="flex size-9 items-center justify-center self-start rounded-lg text-gray-400 hover:bg-gray-100 hover:text-error-500 focus-visible:ring-2 focus-visible:ring-brand-300 disabled:opacity-40"
                       title="매크로 삭제"
                       aria-label={`매크로 ${index + 1} 삭제`}
                       disabled={saving}
                       onClick={() => setForm({ ...form, macros: form.macros.filter((_, i) => i !== index) })}
-                    >
-                      <Trash2 className="size-4" />
-                    </button>
+                    />
                   </div>
                 ))
               )}

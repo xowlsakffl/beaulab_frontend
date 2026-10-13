@@ -1,3 +1,4 @@
+import { ListFilterPanel, ListSearchInput, ListSearchButton, ListResetButton } from "@/components/common/ListBoard";
 import Link from "next/link";
 import React from "react";
 import type { DateRange } from "react-day-picker";
@@ -5,7 +6,6 @@ import type { DateRange } from "react-day-picker";
 import { Can } from "@/components/common/guard";
 import {
   Button,
-  Card,
   CheckboxFilterDropdown,
   DateRangeFilterDropdown,
   InputField,
@@ -100,139 +100,143 @@ export function DoctorsFilterPanel({
   onResetFilters,
 }: DoctorsFilterPanelProps) {
   const inlineLabelClass = "staff-filter-inline-label";
-  const filterRowClass = "staff-filter-row";
   const metricMin = Number(draftFilters.metricMin);
   const metricMax = Number(draftFilters.metricMax);
   const isMetricRangeInvalid = draftFilters.metricMin !== "" && draftFilters.metricMax !== "" && metricMax < metricMin;
 
   return (
-    <Card className="min-w-0 rounded-xl p-3">
-      <div className="grid min-w-0 gap-x-4 gap-y-3 md:grid-cols-2 xl:grid-cols-6">
-        <div className={`${filterRowClass} md:col-span-2 xl:col-span-2`}>
-          <span className={inlineLabelClass}>기간</span>
-          <DateRangeFilterDropdown
-            label="기간"
-            hideLabel
-            containerRef={datePickerRef}
-            value={draftFilters.dateRange}
-            placeholder="등록일 기간 선택"
-            selected={draftDateRange}
-            isOpen={isDatePickerOpen}
-            presetOptions={DATE_PRESET_OPTIONS}
-            onToggleOpen={onToggleDatePicker}
-            onSelect={(nextRange) => onApplyDateRange("created", nextRange)}
-            onPresetSelect={(presetKey) => onApplyDatePreset("created", presetKey as DatePresetKey)}
-            onReset={() => {
-              onApplyDateRange("created", undefined);
-              onToggleDatePicker();
-            }}
-            onConfirm={onToggleDatePicker}
-          />
-        </div>
-
-        <div className={filterRowClass}>
-          <span className={inlineLabelClass}>전문의</span>
-          <CheckboxFilterDropdown
-            label="전문의"
-            hideLabel
-            containerRef={specialistFieldDropdownRef}
-            selectedValues={draftFilters.specialistFields}
-            options={[...DOCTOR_SPECIALIST_FIELD_OPTIONS]}
-            isOpen={isSpecialistFieldDropdownOpen}
-            onToggleOpen={onToggleSpecialistFieldDropdown}
-            onToggleValue={onToggleSpecialistField}
-            onToggleAll={onToggleAllSpecialistField}
-          />
-        </div>
-
-        <div className={filterRowClass}>
-          <span className={inlineLabelClass}>진료분야</span>
-          <CheckboxFilterDropdown
-            label="진료분야"
-            hideLabel
-            containerRef={categoryDropdownRef}
-            selectedValues={draftFilters.categoryIds}
-            options={categoryOptions}
-            isOpen={isCategoryDropdownOpen}
-            onToggleOpen={onToggleCategoryDropdown}
-            onToggleValue={onToggleCategory}
-            onToggleAll={onToggleAllCategory}
-          />
-        </div>
-
-        <div className={filterRowClass}>
-          <span className={inlineLabelClass}>직책</span>
-          <CheckboxFilterDropdown
-            label="직책"
-            hideLabel
-            containerRef={positionDropdownRef}
-            selectedValues={draftFilters.positions}
-            options={DOCTOR_POSITION_OPTIONS}
-            isOpen={isPositionDropdownOpen}
-            onToggleOpen={onTogglePositionDropdown}
-            onToggleValue={onTogglePosition}
-            onToggleAll={onToggleAllPosition}
-          />
-        </div>
-
-        <div className={filterRowClass}>
-          <span className={inlineLabelClass}>검수상태</span>
-          <CheckboxFilterDropdown
-            label="검수상태"
-            hideLabel
-            containerRef={approvalStatusDropdownRef}
-            selectedValues={draftFilters.approvalStatuses}
-            options={DOCTOR_APPROVAL_STATUS_OPTIONS}
-            isOpen={isApprovalStatusDropdownOpen}
-            onToggleOpen={onToggleApprovalStatusDropdown}
-            onToggleValue={onToggleApprovalStatus}
-            onToggleAll={onToggleAllApprovalStatus}
-          />
-        </div>
-
-        <div className={`${filterRowClass} md:col-span-2 xl:col-span-2`}>
-          <span className={inlineLabelClass}>지표</span>
-          <div className="grid min-w-0 flex-1 grid-cols-[minmax(7rem,0.9fr)_minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
-            <div className="min-w-0">
-              <Select
-                value={draftFilters.metric}
-                options={[...DOCTOR_METRIC_OPTIONS]}
-                showPlaceholderOption={false}
-                onChange={onMetricChange}
-                className=""
-              />
-            </div>
-            <div className="min-w-0">
-              <InputField
-                type="number"
-                min="0"
-                value={draftFilters.metricMin}
-                onChange={(event) => onMetricMinChange(event.target.value.replace(/\D/g, ""))}
-                placeholder="1"
-                className="bg-white"
-                error={isMetricRangeInvalid}
-              />
-            </div>
-            <span className="text-sm text-gray-400">~</span>
-            <div className="min-w-0">
-              <InputField
-                type="number"
-                min="0"
-                value={draftFilters.metricMax}
-                onChange={(event) => onMetricMaxChange(event.target.value.replace(/\D/g, ""))}
-                placeholder="500"
-                className="bg-white"
-                error={isMetricRangeInvalid}
-              />
+    <ListFilterPanel>
+      <div className="staff-list-filter-layout staff-list-filter-layout-content">
+        <div role="group" aria-label="목록 필터" className="staff-list-filter-fields staff-list-filter-fields-content">
+          <div className="staff-content-filter-period staff-filter-row">
+            <span className={inlineLabelClass}>기간</span>
+            <DateRangeFilterDropdown
+              label="기간"
+              hideLabel
+              containerRef={datePickerRef}
+              value={draftFilters.dateRange}
+              selected={draftDateRange}
+              isOpen={isDatePickerOpen}
+              presetOptions={DATE_PRESET_OPTIONS}
+              onToggleOpen={onToggleDatePicker}
+              onSelect={(nextRange) => onApplyDateRange("created", nextRange)}
+              onPresetSelect={(presetKey) => onApplyDatePreset("created", presetKey as DatePresetKey)}
+              onReset={() => {
+                onApplyDateRange("created", undefined);
+                onToggleDatePicker();
+              }}
+              onConfirm={onToggleDatePicker}
+            />
+          </div>
+          <div className="staff-content-filter-category staff-filter-row">
+            <span className={inlineLabelClass}>전문의</span>
+            <CheckboxFilterDropdown
+              label="전문의"
+              hideLabel
+              containerRef={specialistFieldDropdownRef}
+              selectedValues={draftFilters.specialistFields}
+              options={[...DOCTOR_SPECIALIST_FIELD_OPTIONS]}
+              isOpen={isSpecialistFieldDropdownOpen}
+              onToggleOpen={onToggleSpecialistFieldDropdown}
+              onToggleValue={onToggleSpecialistField}
+              onToggleAll={onToggleAllSpecialistField}
+              selectionDisplay="count"
+            />
+          </div>
+          <div className="staff-content-filter-visibility staff-filter-row">
+            <span className={inlineLabelClass}>진료분야</span>
+            <CheckboxFilterDropdown
+              label="진료분야"
+              hideLabel
+              containerRef={categoryDropdownRef}
+              selectedValues={draftFilters.categoryIds}
+              options={categoryOptions}
+              isOpen={isCategoryDropdownOpen}
+              onToggleOpen={onToggleCategoryDropdown}
+              onToggleValue={onToggleCategory}
+              onToggleAll={onToggleAllCategory}
+              selectionDisplay="count"
+            />
+          </div>
+          <div className="staff-content-filter-secondary staff-filter-row">
+            <span className={inlineLabelClass}>직책</span>
+            <CheckboxFilterDropdown
+              label="직책"
+              hideLabel
+              containerRef={positionDropdownRef}
+              selectedValues={draftFilters.positions}
+              options={DOCTOR_POSITION_OPTIONS}
+              isOpen={isPositionDropdownOpen}
+              onToggleOpen={onTogglePositionDropdown}
+              onToggleValue={onTogglePosition}
+              onToggleAll={onToggleAllPosition}
+              selectionDisplay="count"
+            />
+          </div>
+          <div className="staff-content-filter-status staff-filter-row">
+            <span className={inlineLabelClass}>검수상태</span>
+            <CheckboxFilterDropdown
+              label="검수상태"
+              hideLabel
+              containerRef={approvalStatusDropdownRef}
+              selectedValues={draftFilters.approvalStatuses}
+              options={DOCTOR_APPROVAL_STATUS_OPTIONS}
+              isOpen={isApprovalStatusDropdownOpen}
+              onToggleOpen={onToggleApprovalStatusDropdown}
+              onToggleValue={onToggleApprovalStatus}
+              onToggleAll={onToggleAllApprovalStatus}
+              selectionDisplay="count"
+            />
+          </div>
+          <div className="staff-content-filter-metric staff-filter-row">
+            <span className={inlineLabelClass}>지표</span>
+            <div className="grid min-w-0 flex-1 grid-cols-[minmax(7rem,0.9fr)_minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+              <div className="min-w-0">
+                <Select
+                  value={draftFilters.metric}
+                  options={[...DOCTOR_METRIC_OPTIONS]}
+                  showPlaceholderOption={false}
+                  onChange={onMetricChange}
+                  className=""
+                />
+              </div>
+              <div className="min-w-0">
+                <InputField
+                  type="number"
+                  min="0"
+                  value={draftFilters.metricMin}
+                  onChange={(event) => onMetricMinChange(event.target.value.replace(/\D/g, ""))}
+                  placeholder="1"
+                  className="bg-white"
+                  error={isMetricRangeInvalid}
+                />
+              </div>
+              <span className="text-sm text-gray-400">~</span>
+              <div className="min-w-0">
+                <InputField
+                  type="number"
+                  min="0"
+                  value={draftFilters.metricMax}
+                  onChange={(event) => onMetricMaxChange(event.target.value.replace(/\D/g, ""))}
+                  placeholder="500"
+                  className="bg-white"
+                  error={isMetricRangeInvalid}
+                />
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="flex min-w-0 flex-col gap-3 py-1.5 md:col-span-2 xl:col-span-4 sm:flex-row sm:items-center">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            <span className={inlineLabelClass}>검색</span>
+          <div className="staff-list-filter-error" role="alert">
+            {isMetricRangeInvalid ? (
+              <p className="text-xs text-error-500">지표 최대값은 최소값 이상이어야 합니다.</p>
+            ) : null}
+          </div>
+        </div>
+        <div className="staff-list-filter-search">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <span className="sr-only">검색</span>
             <div className="min-w-0 flex-1">
-              <InputField
+              <ListSearchInput
                 value={searchInput}
                 onChange={(event) => onSearchChange(event.target.value)}
                 onKeyDown={(event) => {
@@ -249,19 +253,21 @@ export function DoctorsFilterPanel({
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-            <Button
+            <ListSearchButton
               type="button"
               variant="brand"
               onClick={onApplyFilters}
               size="filter"
               className="shrink-0"
               disabled={isMetricRangeInvalid}
-            >
-              검색
-            </Button>
-            <Button type="button" variant="brandOutline" size="filter" onClick={onResetFilters} className="shrink-0">
-              검색 초기화
-            </Button>
+            />
+            <ListResetButton
+              type="button"
+              variant="brandOutline"
+              size="filter"
+              onClick={onResetFilters}
+              className="shrink-0"
+            />
             <Can permission="beaulab.doctor.create">
               <Link href="/hospital-manage/doctors/new">
                 <Button type="button" variant="brand" size="filter">
@@ -272,10 +278,7 @@ export function DoctorsFilterPanel({
             </Can>
           </div>
         </div>
-        {isMetricRangeInvalid ? (
-          <p className="col-span-full text-right text-xs text-error-500">지표 최대값은 최소값 이상이어야 합니다.</p>
-        ) : null}
       </div>
-    </Card>
+    </ListFilterPanel>
   );
 }

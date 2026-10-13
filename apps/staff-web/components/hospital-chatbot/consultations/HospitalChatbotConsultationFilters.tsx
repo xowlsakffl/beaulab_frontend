@@ -77,7 +77,6 @@ export function HospitalChatbotConsultationFilters({
           hideLabel
           containerRef={datePickerRef}
           value={formatDateRange(range)}
-          placeholder="기간 선택"
           selected={range}
           isOpen={datePickerOpen}
           presetOptions={STANDARD_DATE_PRESET_OPTIONS}

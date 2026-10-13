@@ -1,4 +1,6 @@
 "use client";
+import { useImmediateListFilters } from "@/hooks/common/useImmediateListFilters";
+import { ListBoard } from "@/components/common/ListBoard";
 import React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { hasPermission } from "@beaulab/auth";
@@ -17,7 +19,7 @@ import {
   useGlobalAlert,
   type DataTableColumn,
 } from "@beaulab/ui-admin";
-import { Trash2 } from "@beaulab/ui-admin";
+import { DeleteIconButton } from "@beaulab/ui-admin";
 import { getSession } from "@/lib/common/auth/session";
 import { api } from "@/lib/common/api";
 import { useListData } from "@/hooks/common/useListData";
@@ -44,6 +46,23 @@ export function StaffList() {
   const { showAlert } = useGlobalAlert();
   const [query, setQuery] = React.useState(() => parseStaffQuery(new URLSearchParams(params.toString())));
   const [draft, setDraft] = React.useState(query);
+  useImmediateListFilters(
+    {
+      roles: draft.roles,
+      statuses: draft.statuses,
+      date_field: draft.date_field,
+      date_from: draft.date_from,
+      date_to: draft.date_to,
+    },
+    {
+      roles: query.roles,
+      statuses: query.statuses,
+      date_field: query.date_field,
+      date_from: query.date_from,
+      date_to: query.date_to,
+    },
+    (next) => setQuery((current) => ({ ...current, ...next, page: 1 })),
+  );
   const [tab, setTab] = React.useState(params.get("tab") === "roles" ? "roles" : "list");
   const [deleting, setDeleting] = React.useState<StaffRow | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -128,19 +147,16 @@ export function StaffList() {
       cellClassName: "px-2 py-4 text-start align-top",
       render: (row) =>
         canDelete && (
-          <button
+          <DeleteIconButton
             type="button"
             aria-label={`${row.name} 삭제`}
             title="직원 삭제"
-            className="rounded p-1.5 text-gray-400 hover:bg-error-50 hover:text-error-500"
             onClick={(event) => {
               event.stopPropagation();
               setDeleting(row);
               setDeleteError(null);
             }}
-          >
-            <Trash2 className="size-4" />
-          </button>
+          />
         ),
     },
   ];
@@ -187,33 +203,37 @@ export function StaffList() {
         <StaffTemplates />
       ) : (
         <>
-          <StaffFilters
-            value={draft}
-            onChange={setDraft}
-            onSearch={() => setQuery({ ...draft, page: 1 })}
-            onReset={() => {
-              setQuery(DEFAULT_QUERY);
-              setDraft(DEFAULT_QUERY);
-            }}
-            onCreate={
-              canCreate ? () => router.push(`${STAFF_BASE}/create?returnTo=${encodeURIComponent(returnTo)}`) : undefined
-            }
-          />
-          <DataTable
-            columns={columns}
-            rows={rows}
-            getRowKey={(row) => row.id}
-            tableClassName="w-full min-w-[1280px]"
-            loading={loading}
-            refreshing={refreshing}
-            loadingVariant="spinner"
-            error={error}
-            meta={meta}
-            onGoPage={(page) => setQuery({ ...query, page })}
-            onRowClick={(row) => router.push(`${STAFF_BASE}/${row.id}/edit?returnTo=${encodeURIComponent(returnTo)}`)}
-            getRowClassName={(row) => (String(row.id) === params.get("highlight") ? "bg-brand-50" : undefined)}
-            emptyText="조건에 맞는 직원이 없습니다."
-          />
+          <ListBoard>
+            <StaffFilters
+              value={draft}
+              onChange={setDraft}
+              onSearch={() => setQuery((current) => ({ ...current, search: draft.search.trim(), page: 1 }))}
+              onReset={() => {
+                setQuery(DEFAULT_QUERY);
+                setDraft(DEFAULT_QUERY);
+              }}
+              onCreate={
+                canCreate
+                  ? () => router.push(`${STAFF_BASE}/create?returnTo=${encodeURIComponent(returnTo)}`)
+                  : undefined
+              }
+            />
+            <DataTable
+              columns={columns}
+              rows={rows}
+              getRowKey={(row) => row.id}
+              tableClassName="w-full min-w-[1280px]"
+              loading={loading}
+              refreshing={refreshing}
+              loadingVariant="spinner"
+              error={error}
+              meta={meta}
+              onGoPage={(page) => setQuery({ ...query, page })}
+              onRowClick={(row) => router.push(`${STAFF_BASE}/${row.id}/edit?returnTo=${encodeURIComponent(returnTo)}`)}
+              getRowClassName={(row) => (String(row.id) === params.get("highlight") ? "bg-brand-50" : undefined)}
+              emptyText="조건에 맞는 직원이 없습니다."
+            />
+          </ListBoard>
         </>
       )}
       <Modal

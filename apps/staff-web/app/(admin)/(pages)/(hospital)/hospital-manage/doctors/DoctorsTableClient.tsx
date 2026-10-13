@@ -1,5 +1,8 @@
 "use client";
 
+import { useImmediateListFilters, isValidFilterRange } from "@/hooks/common/useImmediateListFilters";
+
+import { ListBoard } from "@/components/common/ListBoard";
 import { replaceCurrentPageUrl } from "@/lib/common/navigation/replaceCurrentPageUrl";
 import { useSyncCurrentPageQuery } from "@/hooks/common/useSyncCurrentPageQuery";
 
@@ -223,7 +226,19 @@ export default function DoctorsTableClient() {
     return () => document.removeEventListener("mousedown", onOutsideClick);
   }, []);
 
+  const immediateFiltersValid = isValidFilterRange(draftFilters.metricMin, draftFilters.metricMax);
+  useImmediateListFilters(
+    draftFilters,
+    appliedFilters,
+    (next) => {
+      setPage(1);
+      setAppliedFilters(next);
+    },
+    immediateFiltersValid,
+  );
+
   const applyFilters = React.useCallback(() => {
+    if (!immediateFiltersValid) return;
     setPage(1);
     setSearchKeyword(searchInput.trim());
     setAppliedFilters({
@@ -238,7 +253,7 @@ export default function DoctorsTableClient() {
       startDate: draftFilters.startDate,
       endDate: draftFilters.endDate,
     });
-  }, [draftFilters, searchInput]);
+  }, [draftFilters, searchInput, immediateFiltersValid]);
 
   const resetFilters = React.useCallback(() => {
     setDraftFilters(DEFAULT_FILTERS);
@@ -356,110 +371,112 @@ export default function DoctorsTableClient() {
 
   return (
     <div className="min-w-0 space-y-4">
-      <DoctorsFilterPanel
-        draftFilters={draftFilters}
-        draftDateRange={draftDateRange}
-        isApprovalStatusDropdownOpen={isApprovalStatusDropdownOpen}
-        isPositionDropdownOpen={isPositionDropdownOpen}
-        isSpecialistFieldDropdownOpen={isSpecialistFieldDropdownOpen}
-        isCategoryDropdownOpen={isCategoryDropdownOpen}
-        isDatePickerOpen={isDatePickerOpen}
-        approvalStatusDropdownRef={approvalStatusDropdownRef}
-        positionDropdownRef={positionDropdownRef}
-        specialistFieldDropdownRef={specialistFieldDropdownRef}
-        categoryDropdownRef={categoryDropdownRef}
-        datePickerRef={datePickerRef}
-        categoryOptions={categoryOptions}
-        searchInput={searchInput}
-        onSearchChange={setSearchInput}
-        onToggleApprovalStatusDropdown={() => {
-          const wasOpen = isApprovalStatusDropdownOpen;
-          closeDropdowns();
-          setIsApprovalStatusDropdownOpen(!wasOpen);
-        }}
-        onTogglePositionDropdown={() => {
-          const wasOpen = isPositionDropdownOpen;
-          closeDropdowns();
-          setIsPositionDropdownOpen(!wasOpen);
-        }}
-        onToggleSpecialistFieldDropdown={() => {
-          const wasOpen = isSpecialistFieldDropdownOpen;
-          closeDropdowns();
-          setIsSpecialistFieldDropdownOpen(!wasOpen);
-        }}
-        onToggleCategoryDropdown={() => {
-          const wasOpen = isCategoryDropdownOpen;
-          closeDropdowns();
-          setIsCategoryDropdownOpen(!wasOpen);
-        }}
-        onToggleDatePicker={() => {
-          const wasOpen = isDatePickerOpen;
-          closeDropdowns();
-          setIsDatePickerOpen(!wasOpen);
-        }}
-        onToggleApprovalStatus={toggleApprovalStatus}
-        onTogglePosition={togglePosition}
-        onToggleSpecialistField={toggleSpecialistField}
-        onToggleCategory={toggleCategory}
-        onToggleAllApprovalStatus={() =>
-          setDraftFilters((prev) => ({
-            ...prev,
-            approvalStatuses:
-              prev.approvalStatuses.length === DOCTOR_APPROVAL_STATUS_OPTIONS.length
-                ? []
-                : DOCTOR_APPROVAL_STATUS_OPTIONS.map((item) => item.value),
-          }))
-        }
-        onToggleAllPosition={() =>
-          setDraftFilters((prev) => ({
-            ...prev,
-            positions:
-              prev.positions.length === DOCTOR_POSITION_OPTIONS.length
-                ? []
-                : DOCTOR_POSITION_OPTIONS.map((item) => item.value),
-          }))
-        }
-        onToggleAllSpecialistField={() =>
-          setDraftFilters((prev) => ({
-            ...prev,
-            specialistFields:
-              prev.specialistFields.length === DOCTOR_SPECIALIST_FIELD_OPTIONS.length
-                ? []
-                : DOCTOR_SPECIALIST_FIELD_OPTIONS.map((item) => item.value),
-          }))
-        }
-        onToggleAllCategory={() =>
-          setDraftFilters((prev) => ({
-            ...prev,
-            categoryIds:
-              prev.categoryIds.length === categoryOptions.length ? [] : categoryOptions.map((item) => item.value),
-          }))
-        }
-        onMetricChange={(value) => setDraftFilters((prev) => ({ ...prev, metric: value }))}
-        onMetricMinChange={(value) => setDraftFilters((prev) => ({ ...prev, metricMin: value }))}
-        onMetricMaxChange={(value) => setDraftFilters((prev) => ({ ...prev, metricMax: value }))}
-        onApplyDateRange={(key, nextRange) => applyDateRange(key, nextRange)}
-        onApplyDatePreset={applyDatePreset}
-        onApplyFilters={applyFilters}
-        onResetFilters={resetFilters}
-      />
+      <ListBoard>
+        <DoctorsFilterPanel
+          draftFilters={draftFilters}
+          draftDateRange={draftDateRange}
+          isApprovalStatusDropdownOpen={isApprovalStatusDropdownOpen}
+          isPositionDropdownOpen={isPositionDropdownOpen}
+          isSpecialistFieldDropdownOpen={isSpecialistFieldDropdownOpen}
+          isCategoryDropdownOpen={isCategoryDropdownOpen}
+          isDatePickerOpen={isDatePickerOpen}
+          approvalStatusDropdownRef={approvalStatusDropdownRef}
+          positionDropdownRef={positionDropdownRef}
+          specialistFieldDropdownRef={specialistFieldDropdownRef}
+          categoryDropdownRef={categoryDropdownRef}
+          datePickerRef={datePickerRef}
+          categoryOptions={categoryOptions}
+          searchInput={searchInput}
+          onSearchChange={setSearchInput}
+          onToggleApprovalStatusDropdown={() => {
+            const wasOpen = isApprovalStatusDropdownOpen;
+            closeDropdowns();
+            setIsApprovalStatusDropdownOpen(!wasOpen);
+          }}
+          onTogglePositionDropdown={() => {
+            const wasOpen = isPositionDropdownOpen;
+            closeDropdowns();
+            setIsPositionDropdownOpen(!wasOpen);
+          }}
+          onToggleSpecialistFieldDropdown={() => {
+            const wasOpen = isSpecialistFieldDropdownOpen;
+            closeDropdowns();
+            setIsSpecialistFieldDropdownOpen(!wasOpen);
+          }}
+          onToggleCategoryDropdown={() => {
+            const wasOpen = isCategoryDropdownOpen;
+            closeDropdowns();
+            setIsCategoryDropdownOpen(!wasOpen);
+          }}
+          onToggleDatePicker={() => {
+            const wasOpen = isDatePickerOpen;
+            closeDropdowns();
+            setIsDatePickerOpen(!wasOpen);
+          }}
+          onToggleApprovalStatus={toggleApprovalStatus}
+          onTogglePosition={togglePosition}
+          onToggleSpecialistField={toggleSpecialistField}
+          onToggleCategory={toggleCategory}
+          onToggleAllApprovalStatus={() =>
+            setDraftFilters((prev) => ({
+              ...prev,
+              approvalStatuses:
+                prev.approvalStatuses.length === DOCTOR_APPROVAL_STATUS_OPTIONS.length
+                  ? []
+                  : DOCTOR_APPROVAL_STATUS_OPTIONS.map((item) => item.value),
+            }))
+          }
+          onToggleAllPosition={() =>
+            setDraftFilters((prev) => ({
+              ...prev,
+              positions:
+                prev.positions.length === DOCTOR_POSITION_OPTIONS.length
+                  ? []
+                  : DOCTOR_POSITION_OPTIONS.map((item) => item.value),
+            }))
+          }
+          onToggleAllSpecialistField={() =>
+            setDraftFilters((prev) => ({
+              ...prev,
+              specialistFields:
+                prev.specialistFields.length === DOCTOR_SPECIALIST_FIELD_OPTIONS.length
+                  ? []
+                  : DOCTOR_SPECIALIST_FIELD_OPTIONS.map((item) => item.value),
+            }))
+          }
+          onToggleAllCategory={() =>
+            setDraftFilters((prev) => ({
+              ...prev,
+              categoryIds:
+                prev.categoryIds.length === categoryOptions.length ? [] : categoryOptions.map((item) => item.value),
+            }))
+          }
+          onMetricChange={(value) => setDraftFilters((prev) => ({ ...prev, metric: value }))}
+          onMetricMinChange={(value) => setDraftFilters((prev) => ({ ...prev, metricMin: value }))}
+          onMetricMaxChange={(value) => setDraftFilters((prev) => ({ ...prev, metricMax: value }))}
+          onApplyDateRange={(key, nextRange) => applyDateRange(key, nextRange)}
+          onApplyDatePreset={applyDatePreset}
+          onApplyFilters={applyFilters}
+          onResetFilters={resetFilters}
+        />
 
-      <DoctorsDataTable
-        rows={rows}
-        meta={meta}
-        loading={loading}
-        refreshing={refreshing}
-        error={error}
-        highlightedRowId={highlightedRowId}
-        sortState={sortState}
-        onToggleSort={toggleSort}
+        <DoctorsDataTable
+          rows={rows}
+          meta={meta}
+          loading={loading}
+          refreshing={refreshing}
+          error={error}
+          highlightedRowId={highlightedRowId}
+          sortState={sortState}
+          onToggleSort={toggleSort}
 
-        onGoPage={(nextPage) => setPage(nextPage)}
-        onRowClick={(row) => {
-          const returnTo = buildReturnToPath();
-          router.push(`/hospital-manage/doctors/${row.id}?returnTo=${encodeURIComponent(returnTo)}`);
-        }}
-      />
+          onGoPage={(nextPage) => setPage(nextPage)}
+          onRowClick={(row) => {
+            const returnTo = buildReturnToPath();
+            router.push(`/hospital-manage/doctors/${row.id}?returnTo=${encodeURIComponent(returnTo)}`);
+          }}
+        />
+      </ListBoard>
     </div>
   );
 }

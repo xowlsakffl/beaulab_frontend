@@ -176,7 +176,10 @@ export function CategoryDoctorPickerCard({
     },
     ...doctors
       .filter((doctor) => !selectedDoctorIds.has(doctor.id) || doctor.id === currentId)
-      .map((doctor) => ({ value: String(doctor.id), label: doctor.name })),
+      .map((doctor) => ({
+        value: String(doctor.id),
+        label: doctor.position ? `${doctor.name} (${doctor.position})` : doctor.name,
+      })),
   ];
 
   return (
@@ -199,7 +202,7 @@ export function CategoryDoctorPickerCard({
         initialSectionKey="surgery"
         sectionTabsPlacement="header"
         compactSectionTabs
-        sectionTabsVariant="buttons"
+        sectionTabsVariant="brand"
         columnTitlePlacement="outside"
         searchMode="dropdown"
         showSearchTitle={false}
@@ -211,10 +214,11 @@ export function CategoryDoctorPickerCard({
         afterColumns={
           <div className="flex items-center gap-4 pt-1">
             <FormCheckbox
+              size="sm"
+              labelClassName="text-xs font-medium text-gray-700"
               checked={isMaleTargeted}
               onChange={onMaleTargetedChange}
               label="남자성형 이벤트"
-              className="size-4 rounded-sm"
             />
             <span className="text-xs text-gray-500">남성 대상 이벤트일 경우만 선택해주세요.</span>
           </div>
@@ -249,7 +253,7 @@ export function CategoryDoctorPickerCard({
           ))}
         </div>
       ) : (
-        <div className="mt-3 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-400">
+        <div className="mt-3 flex h-8 items-center rounded-md border border-gray-200 bg-white px-2.5 text-[13px] text-gray-400">
           {!hospitalId
             ? "병의원을 먼저 선택해 주세요."
             : isLoading

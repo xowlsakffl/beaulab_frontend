@@ -153,10 +153,10 @@ export function EventInfoCard({
   return (
     <>
       <Card className={cardClassName}>
-        <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div className="mb-5 flex flex-wrap items-center gap-3">
           <h3 className="text-sm font-bold text-gray-900">이벤트 정보</h3>
           <SegmentedTabs
-            variant="buttons"
+            variant="brand"
             items={[
               { value: "IMAGE", label: "이미지 등록" },
               { value: "TEXT", label: "텍스트 등록" },
@@ -166,7 +166,7 @@ export function EventInfoCard({
               onFieldChange("event_type", value as HospitalEventType);
             }}
             className="w-max"
-            tabClassName="whitespace-nowrap rounded-md px-3 py-1.5 text-xs"
+            tabClassName="whitespace-nowrap"
           />
           <HelpPopover label="이벤트 등록 방식 안내">
             <div className="space-y-2">
@@ -232,6 +232,8 @@ export function EventInfoCard({
                 triggerClassName={inputClassName}
               />
               <FormCheckbox
+                size="sm"
+                labelClassName="text-xs font-medium text-gray-700"
                 checked={form.is_event_period_unlimited}
                 onChange={(checked) => {
                   onFieldChange("is_event_period_unlimited", checked);
@@ -244,32 +246,31 @@ export function EventInfoCard({
             </div>
           </InlineField>
 
-          <div className="rounded-xl border border-gray-200 bg-white px-4 py-4">
+          <div className="space-y-4">
             <div className="space-y-3">
-              <div className="grid h-6 grid-cols-[7rem_minmax(0,1fr)] items-center gap-3">
+              <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-start gap-3">
                 <FormCheckbox
+                  size="sm"
+                  labelClassName="text-xs font-medium text-gray-700"
                   checked={form.is_vat_included}
                   onChange={(checked) => onFieldChange("is_vat_included", checked)}
                   label="VAT 포함"
-                  className="size-4 rounded-full"
                 />
-                <span className="text-xs leading-5 whitespace-nowrap text-gray-500">
-                  부가가치세는 할인 금액에 반드시 포함해 주세요.
-                </span>
+                <span className="text-xs leading-5 text-gray-500">부가가치세는 할인 금액에 반드시 포함해 주세요.</span>
               </div>
-              <div className="grid h-6 grid-cols-[7rem_minmax(0,1fr)] items-center gap-3">
+              <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-start gap-3">
                 <FormCheckbox
+                  size="sm"
+                  labelClassName="text-xs font-medium text-gray-700"
                   checked={!form.is_vat_included}
                   onChange={(checked) => onFieldChange("is_vat_included", !checked)}
                   label="VAT 비대상"
-                  className="size-4 rounded-full"
                 />
-                <span className="text-xs leading-5 whitespace-nowrap text-gray-500">
+                <span className="text-xs leading-5 text-gray-500">
                   실비·건강보험은 진료(치료)에 해당하는 경우에만 적용 가능합니다.
                 </span>
               </div>
             </div>
-            <div className="my-4 h-px bg-gray-200" />
             <div className="space-y-3">
               <p className="text-xs text-gray-500">
                 * 실비보험·건강보험 등 치료 목적이 아닌 경우에는 일괄 VAT 포함을 선택해 주세요.
@@ -294,7 +295,7 @@ export function EventInfoCard({
                     onChange={(value) => onFieldChange("event_price", value)}
                     error={Boolean(errors.event_price || eventPriceError)}
                   />
-                  <div className="flex h-11 items-center justify-center rounded-lg border border-gray-200 bg-gray-50 text-xs font-semibold text-brand-500">
+                  <div className="flex h-8 items-center justify-center rounded-md border border-gray-200 bg-gray-50 text-xs font-semibold text-brand-500">
                     할인율 {discountRate}%
                   </div>
                 </div>
@@ -380,6 +381,7 @@ export function EventInfoCard({
             existingMedia={existingThumbnailImage}
             error={errors.thumbnail_image}
             onChange={onThumbnailChange}
+            onPreview={onPreview}
             onUploadWarning={onUploadWarning}
           />
           {form.event_type === "IMAGE" ? (
@@ -392,6 +394,7 @@ export function EventInfoCard({
               existingMedia={existingEventPageImage}
               error={errors.event_page_image}
               onChange={onEventPageChange}
+              onPreview={onPreview}
               onUploadWarning={onUploadWarning}
             />
           ) : null}
@@ -449,7 +452,7 @@ function PriceInput({
   unit?: string;
 }) {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_4rem] items-center gap-2">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
       <InputField
         value={value}
         onChange={(event) => onChange(formatNumberInput(event.target.value))}

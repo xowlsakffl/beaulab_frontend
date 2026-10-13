@@ -28,13 +28,11 @@ function SortHeader({
   label,
   sortState,
   onToggleSort,
-  align = "left",
 }: {
   field: HospitalReviewSortField;
   label: string;
   sortState: HospitalReviewSortState;
   onToggleSort: (field: HospitalReviewSortField) => void;
-  align?: "left" | "center";
 }) {
   return (
     <DataTableSortHeader
@@ -42,9 +40,7 @@ function SortHeader({
       active={sortState.enabled && sortState.field === field}
       direction={sortState.direction}
       onClick={() => onToggleSort(field)}
-      className={`inline-flex min-w-0 items-center gap-1 px-0 text-xs leading-tight whitespace-normal ${
-        align === "center" ? "justify-center text-center" : ""
-      }`}
+      className="inline-flex min-w-0 items-center gap-1 px-0 text-xs leading-tight whitespace-normal"
       labelClassName="min-w-0 break-keep"
       iconClassName="shrink-0 text-xs text-gray-400"
     />
@@ -64,17 +60,30 @@ function SelectionCheckbox({
 }) {
   return (
     <span onClick={(event) => event.stopPropagation()}>
-      <FormCheckbox ariaLabel={label} checked={checked} disabled={disabled} onChange={onChange} className="size-4" />
+      <FormCheckbox
+        size="sm"
+        ariaLabel={label}
+        checked={checked}
+        disabled={disabled}
+        onChange={onChange}
+        className="size-4"
+      />
     </span>
   );
 }
 
 function renderCategoryBadges(row: HospitalReviewRow) {
-  return <CategoryBadgeList values={[row.categoryName]} title={row.categoryName} />;
+  return <CategoryBadgeList values={[row.categoryName]} title={row.categoryName} wrapLabels />;
 }
 
 function renderImagePreview(row: HospitalReviewRow) {
-  return <HospitalReviewImagePreview id={row.id} image={row.firstImage} imageCount={row.beforeImageCount + row.afterImageCount} />;
+  return (
+    <HospitalReviewImagePreview
+      id={row.id}
+      image={row.firstImage}
+      imageCount={row.beforeImageCount + row.afterImageCount}
+    />
+  );
 }
 
 function buildHospitalReviewColumns({
@@ -103,17 +112,15 @@ function buildHospitalReviewColumns({
   onRowVisibilityChange: (row: HospitalReviewRow, status: "ACTIVE" | "INACTIVE") => void;
 }): DataTableColumn<HospitalReviewRow>[] {
   const headerBaseClass = "px-2 py-3 text-left font-semibold text-theme-xs text-gray-600 ";
-  const cellBaseClass = "px-2 py-4 text-start align-top ";
+  const cellBaseClass = "px-2 py-4 text-start align-middle ";
   const nowrapCellClass = `${cellBaseClass} whitespace-nowrap`;
-  const imageHeaderClass = "px-1.5 py-3 text-left font-semibold text-theme-xs text-gray-600 ";
-  const imageCellClass = "px-1.5 py-4 text-start align-top ";
-  const metricHeaderClass = "px-1.5 py-3 text-center font-semibold text-theme-xs text-gray-600 ";
-  const metricCellClass = "px-1.5 py-4 text-center align-top whitespace-nowrap ";
+  const imageHeaderClass = "px-2 py-3 text-left font-semibold text-theme-xs text-gray-600 ";
+  const imageCellClass = "px-2 py-4 text-start align-middle ";
 
   const selectionColumn: DataTableColumn<HospitalReviewRow> = {
     key: "select",
-    headerClassName: `${headerBaseClass} lg:w-[34px] xl:w-[3%]`,
-    cellClassName: `${nowrapCellClass} lg:w-[34px] xl:w-[3%]`,
+    headerClassName: `${headerBaseClass} w-[48px]`,
+    cellClassName: `${nowrapCellClass} w-[48px]`,
     header: (
       <SelectionCheckbox
         label="현재 페이지 후기 전체 선택"
@@ -136,36 +143,36 @@ function buildHospitalReviewColumns({
     ...(canUpdateStatus ? [selectionColumn] : []),
     {
       key: "id",
-      headerClassName: `${headerBaseClass} lg:w-[44px] xl:w-[3.5%]`,
-      cellClassName: `${nowrapCellClass} lg:w-[44px] xl:w-[3.5%]`,
+      headerClassName: `${headerBaseClass} w-[88px]`,
+      cellClassName: `${nowrapCellClass} w-[88px]`,
       header: <SortHeader field="id" label="ID" sortState={sortState} onToggleSort={onToggleSort} />,
       render: (row) => row.id,
     },
     {
       key: "createdAt",
-      headerClassName: `${headerBaseClass} lg:w-[132px] xl:w-[9%]`,
-      cellClassName: `${nowrapCellClass} lg:w-[132px] xl:w-[9%]`,
+      headerClassName: `${headerBaseClass} w-[132px]`,
+      cellClassName: `${nowrapCellClass} w-[132px]`,
       header: <SortHeader field="created_at" label="작성일" sortState={sortState} onToggleSort={onToggleSort} />,
       render: (row) => row.createdAt,
     },
     {
       key: "category",
-      headerClassName: `${headerBaseClass} lg:w-[142px] xl:w-[10.5%]`,
-      cellClassName: `${cellBaseClass} lg:w-[142px] xl:w-[10.5%]`,
+      headerClassName: `${headerBaseClass} w-[280px]`,
+      cellClassName: `${cellBaseClass} w-[280px]`,
       header: "카테고리",
       render: renderCategoryBadges,
     },
     {
       key: "images",
-      headerClassName: `${imageHeaderClass} lg:w-[108px] xl:w-[9%]`,
-      cellClassName: `${imageCellClass} lg:w-[108px] xl:w-[9%]`,
+      headerClassName: `${imageHeaderClass} w-[81px]`,
+      cellClassName: `${imageCellClass} w-[81px]`,
       header: "이미지",
       render: renderImagePreview,
     },
     {
       key: "author",
-      headerClassName: `${headerBaseClass} lg:w-[112px] xl:w-[8.5%]`,
-      cellClassName: `${cellBaseClass} lg:w-[112px] xl:w-[8.5%]`,
+      headerClassName: `${headerBaseClass} w-[112px]`,
+      cellClassName: `${cellBaseClass} w-[112px]`,
       header: "닉네임",
       render: (row) => (
         <span className="line-clamp-2 block break-words" title={row.authorName}>
@@ -175,8 +182,8 @@ function buildHospitalReviewColumns({
     },
     {
       key: "hospital",
-      headerClassName: `${headerBaseClass} lg:w-[142px] xl:w-[11%]`,
-      cellClassName: `${cellBaseClass} lg:w-[142px] xl:w-[11%]`,
+      headerClassName: `${headerBaseClass}`,
+      cellClassName: `${cellBaseClass}`,
       header: "병의원명",
       render: (row) => (
         <span className="line-clamp-2 block font-medium text-gray-800" title={row.hospitalName}>
@@ -186,27 +193,23 @@ function buildHospitalReviewColumns({
     },
     {
       key: "cost",
-      headerClassName: `${headerBaseClass} lg:w-[88px] xl:w-[7%]`,
-      cellClassName: `${nowrapCellClass} lg:w-[88px] xl:w-[7%]`,
+      headerClassName: `${headerBaseClass} w-[120px]`,
+      cellClassName: `${nowrapCellClass} w-[120px]`,
       header: <SortHeader field="cost" label="시/수술비용" sortState={sortState} onToggleSort={onToggleSort} />,
       render: (row) => formatHospitalReviewCost(row.cost),
     },
     {
       key: "rating",
-      headerClassName: `${headerBaseClass} lg:w-[42px] xl:w-[3.8%]`,
-      cellClassName: `${nowrapCellClass} lg:w-[42px] xl:w-[3.8%]`,
-      header: (
-        <SortHeader field="rating" label="평점" sortState={sortState} onToggleSort={onToggleSort} align="center" />
-      ),
+      headerClassName: `${headerBaseClass} w-[76px]`,
+      cellClassName: `${nowrapCellClass} w-[76px]`,
+      header: <SortHeader field="rating" label="평점" sortState={sortState} onToggleSort={onToggleSort} />,
       render: (row) => formatHospitalReviewRating(row.rating),
     },
     {
       key: "status",
-      headerClassName: `${headerBaseClass} lg:w-[62px] xl:w-[5%]`,
-      cellClassName: `${nowrapCellClass} lg:w-[62px] xl:w-[5%]`,
-      header: (
-        <SortHeader field="status" label="공개여부" sortState={sortState} onToggleSort={onToggleSort} align="center" />
-      ),
+      headerClassName: `${headerBaseClass} w-[76px]`,
+      cellClassName: `${nowrapCellClass} w-[76px]`,
+      header: <SortHeader field="status" label="공개여부" sortState={sortState} onToggleSort={onToggleSort} />,
       render: (row) => (
         <span onClick={(event) => event.stopPropagation()}>
           <Switch
@@ -218,7 +221,6 @@ function buildHospitalReviewColumns({
               visibilityUpdatingIds.has(row.id)
             }
             ariaLabel={`후기 ${row.id} 노출 상태 변경`}
-            color="gray"
             onChange={(checked) => onRowVisibilityChange(row, checked ? "ACTIVE" : "INACTIVE")}
           />
         </span>
@@ -226,68 +228,36 @@ function buildHospitalReviewColumns({
     },
     {
       key: "likeCount",
-      headerClassName: `${metricHeaderClass} lg:w-[78px] xl:w-[5.5%]`,
-      cellClassName: `${metricCellClass} lg:w-[78px] xl:w-[5.5%]`,
-      header: (
-        <SortHeader
-          field="like_count"
-          label="좋아요수"
-          sortState={sortState}
-          onToggleSort={onToggleSort}
-          align="center"
-        />
-      ),
+      headerClassName: `${headerBaseClass} w-[78px]`,
+      cellClassName: `${nowrapCellClass} w-[78px]`,
+      header: <SortHeader field="like_count" label="좋아요수" sortState={sortState} onToggleSort={onToggleSort} />,
       render: (row) => row.likeCount.toLocaleString(),
     },
     {
       key: "saveCount",
-      headerClassName: `${metricHeaderClass} lg:w-[68px] xl:w-[4.8%]`,
-      cellClassName: `${metricCellClass} lg:w-[68px] xl:w-[4.8%]`,
-      header: (
-        <SortHeader
-          field="save_count"
-          label="저장횟수"
-          sortState={sortState}
-          onToggleSort={onToggleSort}
-          align="center"
-        />
-      ),
+      headerClassName: `${headerBaseClass} w-[76px]`,
+      cellClassName: `${nowrapCellClass} w-[76px]`,
+      header: <SortHeader field="save_count" label="저장횟수" sortState={sortState} onToggleSort={onToggleSort} />,
       render: (row) => row.saveCount.toLocaleString(),
     },
     {
       key: "commentCount",
-      headerClassName: `${metricHeaderClass} lg:w-[58px] xl:w-[4%]`,
-      cellClassName: `${metricCellClass} lg:w-[58px] xl:w-[4%]`,
-      header: (
-        <SortHeader
-          field="comment_count"
-          label="댓글수"
-          sortState={sortState}
-          onToggleSort={onToggleSort}
-          align="center"
-        />
-      ),
+      headerClassName: `${headerBaseClass} w-[76px]`,
+      cellClassName: `${nowrapCellClass} w-[76px]`,
+      header: <SortHeader field="comment_count" label="댓글수" sortState={sortState} onToggleSort={onToggleSort} />,
       render: (row) => row.commentCount.toLocaleString(),
     },
     {
       key: "viewCount",
-      headerClassName: `${metricHeaderClass} lg:w-[58px] xl:w-[4%]`,
-      cellClassName: `${metricCellClass} lg:w-[58px] xl:w-[4%]`,
-      header: (
-        <SortHeader
-          field="view_count"
-          label="조회수"
-          sortState={sortState}
-          onToggleSort={onToggleSort}
-          align="center"
-        />
-      ),
+      headerClassName: `${headerBaseClass} w-[76px]`,
+      cellClassName: `${nowrapCellClass} w-[76px]`,
+      header: <SortHeader field="view_count" label="조회수" sortState={sortState} onToggleSort={onToggleSort} />,
       render: (row) => row.viewCount.toLocaleString(),
     },
     {
       key: "reportStatus",
-      headerClassName: `${headerBaseClass} lg:w-[82px] xl:w-[6%]`,
-      cellClassName: `${nowrapCellClass} lg:w-[82px] xl:w-[6%]`,
+      headerClassName: `${headerBaseClass} w-[82px]`,
+      cellClassName: `${nowrapCellClass} w-[82px]`,
       header: "상태",
       render: (row) => (
         <StatusValueBadge
@@ -375,7 +345,7 @@ export function HospitalReviewsDataTable({
 
   return (
     <DataTable
-      tableClassName="w-[1560px] min-w-[1560px] table-fixed"
+      tableClassName="w-[max(100%,1560px)] table-fixed"
       columns={columns}
       rows={rows}
       getRowKey={(row) => row.id}
@@ -398,7 +368,7 @@ export function HospitalReviewsDataTable({
               size="sm"
               disabled={selectedCount === 0 || bulkUpdating || loading || refreshing}
               onClick={() => onBulkVisibilityChange("ACTIVE")}
-              className="h-9 min-w-16 px-3 text-sm"
+              className="h-8 min-w-16 px-3 text-[13px]"
             >
               노출
             </Button>
@@ -408,7 +378,7 @@ export function HospitalReviewsDataTable({
               size="sm"
               disabled={selectedCount === 0 || bulkUpdating || loading || refreshing}
               onClick={() => onBulkVisibilityChange("INACTIVE")}
-              className="h-9 min-w-16 px-3 text-sm"
+              className="h-8 min-w-16 px-3 text-[13px]"
             >
               미노출
             </Button>

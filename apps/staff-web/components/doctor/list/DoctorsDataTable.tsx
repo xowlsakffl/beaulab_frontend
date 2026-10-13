@@ -62,8 +62,8 @@ function buildDoctorColumns({
         />
       ),
       render: (row) => (
-        <div className="flex min-w-0 items-start gap-3">
-          <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-gray-200 bg-gray-50 text-[11px] font-semibold text-gray-400">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-gray-50 text-[11px] font-semibold text-gray-400">
             {row.profileImageUrl ? (
               // eslint-disable-next-line @next/next/no-img-element -- runtime storage URL
               <img
@@ -249,12 +249,9 @@ export function DoctorsDataTable({
   const columns = React.useMemo(() => buildDoctorColumns({ sortState, onToggleSort }), [sortState, onToggleSort]);
   const getRowClassName = React.useCallback(
     (row: DoctorRow) =>
-      [
-        pendingReviewAllowStatusRowClass(row.approvalStatus),
-        row.id === highlightedRowId ? "bg-emerald-50/90 transition-colors duration-500" : undefined,
-      ]
-        .filter(Boolean)
-        .join(" ") || undefined,
+      row.id === highlightedRowId
+        ? "bg-emerald-50/90 transition-colors duration-500"
+        : pendingReviewAllowStatusRowClass(row.approvalStatus),
     [highlightedRowId],
   );
 

@@ -33,12 +33,7 @@ function DetailLink({
   children: React.ReactNode;
   className?: string;
 }) {
-  const composedClassName = [
-    "inline text-gray-800 underline decoration-gray-300 underline-offset-4 transition hover:text-brand-500 hover:decoration-brand-500",
-    className,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const composedClassName = ["staff-data-link inline", className].filter(Boolean).join(" ");
 
   if (!href) {
     return (

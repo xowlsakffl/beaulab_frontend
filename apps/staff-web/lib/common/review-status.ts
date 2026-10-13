@@ -40,5 +40,5 @@ export function isPendingReviewAllowStatus(status?: string | null) {
 }
 
 export function pendingReviewAllowStatusRowClass(status?: string | null) {
-  return isPendingReviewAllowStatus(status) ? "shadow-[inset_3px_0_0_var(--color-brand-500)]" : undefined;
+  return isPendingReviewAllowStatus(status) ? "bg-brand-25 hover:bg-brand-50" : undefined;
 }

@@ -13,6 +13,7 @@ import {
 } from "@beaulab/ui-admin";
 
 import { DetailImageGallery, type DetailImageGalleryItem } from "@/components/common/DetailImageGallery";
+import { HospitalEvaluationStarRating } from "./HospitalEvaluationStarRating";
 import type { MediaPreviewState } from "@/components/common/MediaPreviewModal";
 import { OperationHistoryCard as CommonOperationHistoryCard } from "@/components/common/OperationHistoryCard";
 import {
@@ -171,7 +172,7 @@ export const HospitalEvaluationRatingScoreCard = React.memo(function HospitalEva
         {rows.map((row) => (
           <div key={row.label} className="grid grid-cols-[5.5rem_minmax(0,1fr)_2.5rem] items-center gap-3 text-sm">
             <span className="font-medium text-gray-700">{row.label}</span>
-            <StarRating value={Number(row.value ?? 0)} />
+            <HospitalEvaluationStarRating value={Number(row.value ?? 0)} />
             <span className="text-right font-semibold text-gray-700">
               {formatHospitalEvaluationDetailRating(row.value)}점
             </span>
@@ -288,6 +289,7 @@ function ImageGallery({
     id: image.id ?? `hospital-evaluation-image-${index}`,
     url: resolveHospitalEvaluationMediaUrl(image),
     title: `${title} ${index + 1}`,
+    badge: `이미지 ${index + 1}`,
   }));
 
   return (
@@ -297,20 +299,6 @@ function ImageGallery({
       empty={<EmptyDetailState>등록된 이미지가 없습니다.</EmptyDetailState>}
       onPreview={onPreviewMedia}
     />
-  );
-}
-
-function StarRating({ value }: { value: number }) {
-  const normalizedValue = Math.max(0, Math.min(5, Math.round(value)));
-
-  return (
-    <span className="inline-flex items-center gap-1 text-2xl leading-none" aria-label={`${normalizedValue}점`}>
-      {Array.from({ length: 5 }).map((_, index) => (
-        <span key={index} className={index < normalizedValue ? "text-brand-500" : "text-gray-300"}>
-          ★
-        </span>
-      ))}
-    </span>
   );
 }
 

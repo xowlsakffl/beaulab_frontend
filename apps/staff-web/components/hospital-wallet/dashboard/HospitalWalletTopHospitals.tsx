@@ -7,6 +7,7 @@ import {
   DateRangeFilterDropdown,
   HorizontalGroupedBarChart,
   SegmentedTabs,
+  Spinner,
   SpinnerBlock,
 } from "@beaulab/ui-admin";
 
@@ -25,17 +26,31 @@ import {
 
 export function HospitalWalletTopHospitals() {
   const [balanceType, setBalanceType] = React.useState<WalletDashboardBalanceType>("ALL");
-  const [draftDateRange, setDraftDateRange] = React.useState<DateRange | undefined>();
-  const [appliedDateRange, setAppliedDateRange] = React.useState<DateRange | undefined>();
+  const [dateRange, setDateRange] = React.useState<DateRange | undefined>();
   const [datePickerOpen, setDatePickerOpen] = React.useState(false);
   const datePickerRef = React.useRef<HTMLDivElement | null>(null);
-  const appliedDates = React.useMemo(() => mapWalletDashboardDateRange(appliedDateRange), [appliedDateRange]);
-  const draftDates = React.useMemo(() => mapWalletDashboardDateRange(draftDateRange), [draftDateRange]);
-  const { rows, loading, error } = useHospitalWalletTopHospitals({
+  const dates = React.useMemo(() => mapWalletDashboardDateRange(dateRange), [dateRange]);
+  const { rows, loading, refreshing, error } = useHospitalWalletTopHospitals({
     balanceType,
-    startDate: appliedDates.startDate || undefined,
-    endDate: appliedDates.endDate || undefined,
+    startDate: dates.startDate || undefined,
+    endDate: dates.endDate || undefined,
   });
+
+  const chart = React.useMemo(
+    () => (
+      <HorizontalGroupedBarChart
+        categories={rows.map((row) => `${row.rank}. ${row.hospitalName}`)}
+        series={[{ name: "소진 포인트", data: rows.map((row) => row.usedPoints) }]}
+        colors={[WALLET_DASHBOARD_CHART_COLORS[3]]}
+        height={320}
+        minWidth={0}
+        barHeight="28%"
+        valueFormatter={formatWalletDashboardPoints}
+        axisValueFormatter={formatWalletDashboardCompactPoints}
+      />
+    ),
+    [rows],
+  );
 
   React.useEffect(() => {
     const handleOutsideClick = (event: MouseEvent) => {
@@ -47,9 +62,7 @@ export function HospitalWalletTopHospitals() {
   }, []);
 
   const applyPreset = (preset: WalletDashboardDatePresetKey) => {
-    const range = buildWalletDashboardDateRange(preset);
-    setDraftDateRange(range);
-    setAppliedDateRange(range);
+    setDateRange(buildWalletDashboardDateRange(preset));
     setDatePickerOpen(false);
   };
 
@@ -62,56 +75,56 @@ export function HospitalWalletTopHospitals() {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <SegmentedTabs
+            variant="segmented"
             items={WALLET_DASHBOARD_BALANCE_TYPES}
             value={balanceType}
             onValueChange={setBalanceType}
-            className="w-[196px] max-sm:w-full"
-            tabClassName="h-9 px-3 py-1.5"
+            className="h-8 w-[196px] rounded-md border border-gray-200 p-0.5 max-sm:w-full"
+            tabClassName="h-full min-h-0 rounded px-3 py-0 text-[13px]"
+            activeTabClassName="bg-brand-500 text-white shadow-sm"
+            inactiveTabClassName="text-gray-500 hover:text-brand-500"
           />
           <div className="w-[250px] max-sm:w-full">
             <DateRangeFilterDropdown
               label="기간"
               hideLabel
-              value={draftDates.label}
-              placeholder="기간 선택"
-              selected={draftDateRange}
+              value={dates.label}
+              selected={dateRange}
               isOpen={datePickerOpen}
               containerRef={datePickerRef}
               presetOptions={WALLET_DASHBOARD_DATE_PRESETS}
               onToggleOpen={() => setDatePickerOpen((current) => !current)}
-              onSelect={setDraftDateRange}
+              onSelect={setDateRange}
               onPresetSelect={(preset) => applyPreset(preset as WalletDashboardDatePresetKey)}
-              onReset={() => setDraftDateRange(undefined)}
-              onConfirm={() => {
-                setAppliedDateRange(draftDateRange);
-                setDatePickerOpen(false);
-              }}
-              confirmLabel="선택 완료"
+              onReset={() => setDateRange(undefined)}
+              onConfirm={() => setDatePickerOpen(false)}
+              confirmLabel="닫기"
             />
           </div>
         </div>
       </div>
 
-      {loading ? (
-        <SpinnerBlock className="min-h-[300px]" spinnerClassName="size-8" label="충전금 사용 현황 불러오는 중" />
-      ) : error ? (
-        <div className="flex min-h-[300px] items-center justify-center text-center text-sm text-gray-500">{error}</div>
-      ) : rows.length === 0 ? (
-        <div className="flex min-h-[300px] items-center justify-center text-sm text-gray-400">
-          선택한 기간의 소진 내역이 없습니다.
-        </div>
-      ) : (
-        <HorizontalGroupedBarChart
-          categories={rows.map((row) => `${row.rank}. ${row.hospitalName}`)}
-          series={[{ name: "소진 포인트", data: rows.map((row) => row.usedPoints) }]}
-          colors={[WALLET_DASHBOARD_CHART_COLORS[3]]}
-          height={320}
-          minWidth={0}
-          barHeight="28%"
-          valueFormatter={formatWalletDashboardPoints}
-          axisValueFormatter={formatWalletDashboardCompactPoints}
-        />
-      )}
+      <div className="relative h-80 min-w-0" aria-busy={loading || refreshing}>
+        {loading ? (
+          <SpinnerBlock className="h-full" spinnerClassName="size-8" label="충전금 사용 현황 불러오는 중" />
+        ) : error ? (
+          <div className="flex h-full items-center justify-center text-center text-sm text-error-500" role="alert">
+            {error}
+          </div>
+        ) : rows.length === 0 ? (
+          <div className="flex h-full items-center justify-center text-sm text-gray-400">
+            선택한 기간의 소진 내역이 없습니다.
+          </div>
+        ) : (
+          chart
+        )}
+        {refreshing ? (
+          <div className="pointer-events-none absolute top-2 right-3 flex items-center gap-1.5 rounded bg-white/95 px-2 py-1 text-xs text-gray-500">
+            <Spinner className="size-3.5" label="충전금 사용 현황 갱신 중" />
+            <span aria-hidden="true">갱신 중</span>
+          </div>
+        ) : null}
+      </div>
     </Card>
   );
 }

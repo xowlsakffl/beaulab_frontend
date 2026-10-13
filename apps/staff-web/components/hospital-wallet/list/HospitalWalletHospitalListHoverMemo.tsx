@@ -37,7 +37,7 @@ export function HospitalWalletHospitalListHoverMemo({
         aria-describedby={tooltipId}
       >
         {variant === "default" ? <Hospital className="size-4" /> : null}
-        {label}
+        <span className="underline decoration-current underline-offset-2">{label}</span>
       </button>
       <div
         id={tooltipId}

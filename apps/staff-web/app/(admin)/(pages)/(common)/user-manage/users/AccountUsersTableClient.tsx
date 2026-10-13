@@ -1,5 +1,8 @@
 "use client";
 
+import { useImmediateListFilters, isValidFilterRange } from "@/hooks/common/useImmediateListFilters";
+
+import { ListBoard } from "@/components/common/ListBoard";
 import { useSyncCurrentPageQuery } from "@/hooks/common/useSyncCurrentPageQuery";
 
 import React from "react";
@@ -164,11 +167,23 @@ export default function AccountUsersTableClient() {
     return () => document.removeEventListener("mousedown", onOutsideClick);
   }, []);
 
+  const immediateFiltersValid = isValidFilterRange(draftFilters.warningCountMin, draftFilters.warningCountMax);
+  useImmediateListFilters(
+    draftFilters,
+    appliedFilters,
+    (next) => {
+      setPage(1);
+      setAppliedFilters(next);
+    },
+    immediateFiltersValid,
+  );
+
   const applyFilters = React.useCallback(() => {
+    if (!immediateFiltersValid) return;
     setSearchKeyword(searchInput.trim());
     setAppliedFilters(draftFilters);
     setPage(1);
-  }, [draftFilters, searchInput]);
+  }, [draftFilters, searchInput, immediateFiltersValid]);
 
   const resetFilters = React.useCallback(() => {
     setSearchInput("");
@@ -259,39 +274,41 @@ export default function AccountUsersTableClient() {
 
   return (
     <div className="min-w-0 space-y-4">
-      <AccountUsersSummaryCards summary={summary} activeKey={activeSummaryKey} onSelect={applySummaryFilter} />
+      <ListBoard>
+        <AccountUsersSummaryCards summary={summary} activeKey={activeSummaryKey} onSelect={applySummaryFilter} />
 
-      <AccountUsersFilterPanel
-        searchInput={searchInput}
-        draftFilters={draftFilters}
-        draftDateRange={draftDateRange}
-        isDatePickerOpen={isDatePickerOpen}
-        datePickerRef={datePickerRef}
-        onSearchChange={setSearchInput}
-        onDateTypeChange={changeDateType}
-        onToggleDatePicker={() => setIsDatePickerOpen((prev) => !prev)}
-        onApplyDateRange={applyDateRange}
-        onApplyDatePreset={applyDatePreset}
-        onSignupChannelChange={(value) => changeDraftFilter("signupChannel", value)}
-        onStatusChange={(value) => changeDraftFilter("status", value)}
-        onWarningCountMinChange={(value) => changeWarningCount("warningCountMin", value)}
-        onWarningCountMaxChange={(value) => changeWarningCount("warningCountMax", value)}
-        onApplyFilters={applyFilters}
-        onResetFilters={resetFilters}
-      />
+        <AccountUsersFilterPanel
+          searchInput={searchInput}
+          draftFilters={draftFilters}
+          draftDateRange={draftDateRange}
+          isDatePickerOpen={isDatePickerOpen}
+          datePickerRef={datePickerRef}
+          onSearchChange={setSearchInput}
+          onDateTypeChange={changeDateType}
+          onToggleDatePicker={() => setIsDatePickerOpen((prev) => !prev)}
+          onApplyDateRange={applyDateRange}
+          onApplyDatePreset={applyDatePreset}
+          onSignupChannelChange={(value) => changeDraftFilter("signupChannel", value)}
+          onStatusChange={(value) => changeDraftFilter("status", value)}
+          onWarningCountMinChange={(value) => changeWarningCount("warningCountMin", value)}
+          onWarningCountMaxChange={(value) => changeWarningCount("warningCountMax", value)}
+          onApplyFilters={applyFilters}
+          onResetFilters={resetFilters}
+        />
 
-      <AccountUsersDataTable
-        rows={rows}
-        meta={meta}
-        loading={loading}
-        refreshing={refreshing}
-        error={error}
-        sortState={sortState}
-        onToggleSort={toggleSort}
+        <AccountUsersDataTable
+          rows={rows}
+          meta={meta}
+          loading={loading}
+          refreshing={refreshing}
+          error={error}
+          sortState={sortState}
+          onToggleSort={toggleSort}
 
-        onGoPage={setPage}
-        onOpenDetail={openDetail}
-      />
+          onGoPage={setPage}
+          onOpenDetail={openDetail}
+        />
+      </ListBoard>
     </div>
   );
 }

@@ -1,8 +1,9 @@
 "use client";
 
+import { ListFilterPanel, ListSearchInput, ListSearchButton, ListResetButton } from "@/components/common/ListBoard";
 import React from "react";
 import type { DateRange } from "react-day-picker";
-import { Button, Card, CheckboxFilterDropdown, DateRangeFilterDropdown, InputField } from "@beaulab/ui-admin";
+import { CheckboxFilterDropdown, DateRangeFilterDropdown } from "@beaulab/ui-admin";
 
 import {
   CHARGE_STATUS_OPTIONS,
@@ -56,57 +57,58 @@ export function HospitalWalletHistoryFilterPanel({
   const labelClass = "staff-filter-inline-label";
 
   return (
-    <Card className="min-w-0 rounded-xl p-3">
+    <ListFilterPanel>
       <div className="space-y-3">
-        <div className="grid min-w-0 gap-x-4 gap-y-3 md:grid-cols-2 xl:grid-cols-4">
-          <div className={filterRowClass}>
-            <span className={labelClass}>거래일</span>
-            <div className="min-w-0 flex-1">
-              <DateRangeFilterDropdown
-                label="거래일"
-                hideLabel
-                containerRef={datePickerRef}
-                value={draftFilters.dateRange}
-                placeholder="거래일 선택"
-                selected={draftDateRange}
-                isOpen={datePickerOpen}
-                presetOptions={WALLET_OPERATION_DATE_PRESETS}
-                onToggleOpen={onToggleDatePicker}
-                onSelect={onApplyDateRange}
-                onPresetSelect={(value) => onApplyDatePreset(value as WalletOperationDatePresetKey)}
-                onReset={() => onApplyDateRange(undefined)}
-                onConfirm={onToggleDatePicker}
-              />
-            </div>
-          </div>
-
-          {tab === "CHARGE" ? (
+        <div className="staff-list-filter-layout">
+          <div
+            role="group"
+            aria-label="목록 필터"
+            className="staff-list-filter-fields staff-list-filter-fields-wallet-history"
+          >
             <div className={filterRowClass}>
-              <span className={labelClass}>입금상태</span>
+              <span className={labelClass}>거래일</span>
               <div className="min-w-0 flex-1">
-                <CheckboxFilterDropdown
-                  label="입금상태"
+                <DateRangeFilterDropdown
+                  label="거래일"
                   hideLabel
-                  containerRef={statusDropdownRef}
-                  selectedValues={draftFilters.statuses}
-                  options={CHARGE_STATUS_OPTIONS}
-                  isOpen={statusDropdownOpen}
-                  onToggleOpen={onToggleStatusDropdown}
-                  onToggleValue={(value) => onToggleStatus(value as WalletOperationStatus)}
-                  onToggleAll={onToggleAllStatuses}
+                  containerRef={datePickerRef}
+                  value={draftFilters.dateRange}
+                  selected={draftDateRange}
+                  isOpen={datePickerOpen}
+                  presetOptions={WALLET_OPERATION_DATE_PRESETS}
+                  onToggleOpen={onToggleDatePicker}
+                  onSelect={onApplyDateRange}
+                  onPresetSelect={(value) => onApplyDatePreset(value as WalletOperationDatePresetKey)}
+                  onReset={() => onApplyDateRange(undefined)}
+                  onConfirm={onToggleDatePicker}
                 />
               </div>
             </div>
-          ) : null}
-          <div
-            className={`flex min-w-0 flex-col gap-3 md:col-span-2 sm:flex-row sm:items-center ${
-              tab === "CHARGE" ? "xl:col-span-2" : "xl:col-span-3"
-            }`}
-          >
+            {tab === "CHARGE" ? (
+              <div className={filterRowClass}>
+                <span className={labelClass}>입금상태</span>
+                <div className="min-w-0 flex-1">
+                  <CheckboxFilterDropdown
+                    label="입금상태"
+                    hideLabel
+                    containerRef={statusDropdownRef}
+                    selectedValues={draftFilters.statuses}
+                    options={CHARGE_STATUS_OPTIONS}
+                    isOpen={statusDropdownOpen}
+                    onToggleOpen={onToggleStatusDropdown}
+                    onToggleValue={(value) => onToggleStatus(value as WalletOperationStatus)}
+                    onToggleAll={onToggleAllStatuses}
+                    selectionDisplay="count"
+                  />
+                </div>
+              </div>
+            ) : null}
+          </div>
+          <div className="staff-list-filter-search">
             <div className={`${filterRowClass} min-w-0 flex-1`}>
-              <span className={labelClass}>검색</span>
+              <span className="sr-only">검색</span>
               <div className="min-w-0 flex-1">
-                <InputField
+                <ListSearchInput
                   value={searchInput}
                   onChange={(event) => onSearchChange(event.target.value)}
                   onKeyDown={(event) => {
@@ -122,16 +124,12 @@ export function HospitalWalletHistoryFilterPanel({
             </div>
 
             <div className="flex shrink-0 items-center justify-end gap-2">
-              <Button type="button" variant="brand" size="filter" onClick={onApplyFilters}>
-                검색
-              </Button>
-              <Button type="button" variant="brandOutline" size="filter" onClick={onResetFilters}>
-                검색 초기화
-              </Button>
+              <ListSearchButton type="button" variant="brand" size="filter" onClick={onApplyFilters} />
+              <ListResetButton type="button" variant="brandOutline" size="filter" onClick={onResetFilters} />
             </div>
           </div>
         </div>
       </div>
-    </Card>
+    </ListFilterPanel>
   );
 }

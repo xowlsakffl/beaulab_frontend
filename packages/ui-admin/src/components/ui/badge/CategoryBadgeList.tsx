@@ -8,6 +8,7 @@ export type CategoryBadgeListProps = {
   empty?: ReactNode;
   title?: string;
   className?: string;
+  wrapLabels?: boolean;
 };
 
 export function normalizeCategoryBadgeValues(values: Array<string | null | undefined>) {
@@ -27,6 +28,7 @@ export function CategoryBadgeList({
   empty = "-",
   title,
   className,
+  wrapLabels = false,
 }: CategoryBadgeListProps) {
   const normalizedValues = normalizeCategoryBadgeValues(values);
   const normalizedPrimaryValues = new Set(normalizeCategoryBadgeValues(primaryValues));
@@ -42,11 +44,12 @@ export function CategoryBadgeList({
           key={value}
           className={cn(
             "inline-flex h-6 max-w-full min-w-0 items-center overflow-hidden rounded-full bg-brand-50 px-2.5 text-xs leading-none font-semibold whitespace-nowrap text-brand-600",
+            wrapLabels && "h-auto min-h-6 rounded-md py-1 leading-4 whitespace-normal",
             normalizedPrimaryValues.has(value) && "border border-brand-600",
           )}
           title={value}
         >
-          <span className="truncate">{value}</span>
+          <span className={wrapLabels ? "min-w-0 break-words" : "truncate"}>{value}</span>
         </span>
       ))}
     </div>

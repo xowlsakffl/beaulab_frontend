@@ -125,6 +125,7 @@ function ReportedEvaluationImageGallery({
     id: image.id ?? `reported-hospital-evaluation-image-${index}`,
     url: resolveHospitalEvaluationMediaUrl(image),
     title: `${title} ${index + 1}`,
+    badge: `이미지 ${index + 1}`,
   }));
 
   return (

@@ -105,8 +105,8 @@ export function ReviewExposureDataTable({
     {
       key: "image",
       header: "이미지",
-      headerClassName: `${head} w-[124px]`,
-      cellClassName: cell,
+      headerClassName: `${head} w-[81px] px-2`,
+      cellClassName: `${cell} px-2`,
       render: (row) => <HospitalReviewImagePreview id={row.review_id} image={row.image} imageCount={row.image_count} />,
     },
     {
@@ -199,7 +199,7 @@ export function ReviewExposureDataTable({
       columns={columns}
       rows={rows}
       getRowKey={(row) => row.source_key}
-      tableClassName="w-full min-w-[1440px] table-fixed"
+      tableClassName="w-[max(100%,1440px)] table-fixed"
       loading={loading}
       loadingVariant="spinner"
       error={error}

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Button, Card, InputField, Mail, StatusValueBadge } from "@beaulab/ui-admin";
+import { Button, Card, InlineFileSelect, InputField, Mail, StatusValueBadge } from "@beaulab/ui-admin";
 
 import { resolveAllowStatusValue } from "@/components/common/AllowStatusControls";
 import type { MediaPreviewState } from "@/components/common/MediaPreviewModal";
@@ -22,10 +22,9 @@ import {
   type HospitalEntryFormValues,
 } from "@/lib/hospital-entry/form";
 
-const infoCardClassName = "rounded-xl border border-gray-200 bg-white p-5";
-const cardTitleClassName = "text-sm font-semibold text-gray-800";
-const labelClassName = "pt-0.5 text-xs font-semibold text-gray-500";
-const fileSelectButtonClassName = "h-8 px-3 text-xs";
+const infoCardClassName = "@container/entry-form rounded-xl border border-gray-200 bg-white p-5";
+const cardTitleClassName = "text-sm font-bold text-gray-900";
+const labelClassName = "pt-1.5 text-xs font-semibold text-gray-500";
 
 export function HospitalEntryHospitalEditCard({
   form,
@@ -34,8 +33,6 @@ export function HospitalEntryHospitalEditCard({
   licenseMedia,
   businessRegistrationFile,
   licenseFile,
-  businessFileInputRef,
-  licenseFileInputRef,
   onFieldChange,
   onBusinessFileChange,
   onLicenseFileChange,
@@ -49,8 +46,6 @@ export function HospitalEntryHospitalEditCard({
   licenseMedia: HospitalEntryMediaAsset | null;
   businessRegistrationFile: File | null;
   licenseFile: File | null;
-  businessFileInputRef: React.RefObject<HTMLInputElement | null>;
-  licenseFileInputRef: React.RefObject<HTMLInputElement | null>;
   onFieldChange: <K extends keyof HospitalEntryFormValues>(field: K, value: HospitalEntryFormValues[K]) => void;
   onBusinessFileChange: (file: File | null) => void;
   onLicenseFileChange: (file: File | null) => void;
@@ -60,8 +55,8 @@ export function HospitalEntryHospitalEditCard({
 }) {
   return (
     <Card className={`${infoCardClassName} h-full min-h-[18rem]`}>
-      <h2 className={`mb-6 ${cardTitleClassName}`}>병의원 정보</h2>
-      <div className="space-y-5">
+      <h2 className={`mb-4 ${cardTitleClassName}`}>병의원 정보</h2>
+      <div className="space-y-3">
         <TextEditRow
           label="병의원명"
           required
@@ -109,7 +104,6 @@ export function HospitalEntryHospitalEditCard({
           media={businessRegistrationMedia}
           selectedFile={businessRegistrationFile}
           error={errors.business_registration_file}
-          inputRef={businessFileInputRef}
           onFileChange={onBusinessFileChange}
           onExistingFileChange={onExistingBusinessFileChange}
           onPreview={onPreview}
@@ -136,7 +130,6 @@ export function HospitalEntryHospitalEditCard({
           media={licenseMedia}
           selectedFile={licenseFile}
           error={errors.license_file}
-          inputRef={licenseFileInputRef}
           onFileChange={onLicenseFileChange}
           onExistingFileChange={onExistingLicenseFileChange}
           onPreview={onPreview}
@@ -157,8 +150,8 @@ export function HospitalEntryApplicantEditCard({
 }) {
   return (
     <Card className={`${infoCardClassName} h-full min-h-[18rem]`}>
-      <h2 className={`mb-6 ${cardTitleClassName}`}>신청자 정보</h2>
-      <div className="space-y-5">
+      <h2 className={`mb-4 ${cardTitleClassName}`}>신청자 정보</h2>
+      <div className="space-y-3">
         <TextEditRow
           label="이름"
           required
@@ -272,7 +265,6 @@ function FileEditRow({
   selectedFile,
   error,
   required = false,
-  inputRef,
   onFileChange,
   onExistingFileChange,
   onPreview,
@@ -284,7 +276,6 @@ function FileEditRow({
   selectedFile: File | null;
   error?: string;
   required?: boolean;
-  inputRef: React.RefObject<HTMLInputElement | null>;
   onFileChange: (file: File | null) => void;
   onExistingFileChange: (hasFile: boolean) => void;
   onPreview: (preview: MediaPreviewState) => void;
@@ -297,10 +288,6 @@ function FileEditRow({
   const isPreviewImage = selectedFile ? selectedFile.type.startsWith("image/") : isHospitalEntryImageMedia(media);
 
   const clearFile = () => {
-    if (inputRef.current) {
-      inputRef.current.value = "";
-    }
-
     if (selectedFile) {
       onFileChange(null);
       return;
@@ -313,59 +300,18 @@ function FileEditRow({
 
   return (
     <FormRow label={label} required={required} error={error}>
-      <input
-        ref={inputRef}
+      <InlineFileSelect
         id={`hospital-entry-${fieldName.replace(/_/g, "-")}`}
         name={fieldName}
-        type="file"
         accept=".jpg,.jpeg,.png,.pdf"
-        className="hidden"
-        onChange={(event) => onFileChange(event.target.files?.[0] ?? null)}
+        fileName={filename}
+        placeholder={`${label} 파일을 선택해 주세요.`}
+        helperText="JPG, JPEG, PNG, PDF / 10MB 이하"
+        error={Boolean(error)}
+        onChange={onFileChange}
+        onPreview={previewUrl ? () => onPreview({ url: previewUrl, title, isImage: isPreviewImage }) : undefined}
+        onClear={hasFile ? clearFile : undefined}
       />
-      <div className="min-w-0 space-y-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <Button
-            type="button"
-            variant="brand"
-            size="sm"
-            className={fileSelectButtonClassName}
-            onClick={() => inputRef.current?.click()}
-          >
-            파일선택
-          </Button>
-          {previewUrl ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className={fileSelectButtonClassName}
-              onClick={() =>
-                onPreview({
-                  url: previewUrl,
-                  title,
-                  isImage: isPreviewImage,
-                })
-              }
-            >
-              원본보기
-            </Button>
-          ) : null}
-        </div>
-        {hasFile && filename ? (
-          <div className="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
-            <span className="min-w-0 truncate text-xs font-medium text-gray-700">{filename}</span>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-7 px-2 text-xs text-gray-500 hover:text-red-600"
-              onClick={clearFile}
-            >
-              삭제
-            </Button>
-          </div>
-        ) : null}
-      </div>
     </FormRow>
   );
 }
@@ -382,12 +328,12 @@ function FormRow({
   children: React.ReactNode;
 }) {
   return (
-    <div className="grid min-w-0 grid-cols-[8.5rem_minmax(0,1fr)] items-start gap-4">
+    <div className="grid min-w-0 items-start gap-x-3 gap-y-1 @sm/entry-form:grid-cols-[7rem_minmax(0,1fr)]">
       <p className={labelClassName}>
         {label}
         {required ? <span className="text-error-500">*</span> : null}
       </p>
-      <div>
+      <div className="min-w-0">
         {children}
         {error ? <p className="mt-1 text-xs text-error-500">{error}</p> : null}
       </div>

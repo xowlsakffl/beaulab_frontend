@@ -68,6 +68,7 @@ export function RepeaterPanel({
           <AddCircleButton
             label={`${title} 추가`}
             fullWidth
+            compact
             onClick={() => {
               if (!canAddItem) return;
               onChange([...displayValues, ""]);

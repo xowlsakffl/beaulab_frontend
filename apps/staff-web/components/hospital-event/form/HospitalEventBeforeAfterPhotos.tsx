@@ -69,7 +69,7 @@ export function HospitalEventBeforeAfterPhotos({
             <AddCircleButton
               label="전후사진 추가"
               fullWidth
-              className="aspect-[2/1] h-auto min-h-20"
+              className="self-start"
               onClick={() =>
                 onChange((prev) =>
                   prev.length < BEFORE_AFTER_PHOTO_MAX_COUNT ? [...prev, emptyBeforeAfterPhoto()] : prev,

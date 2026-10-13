@@ -53,7 +53,7 @@ export function PromotionDataTable({
             key: "queue",
             header: "대기순번",
             headerClassName: `${head} w-[64px]`,
-            cellClassName: `${cell} text-center`,
+            cellClassName: cell,
             render: (row: Row) => ((meta?.current_page ?? 1) - 1) * (meta?.per_page ?? 15) + rows.indexOf(row) + 1,
           },
         ]
@@ -64,7 +64,7 @@ export function PromotionDataTable({
             key: "slot",
             header: "노출순서",
             headerClassName: `${head} w-[64px]`,
-            cellClassName: `${cell} text-center`,
+            cellClassName: cell,
             render: (row: Row) => row.slot,
           },
         ]
@@ -126,7 +126,7 @@ export function PromotionDataTable({
             key: "slot",
             header: "예정노출순서",
             headerClassName: `${head} w-[90px]`,
-            cellClassName: `${cell} text-center`,
+            cellClassName: cell,
             render: (row: Row) => row.slot,
           },
         ]

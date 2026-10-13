@@ -39,7 +39,7 @@ function SortHeader({
   return (
     <DataTableSortHeader
       label={label}
-      active={sortState.field === field}
+      active={sortState.enabled && sortState.field === field}
       direction={sortState.direction}
       onClick={() => onToggleSort(field)}
     />
@@ -86,6 +86,12 @@ function buildColumns({
   const headerClass = "px-2 py-3 text-left font-semibold text-theme-xs text-gray-600";
   const cellClass = "px-2 py-4 text-start align-top";
   const nowrapCellClass = cellClass + " overflow-hidden text-ellipsis whitespace-nowrap";
+  const ariaSort = (field: SortField): React.AriaAttributes["aria-sort"] =>
+    sortState.enabled && sortState.field === field
+      ? sortState.direction === "asc"
+        ? "ascending"
+        : "descending"
+      : "none";
 
   return [
     {
@@ -111,6 +117,7 @@ function buildColumns({
     },
     {
       key: "hospitalId",
+      ariaSort: ariaSort("hospital_id"),
       headerClassName: headerClass + " w-24",
       cellClassName: nowrapCellClass + " w-24",
       header: <SortHeader field="hospital_id" label="HID" sortState={sortState} onToggleSort={onToggleSort} />,
@@ -118,6 +125,7 @@ function buildColumns({
     },
     {
       key: "hospitalName",
+      ariaSort: ariaSort("hospital_name"),
       headerClassName: headerClass + " min-w-56",
       cellClassName: cellClass + " min-w-56",
       header: <SortHeader field="hospital_name" label="병의원" sortState={sortState} onToggleSort={onToggleSort} />,
@@ -132,6 +140,7 @@ function buildColumns({
     },
     {
       key: "totalBalance",
+      ariaSort: ariaSort("total_balance"),
       headerClassName: headerClass + " w-40",
       cellClassName: nowrapCellClass + " w-40 font-semibold text-gray-900 tabular-nums",
       header: (
@@ -141,6 +150,7 @@ function buildColumns({
     },
     {
       key: "paidBalance",
+      ariaSort: ariaSort("paid_balance"),
       headerClassName: headerClass + " w-40",
       cellClassName: nowrapCellClass + " w-40 tabular-nums",
       header: (
@@ -162,6 +172,7 @@ function buildColumns({
     },
     {
       key: "serviceBalance",
+      ariaSort: ariaSort("service_balance"),
       headerClassName: headerClass + " w-40",
       cellClassName: nowrapCellClass + " w-40 tabular-nums",
       header: (
@@ -196,6 +207,7 @@ function buildColumns({
     },
     {
       key: "activeEventCount",
+      ariaSort: ariaSort("active_event_count"),
       headerClassName: headerClass + " w-32",
       cellClassName: nowrapCellClass + " w-32 tabular-nums",
       header: (
@@ -205,6 +217,7 @@ function buildColumns({
     },
     {
       key: "activeAdCount",
+      ariaSort: ariaSort("active_ad_count"),
       headerClassName: headerClass + " w-32",
       cellClassName: nowrapCellClass + " w-32 tabular-nums",
       header: (
@@ -290,6 +303,7 @@ export function HospitalWalletsDataTable({
 
   return (
     <DataTable
+      headerClassName="border-b border-gray-200"
       tableClassName="w-[1120px] min-w-[1120px] table-fixed"
       columns={columns}
       rows={rows}

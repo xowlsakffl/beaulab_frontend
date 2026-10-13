@@ -1,5 +1,7 @@
 "use client";
+import { useListFilterDraft } from "@/hooks/common/useListFilterDraft";
 
+import { ListBoard } from "@/components/common/ListBoard";
 import React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { hasPermission } from "@beaulab/auth";
@@ -32,7 +34,13 @@ const EMPTY_FILTERS = { q: "", start_date: "", end_date: "" };
 export default function VideoExposureBoardClient() {
   const params = useSearchParams();
   const categories = useExposureResource<Category[]>(`${VIDEO_API}/categories`);
-  return <Board key={params.toString()} params={new URLSearchParams(params.toString())} categories={categories} />;
+  return (
+    <Board
+      key={`${params.get("group") ?? ""}:${params.get("slot") ?? ""}:${params.get("category_id") ?? ""}`}
+      params={new URLSearchParams(params.toString())}
+      categories={categories}
+    />
+  );
 }
 
 function Board({
@@ -58,7 +66,7 @@ function Board({
     start_date: params.get("start_date") ?? "",
     end_date: params.get("end_date") ?? "",
   };
-  const [draft, setDraft] = React.useState(applied);
+  const [draft, setDraft] = useListFilterDraft(applied);
   const page = Math.max(1, Number(params.get("page")) || 1);
   const query = new URLSearchParams({ ...scopeParams(scope), page: String(page), ...applied });
   const [busy, setBusy] = React.useState(false);
@@ -205,79 +213,87 @@ function Board({
           </div>
         }
       </div>
-      <VideoExposureFilterPanel
-        filters={draft}
-        onChange={setDraft}
-        onSearch={() => navigate({ ...draft, q: draft.q.trim(), page: "1" })}
-        onReset={() => navigate({ ...EMPTY_FILTERS, page: "1" })}
-        registration={
-          canCreate
-            ? {
-                label: `동영상 등록 (${board ? `${board.count}/${board.limit}` : "-/6"})`,
-                disabled,
-                onClick: () => {
-                  setEditingId(null);
-                  setRegisterOpen(true);
-                },
-              }
-            : undefined
-        }
-      />
-      <ActionErrorBanner
-        message={
-          invalidCategory
-            ? "사용할 수 없는 카테고리입니다. 전체 또는 다른 카테고리를 선택해 주세요."
-            : (error ?? categories.error ?? (board ? resource.error : null))
-        }
-      />
-      {registerOpen ? (
-        <Modal
-          isOpen
-          onClose={() => {
-            if (!registerBusy) setRegisterOpen(false);
+      <ListBoard>
+        <VideoExposureFilterPanel
+          filters={draft}
+          onChange={(next) => {
+            setDraft(next);
+            if (next.q === draft.q && JSON.stringify({ ...next, q: applied.q }) !== JSON.stringify(applied)) {
+              navigate({ ...next, q: applied.q, page: "1" });
+            }
           }}
-          className="max-w-2xl"
-        >
-          <ModalPanel className="flex max-h-[calc(100dvh-2rem)] flex-col">
-            {editingId && (editing.loading || editing.error || !editing.data) ? (
-              <>
-                <ModalHeader>
-                  <ModalTitle>{PLACEMENT_LABELS[scope.placement]} 수정</ModalTitle>
-                </ModalHeader>
-                <ModalBody>
-                  {editing.loading ? (
-                    <div className="flex justify-center py-10">
-                      <Spinner className="size-8 text-brand-500" />
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      <ActionErrorBanner message={editing.error ?? "상세 정보를 불러오지 못했습니다."} />
-                      <Button type="button" variant="outline" onClick={editing.refresh}>
-                        다시 시도
-                      </Button>
-                    </div>
-                  )}
-                </ModalBody>
-              </>
-            ) : (
-              <VideoExposureForm
-                key={editingId ?? "new"}
-                detail={editingId ? (editing.data ?? undefined) : undefined}
-                scope={scope}
-                readOnly={editingId !== null ? !canEdit : !canCreate}
-                onClose={() => setRegisterOpen(false)}
-                onBusyChange={setRegisterBusy}
-                onSaved={() => {
-                  setRegisterOpen(false);
-                  resource.refresh();
-                }}
-              />
-            )}
-          </ModalPanel>
-        </Modal>
-      ) : null}
-      <VideoExposureDataTable {...tableProps} active rows={board?.active ?? []} />
-      <div className="pt-2">
+          onSearch={() => navigate({ ...draft, q: draft.q.trim(), page: "1" })}
+          onReset={() => {
+            setDraft(EMPTY_FILTERS);
+            navigate({ ...EMPTY_FILTERS, page: "1" });
+          }}
+          registration={
+            canCreate
+              ? {
+                  label: `동영상 등록 (${board ? `${board.count}/${board.limit}` : "-/6"})`,
+                  disabled,
+                  onClick: () => {
+                    setEditingId(null);
+                    setRegisterOpen(true);
+                  },
+                }
+              : undefined
+          }
+        />
+        <ActionErrorBanner
+          message={
+            invalidCategory
+              ? "사용할 수 없는 카테고리입니다. 전체 또는 다른 카테고리를 선택해 주세요."
+              : (error ?? categories.error ?? (board ? resource.error : null))
+          }
+        />
+        {registerOpen ? (
+          <Modal
+            isOpen
+            onClose={() => {
+              if (!registerBusy) setRegisterOpen(false);
+            }}
+            className="max-w-2xl"
+          >
+            <ModalPanel className="flex max-h-[calc(100dvh-2rem)] flex-col">
+              {editingId && (editing.loading || editing.error || !editing.data) ? (
+                <>
+                  <ModalHeader>
+                    <ModalTitle>{PLACEMENT_LABELS[scope.placement]} 수정</ModalTitle>
+                  </ModalHeader>
+                  <ModalBody>
+                    {editing.loading ? (
+                      <div className="flex justify-center py-10">
+                        <Spinner className="size-8 text-brand-500" />
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        <ActionErrorBanner message={editing.error ?? "상세 정보를 불러오지 못했습니다."} />
+                        <Button type="button" variant="outline" onClick={editing.refresh}>
+                          다시 시도
+                        </Button>
+                      </div>
+                    )}
+                  </ModalBody>
+                </>
+              ) : (
+                <VideoExposureForm
+                  key={editingId ?? "new"}
+                  detail={editingId ? (editing.data ?? undefined) : undefined}
+                  scope={scope}
+                  readOnly={editingId !== null ? !canEdit : !canCreate}
+                  onClose={() => setRegisterOpen(false)}
+                  onBusyChange={setRegisterBusy}
+                  onSaved={() => {
+                    setRegisterOpen(false);
+                    resource.refresh();
+                  }}
+                />
+              )}
+            </ModalPanel>
+          </Modal>
+        ) : null}
+        <VideoExposureDataTable {...tableProps} active rows={board?.active ?? []} />
         <VideoExposureDataTable
           {...tableProps}
           active={false}
@@ -286,7 +302,7 @@ function Board({
           meta={board?.inactive.meta}
           onPage={(value) => navigate({ page: String(value) })}
         />
-      </div>
+      </ListBoard>
       <Modal
         isOpen={pending !== null}
         onClose={() => {

@@ -8,12 +8,7 @@ import {
 } from "@beaulab/ui-admin";
 import { formatLocalDateTime } from "@/lib/common/date-time";
 import { hospitalStatusBadgeColor } from "@/lib/hospital/list";
-import {
-  VIDEO_CONSENTS_PER_PAGE,
-  type VideoConsentRow,
-  type VideoConsentSort,
-  type VideoConsentSortField,
-} from "@/lib/video-consent/list";
+import { type VideoConsentRow, type VideoConsentSort, type VideoConsentSortField } from "@/lib/video-consent/list";
 
 type Props = {
   rows: VideoConsentRow[];
@@ -77,8 +72,7 @@ export function VideoConsentsDataTable({
       rows={rows}
       getRowKey={(row) => row.id}
       tableClassName="w-full min-w-[900px] table-fixed"
-      description={`총 ${!loading && !error && meta ? meta.total.toLocaleString() : "-"}개`}
-      rightActions={<span className="text-theme-sm text-gray-500">{VIDEO_CONSENTS_PER_PAGE}개씩 보기</span>}
+
       loading={loading}
       refreshing={refreshing}
       error={error}
@@ -86,7 +80,7 @@ export function VideoConsentsDataTable({
       loadingLabel="영상 동의여부 목록 불러오는 중"
       meta={meta}
       onGoPage={onGoPage}
-      hideFooterSummary
+
       emptyText="조건에 맞는 병의원이 없습니다."
     />
   );

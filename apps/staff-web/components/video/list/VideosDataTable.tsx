@@ -43,12 +43,7 @@ function DetailLink({
   children: React.ReactNode;
   className?: string;
 }) {
-  const composedClassName = [
-    "inline text-gray-800 underline decoration-gray-300 underline-offset-4 transition hover:text-brand-500 hover:decoration-brand-500",
-    className,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const composedClassName = ["staff-data-link inline", className].filter(Boolean).join(" ");
 
   if (!href) {
     return (
@@ -158,7 +153,7 @@ function buildVideoColumns({
         />
       ),
       render: (row) => (
-        <div className="flex min-w-0 items-start gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <VideoThumbnail title={row.title} url={row.thumbnailUrl} />
           <span className="line-clamp-2 min-w-0 font-medium break-words text-gray-800" title={row.title}>
             {row.title}

@@ -1,5 +1,8 @@
 "use client";
 
+import { useImmediateListFilters, isValidFilterRange } from "@/hooks/common/useImmediateListFilters";
+
+import { ListBoard } from "@/components/common/ListBoard";
 import { useSyncCurrentPageQuery } from "@/hooks/common/useSyncCurrentPageQuery";
 
 import React from "react";
@@ -8,7 +11,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { hasPermission } from "@beaulab/auth";
 import type { DateRange } from "react-day-picker";
 import { isApiSuccess } from "@beaulab/types";
-import { Button, type DataTableMeta } from "@beaulab/ui-admin";
+import { SegmentedTabs, type DataTableMeta } from "@beaulab/ui-admin";
 
 import { ReportedContentDataTable } from "@/components/reported-content/list/ReportedContentDataTable";
 import { ReportedContentFilterPanel } from "@/components/reported-content/list/ReportedContentFilterPanel";
@@ -218,11 +221,23 @@ export function ReportedContentTableClient({ type }: ReportedContentTableClientP
     return () => document.removeEventListener("mousedown", onOutsideClick);
   }, []);
 
+  const immediateFiltersValid = isValidFilterRange(draftFilters.reportCountMin, draftFilters.reportCountMax);
+  useImmediateListFilters(
+    draftFilters,
+    appliedFilters,
+    (next) => {
+      setPage(1);
+      setAppliedFilters(next);
+    },
+    immediateFiltersValid,
+  );
+
   const applyFilters = React.useCallback(() => {
+    if (!immediateFiltersValid) return;
     setSearchKeyword(searchInput.trim());
     setAppliedFilters(draftFilters);
     setPage(1);
-  }, [draftFilters, searchInput]);
+  }, [draftFilters, searchInput, immediateFiltersValid]);
 
   const resetFilters = React.useCallback(() => {
     const defaultFilters = defaultReportedContentFilters(config);
@@ -336,74 +351,66 @@ export function ReportedContentTableClient({ type }: ReportedContentTableClientP
   return (
     <div className="min-w-0 space-y-4">
       {supportsComments ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant={activeBoard === "posts" ? "brand" : "outline"}
-            size="sm"
-            onClick={() => changeBoard("posts")}
-            className="h-10 min-w-[88px] px-5"
-          >
-            게시글
-          </Button>
-          <Button
-            type="button"
-            variant={activeBoard === "comments" ? "brand" : "outline"}
-            size="sm"
-            onClick={() => changeBoard("comments")}
-            className="h-10 min-w-[88px] px-5"
-          >
-            댓글
-          </Button>
-        </div>
+        <SegmentedTabs
+          items={[
+            { value: "posts", label: "게시글" },
+            { value: "comments", label: "댓글" },
+          ]}
+          value={activeBoard}
+          onValueChange={changeBoard}
+          variant="brand"
+          size="lg"
+          className="w-fit"
+        />
       ) : null}
-      {showSummaryCards ? (
-        <ReportedContentSummaryCards summary={summary} activeKey={activeSummaryKey} onSelect={applySummaryFilter} />
-      ) : null}
-      <ReportedContentFilterPanel
-        searchInput={searchInput}
-        draftFilters={draftFilters}
-        draftDateRange={draftDateRange}
-        isDatePickerOpen={isDatePickerOpen}
-        datePickerRef={datePickerRef}
-        onSearchChange={setSearchInput}
-        onDateTypeChange={(value) => changeDraftFilter("dateType", value as ReportedContentDateType)}
-        onToggleDatePicker={() => setIsDatePickerOpen((prev) => !prev)}
-        onApplyDateRange={applyDateRange}
-        onApplyDatePreset={applyDatePreset}
-        onReportReasonChange={(value) => changeDraftFilter("reportReason", value)}
-        onReportCountMinChange={(value) => changeDraftFilter("reportCountMin", value)}
-        onReportCountMaxChange={(value) => changeDraftFilter("reportCountMax", value)}
-        onVisibilityChange={(value) => changeDraftFilter("visibilityStatus", value)}
-        onReportStatusChange={(value) => changeDraftFilter("reportStatus", value)}
-        onWarningStatusChange={(value) => changeDraftFilter("warningStatus", value)}
-        onApplyFilters={applyFilters}
-        onResetFilters={resetFilters}
-        dateTypeOptions={config.dateTypeOptions}
-        reportStatusOptions={config.statusOptions}
-        searchInputPlaceholder={config.searchInputPlaceholder}
-        reportStatusLabel={config.statusLabel}
-        dateTypeInline={config.dateTypeInline}
-        showVisibilityFilter={config.showVisibilityFilter ?? true}
-        showReportStatusFilter={config.showReportStatusFilter ?? true}
-        showReportCountFilter={config.showReportCountFilter ?? true}
-        showWarningFilter={config.showWarningFilter ?? true}
-      />
-      <ReportedContentDataTable
-        kind={activeKind}
-        rows={rows}
-        meta={meta}
-        loading={loading}
-        refreshing={refreshing}
-        error={error}
-        sortState={sortState}
-        onToggleSort={toggleSort}
-        onGoPage={setPage}
+      <ListBoard>
+        {showSummaryCards ? (
+          <ReportedContentSummaryCards summary={summary} activeKey={activeSummaryKey} onSelect={applySummaryFilter} />
+        ) : null}
+        <ReportedContentFilterPanel
+          searchInput={searchInput}
+          draftFilters={draftFilters}
+          draftDateRange={draftDateRange}
+          isDatePickerOpen={isDatePickerOpen}
+          datePickerRef={datePickerRef}
+          onSearchChange={setSearchInput}
+          onDateTypeChange={(value) => changeDraftFilter("dateType", value as ReportedContentDateType)}
+          onToggleDatePicker={() => setIsDatePickerOpen((prev) => !prev)}
+          onApplyDateRange={applyDateRange}
+          onApplyDatePreset={applyDatePreset}
+          onReportReasonChange={(value) => changeDraftFilter("reportReason", value)}
+          onReportCountMinChange={(value) => changeDraftFilter("reportCountMin", value)}
+          onReportCountMaxChange={(value) => changeDraftFilter("reportCountMax", value)}
+          onVisibilityChange={(value) => changeDraftFilter("visibilityStatus", value)}
+          onReportStatusChange={(value) => changeDraftFilter("reportStatus", value)}
+          onWarningStatusChange={(value) => changeDraftFilter("warningStatus", value)}
+          onApplyFilters={applyFilters}
+          onResetFilters={resetFilters}
+          dateTypeOptions={config.dateTypeOptions}
+          reportStatusOptions={config.statusOptions}
+          searchInputPlaceholder={config.searchInputPlaceholder}
+          reportStatusLabel={config.statusLabel}
+          showVisibilityFilter={config.showVisibilityFilter ?? true}
+          showReportStatusFilter={config.showReportStatusFilter ?? true}
+          showReportCountFilter={config.showReportCountFilter ?? true}
+          showWarningFilter={config.showWarningFilter ?? true}
+        />
+        <ReportedContentDataTable
+          kind={activeKind}
+          rows={rows}
+          meta={meta}
+          loading={loading}
+          refreshing={refreshing}
+          error={error}
+          sortState={sortState}
+          onToggleSort={toggleSort}
+          onGoPage={setPage}
 
-        onOpenDetail={isCommentKind ? undefined : openDetail}
-        onOpenReports={isCommentKind ? setReportsModalRow : undefined}
-        onOpenProcess={isCommentKind && canUpdateStatus ? setProcessModalRow : undefined}
-      />
+          onOpenDetail={isCommentKind ? undefined : openDetail}
+          onOpenReports={isCommentKind ? setReportsModalRow : undefined}
+          onOpenProcess={isCommentKind && canUpdateStatus ? setProcessModalRow : undefined}
+        />
+      </ListBoard>
       {reportsModalRow ? (
         <ReportedContentReportsModal row={reportsModalRow} onClose={() => setReportsModalRow(null)} />
       ) : null}

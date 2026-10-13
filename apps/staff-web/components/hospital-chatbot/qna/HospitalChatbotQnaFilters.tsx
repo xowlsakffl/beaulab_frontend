@@ -1,5 +1,6 @@
+import { ListFilterPanel, ListSearchInput, ListSearchButton, ListResetButton } from "@/components/common/ListBoard";
 import React from "react";
-import { Button, Card, InputField, CheckboxFilterDropdown, SquarePlus } from "@beaulab/ui-admin";
+import { Button, CheckboxFilterDropdown, SquarePlus } from "@beaulab/ui-admin";
 
 import { HOSPITAL_CHATBOT_QNA_STATUSES } from "@/lib/hospital-chatbot/qna";
 
@@ -41,63 +42,63 @@ export function HospitalChatbotQnaFilters({
     };
   }, [statusOpen]);
   return (
-    <Card className="min-w-0 rounded-xl p-3">
-      <div className="flex min-w-0 flex-col gap-3 xl:flex-row xl:items-center">
-        <div className="flex shrink-0 items-center gap-3">
-          <span className="staff-filter-inline-label">노출 상태</span>
-          <div className="w-36">
-            <CheckboxFilterDropdown
-              label="노출 상태"
-              hideLabel
-              containerRef={statusRef}
-              selectedValues={selected}
-              options={[...HOSPITAL_CHATBOT_QNA_STATUSES]}
-              isOpen={statusOpen}
-              onToggleOpen={() => setStatusOpen((open) => !open)}
-              onToggleValue={(value) =>
-                onStatusInputChange(
-                  (selected.includes(value) ? selected.filter((item) => item !== value) : [...selected, value]).join(
-                    ",",
-                  ),
-                )
-              }
-              onToggleAll={() => onStatusInputChange(selected.length === 2 ? "" : "ACTIVE,INACTIVE")}
-            />
-          </div>
-        </div>
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <label className="staff-filter-inline-label" htmlFor="chatbot-qna-search">
-            검색
-          </label>
-          <div className="min-w-0 flex-1">
-            <InputField
-              id="chatbot-qna-search"
-              value={searchInput}
-              maxLength={100}
-              placeholder="ID, 질문 / 버튼명, 답변 검색"
-              onChange={(event) => onSearchInputChange(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-                  event.preventDefault();
-                  onApply();
+    <ListFilterPanel>
+      <div className="staff-list-filter-layout">
+        <div role="group" aria-label="목록 필터" className="staff-list-filter-fields"></div>
+        <div className="staff-list-filter-search">
+          <div className="flex shrink-0 items-center gap-3">
+            <span className="staff-filter-inline-label">노출 상태</span>
+            <div className="w-36">
+              <CheckboxFilterDropdown
+                label="노출 상태"
+                hideLabel
+                containerRef={statusRef}
+                selectedValues={selected}
+                options={[...HOSPITAL_CHATBOT_QNA_STATUSES]}
+                isOpen={statusOpen}
+                onToggleOpen={() => setStatusOpen((open) => !open)}
+                onToggleValue={(value) =>
+                  onStatusInputChange(
+                    (selected.includes(value) ? selected.filter((item) => item !== value) : [...selected, value]).join(
+                      ",",
+                    ),
+                  )
                 }
-              }}
-            />
+                onToggleAll={() => onStatusInputChange(selected.length === 2 ? "" : "ACTIVE,INACTIVE")}
+                selectionDisplay="count"
+              />
+            </div>
           </div>
-        </div>
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-          <Button type="button" variant="brand" size="filter" onClick={onApply}>
-            검색
-          </Button>
-          <Button type="button" variant="brandOutline" size="filter" onClick={onReset}>
-            검색 초기화
-          </Button>
-          <Button type="button" variant="brand" size="filter" onClick={onCreate}>
-            <SquarePlus className="size-5" />
-            Q&A 등록
-          </Button>
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <label className="sr-only" htmlFor="chatbot-qna-search">
+              검색
+            </label>
+            <div className="min-w-0 flex-1">
+              <ListSearchInput
+                id="chatbot-qna-search"
+                value={searchInput}
+                maxLength={100}
+                placeholder="ID, 질문 / 버튼명, 답변 검색"
+                onChange={(event) => onSearchInputChange(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    onApply();
+                  }
+                }}
+              />
+            </div>
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+            <ListSearchButton type="button" variant="brand" size="filter" onClick={onApply} />
+            <ListResetButton type="button" variant="brandOutline" size="filter" onClick={onReset} />
+            <Button type="button" variant="brand" size="filter" onClick={onCreate}>
+              <SquarePlus className="size-5" />
+              Q&A 등록
+            </Button>
+          </div>
         </div>
       </div>
-    </Card>
+    </ListFilterPanel>
   );
 }

@@ -12,6 +12,7 @@ interface CheckboxProps {
   id?: string;
   onChange: (checked: boolean) => void;
   disabled?: boolean;
+  readOnly?: boolean;
   indeterminate?: boolean;
   size?: "sm" | "md";
 }
@@ -25,6 +26,7 @@ const Checkbox: FC<CheckboxProps> = ({
   className = "",
   labelClassName = "text-sm font-medium text-gray-800",
   disabled = false,
+  readOnly = false,
   indeterminate = false,
   size = "md",
 }) => {
@@ -35,7 +37,7 @@ const Checkbox: FC<CheckboxProps> = ({
   return (
     <label
       className={`group inline-flex items-center ${size === "sm" ? "gap-2" : "space-x-3"} ${
-        disabled ? "cursor-default opacity-70" : "cursor-pointer"
+        disabled ? "cursor-default opacity-70" : readOnly ? "cursor-default" : "cursor-pointer"
       }`}
     >
       <div className={`relative shrink-0 ${size === "sm" ? "size-4" : "size-5"}`}>
@@ -45,9 +47,13 @@ const Checkbox: FC<CheckboxProps> = ({
           type="checkbox"
           aria-label={ariaLabel}
           aria-checked={indeterminate ? "mixed" : checked}
-          className={`${size === "sm" ? "block size-4 rounded" : "h-5 w-5 rounded-md"} cursor-pointer appearance-none border border-gray-300 checked:border-transparent checked:bg-brand-500 disabled:cursor-default disabled:border-gray-300 disabled:bg-gray-200 disabled:checked:bg-gray-300 ${className}`}
+          aria-readonly={readOnly || undefined}
+          className={`${size === "sm" ? "block size-4 rounded" : "h-5 w-5 rounded-md"} ${readOnly ? "cursor-default" : "cursor-pointer"} appearance-none border border-gray-300 checked:border-transparent checked:bg-brand-500 disabled:cursor-default disabled:border-gray-300 disabled:bg-gray-200 disabled:checked:bg-gray-300 ${className}`}
           checked={checked}
-          onChange={(e) => onChange(e.target.checked)}
+          onChange={(e) => {
+            if (!readOnly) onChange(e.target.checked);
+          }}
+          onClick={readOnly ? (event) => event.preventDefault() : undefined}
           disabled={disabled}
         />
         {indeterminate ? (

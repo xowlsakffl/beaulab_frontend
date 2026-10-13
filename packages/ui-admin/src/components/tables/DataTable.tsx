@@ -50,16 +50,25 @@ type DataTableProps<T> = {
   isRowClickable?: (row: T) => boolean;
   getRowClassName?: (row: T) => string | undefined;
   getRowPlaceholder?: (row: T) => React.ReactNode;
+  renderExpandedRow?: (row: T) => React.ReactNode;
   getRowProps?: (row: T) => Pick<React.HTMLAttributes<HTMLTableRowElement>, "onDragOver" | "onDrop" | "onDragLeave">;
 };
 
-const DEFAULT_HEADER_CELL = "px-5 py-3 font-semibold text-gray-600 text-left text-theme-xs ";
+const DEFAULT_HEADER_CELL = "px-3 text-left";
+const HEADER_CELL_STYLE =
+  "border-r border-b border-gray-200 bg-white py-2 align-middle font-semibold text-theme-xs text-gray-600 last:border-r-0";
+const BODY_CELL_STYLE = "border-r border-gray-100 py-3 align-middle last:border-r-0";
+
+function idColumnSpacing(key: string) {
+  return key === "id" ? "w-[88px] min-w-[88px] max-w-[88px] px-5 text-left whitespace-nowrap lg:w-[88px]" : undefined;
+}
 
 function Skeleton({ className = "h-4 w-[70%]" }: { className?: string }) {
   return <div className={`animate-pulse rounded bg-gray-200/80 ${className}`} />;
 }
 
 type DataTableBodyContentProps<T> = {
+  renderExpandedRow?: DataTableProps<T>["renderExpandedRow"];
   getRowProps?: DataTableProps<T>["getRowProps"];
   columns: DataTableColumn<T>[];
   rows: T[];
@@ -78,6 +87,7 @@ type DataTableBodyContentProps<T> = {
 };
 
 function DataTableBodyContentComponent<T>({
+  renderExpandedRow,
   getRowProps,
   columns,
   rows,
@@ -121,7 +131,11 @@ function DataTableBodyContentComponent<T>({
               {columns.map((column, cellIndex) => (
                 <TableCell
                   key={`${column.key}-${cellIndex}`}
-                  className={column.cellClassName ?? "px-5 py-4 text-start sm:px-6"}
+                  className={cn(
+                    column.cellClassName ?? "px-3 text-start",
+                    BODY_CELL_STYLE,
+                    idColumnSpacing(column.key),
+                  )}
                 >
                   <Skeleton className="h-4 w-[70%]" />
                 </TableCell>
@@ -144,43 +158,56 @@ function DataTableBodyContentComponent<T>({
             const placeholder = getRowPlaceholder?.(row);
             const isPlaceholder = placeholder !== undefined && placeholder !== null;
             const clickable = rowClickable && !isPlaceholder && (isRowClickable?.(row) ?? true);
-            const rowClassName =
-              [
-                clickable
-                  ? "cursor-pointer hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-brand-500 focus-visible:-outline-offset-2"
-                  : "",
-                getRowClassName?.(row) ?? "",
-              ]
-                .filter(Boolean)
-                .join(" ") || undefined;
+            const expandedContent = isPlaceholder ? null : renderExpandedRow?.(row);
+            const rowClassName = cn(
+              clickable &&
+                "cursor-pointer hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-brand-500 focus-visible:-outline-offset-2",
+              getRowClassName?.(row),
+            );
 
             return (
-              <TableRow
-                {...getRowProps?.(row)}
-                key={getRowKey(row)}
-                className={rowClassName}
-                tabIndex={clickable ? 0 : undefined}
-                onKeyDown={(event) => {
-                  if (!clickable || event.target !== event.currentTarget || event.defaultPrevented) return;
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    onRowClick(row);
-                  }
-                }}
-                onClick={clickable ? () => onRowClick(row) : undefined}
-              >
-                {isPlaceholder ? (
-                  <TableCell colSpan={colCount} className="px-5 py-4 text-center text-theme-sm text-gray-400">
-                    {placeholder}
-                  </TableCell>
-                ) : (
-                  columns.map((column) => (
-                    <TableCell key={column.key} className={column.cellClassName ?? "px-5 py-4 text-start sm:px-6"}>
-                      {column.render(row)}
+              <React.Fragment key={getRowKey(row)}>
+                <TableRow
+                  {...getRowProps?.(row)}
+                  key={getRowKey(row)}
+                  className={rowClassName}
+                  tabIndex={clickable ? 0 : undefined}
+                  onKeyDown={(event) => {
+                    if (!clickable || event.target !== event.currentTarget || event.defaultPrevented) return;
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      onRowClick(row);
+                    }
+                  }}
+                  onClick={clickable ? () => onRowClick(row) : undefined}
+                >
+                  {isPlaceholder ? (
+                    <TableCell colSpan={colCount} className="px-5 py-4 text-center text-theme-sm text-gray-400">
+                      {placeholder}
                     </TableCell>
-                  ))
-                )}
-              </TableRow>
+                  ) : (
+                    columns.map((column) => (
+                      <TableCell
+                        key={column.key}
+                        className={cn(
+                          column.cellClassName ?? "px-3 text-start",
+                          BODY_CELL_STYLE,
+                          idColumnSpacing(column.key),
+                        )}
+                      >
+                        {column.render(row)}
+                      </TableCell>
+                    ))
+                  )}
+                </TableRow>
+                {expandedContent != null ? (
+                  <TableRow>
+                    <TableCell colSpan={colCount} className="bg-gray-50 px-3 py-3">
+                      {expandedContent}
+                    </TableCell>
+                  </TableRow>
+                ) : null}
+              </React.Fragment>
             );
           })
         : null}
@@ -191,6 +218,7 @@ function DataTableBodyContentComponent<T>({
 const DataTableBodyContent = React.memo(DataTableBodyContentComponent) as typeof DataTableBodyContentComponent;
 
 export function DataTable<T>({
+  renderExpandedRow,
   variant = "card",
   toolbar,
   getRowProps,
@@ -292,14 +320,20 @@ export function DataTable<T>({
 
   return (
     <div
+      data-slot="data-table"
       className={cn(
-        "relative overflow-hidden bg-white",
-        variant === "card" ? "rounded-xl border border-gray-200" : "rounded-b-lg",
+        "@container/data-table relative overflow-hidden bg-white",
+        variant === "card" ? "rounded-lg border border-gray-200" : "rounded-b-lg",
       )}
     >
-      {toolbar && <div className="px-4 py-4">{toolbar}</div>}
+      {toolbar && <div className="border-b border-gray-200 px-4 py-4">{toolbar}</div>}
       {(title || description || rightActions) && (
-        <div className={cn("flex items-center justify-between gap-3 px-4 py-4 sm:px-4", headerClassName)}>
+        <div
+          className={cn(
+            "flex items-center justify-between gap-3 border-b border-gray-200 px-4 py-4 sm:px-4",
+            headerClassName,
+          )}
+        >
           <div className="flex shrink-0 items-center gap-3">
             {title || description ? (
               <div>
@@ -327,7 +361,11 @@ export function DataTable<T>({
                     key={column.key}
                     isHeader
                     aria-sort={column.ariaSort}
-                    className={column.headerClassName ?? DEFAULT_HEADER_CELL}
+                    className={cn(
+                      column.headerClassName ?? DEFAULT_HEADER_CELL,
+                      HEADER_CELL_STYLE,
+                      idColumnSpacing(column.key),
+                    )}
                   >
                     {column.header}
                   </TableCell>
@@ -336,6 +374,7 @@ export function DataTable<T>({
             </TableHeader>
 
             <DataTableBodyContent
+              renderExpandedRow={renderExpandedRow}
               getRowProps={getRowProps}
               columns={columns}
               rows={rows}
@@ -358,30 +397,20 @@ export function DataTable<T>({
 
       {shouldShowFooter ? (
         hasCustomFooterLayout ? (
-          <div
-            className={cn(
-              "grid gap-3 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center sm:px-6",
-              variant === "embedded" && "border-t border-gray-100 py-3",
-            )}
-          >
+          <div className="grid gap-3 border-t border-gray-100 px-5 py-3 @min-[960px]/data-table:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @min-[960px]/data-table:items-center @min-[960px]/data-table:px-6">
             <div className="min-w-0">
               {footerLeft === undefined ? (hideFooterSummary ? null : defaultFooterSummary) : footerLeft}
             </div>
-            <div className="justify-self-center">
+            <div className="max-w-full justify-self-center">
               {footerCenter === undefined ? defaultFooterPagination : footerCenter}
             </div>
-            <div className="justify-self-end">{footerRight}</div>
+            <div className="justify-self-end empty:hidden @min-[960px]/data-table:block">{footerRight}</div>
           </div>
         ) : meta ? (
-          <div
-            className={cn(
-              "grid gap-3 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center sm:px-6",
-              variant === "embedded" && "border-t border-gray-100 py-3",
-            )}
-          >
+          <div className="grid gap-3 border-t border-gray-100 px-5 py-3 @min-[960px]/data-table:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @min-[960px]/data-table:items-center @min-[960px]/data-table:px-6">
             <div className="min-w-0">{defaultFooterSummary}</div>
-            <div className="justify-self-center">{defaultFooterPagination}</div>
-            <div />
+            <div className="max-w-full justify-self-center">{defaultFooterPagination}</div>
+            <div className="hidden @min-[960px]/data-table:block" />
           </div>
         ) : null
       ) : null}

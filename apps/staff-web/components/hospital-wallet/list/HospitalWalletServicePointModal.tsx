@@ -105,10 +105,13 @@ export function HospitalWalletServicePointModal({
         <form onSubmit={handleSubmit}>
           <ModalBody>
             <div>
-              <Label htmlFor="hospital-wallet-service-point">서비스 포인트</Label>
+              <Label htmlFor="hospital-wallet-service-point" className="text-xs font-semibold text-gray-500">
+                서비스 포인트
+              </Label>
               <div className="relative">
                 <InputField
                   id="hospital-wallet-service-point"
+                  autoFocus
                   value={amountInput ? Number(amountInput).toLocaleString("ko-KR") : ""}
                   inputMode="numeric"
                   placeholder="포인트를 입력해 주세요."
@@ -128,7 +131,9 @@ export function HospitalWalletServicePointModal({
             </div>
 
             <div>
-              <Label htmlFor="hospital-wallet-service-reason">처리 사유</Label>
+              <Label htmlFor="hospital-wallet-service-reason" className="text-xs font-semibold text-gray-500">
+                처리 사유
+              </Label>
               <InputField
                 id="hospital-wallet-service-reason"
                 value={reasonInput}
@@ -161,10 +166,10 @@ export function HospitalWalletServicePointModal({
           </ModalBody>
 
           <ModalFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
+            <Button type="button" variant="outline" size="filter" onClick={onClose} disabled={submitting}>
               취소
             </Button>
-            <Button type="submit" variant="brand" disabled={submitting || selectedRows.length === 0}>
+            <Button type="submit" variant="brand" size="filter" disabled={submitting || selectedRows.length === 0}>
               {submitting
                 ? isGrant
                   ? "지급 중..."

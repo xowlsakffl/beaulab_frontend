@@ -58,7 +58,14 @@ function SelectionCheckbox({
 }) {
   return (
     <span onClick={(event) => event.stopPropagation()}>
-      <FormCheckbox ariaLabel={label} checked={checked} disabled={disabled} onChange={onChange} className="size-4" />
+      <FormCheckbox
+        size="sm"
+        ariaLabel={label}
+        checked={checked}
+        disabled={disabled}
+        onChange={onChange}
+        className="size-4"
+      />
     </span>
   );
 }
@@ -69,7 +76,7 @@ function renderCategoryBadges(row: HospitalReviewCommentRow) {
 
 function renderParentImage(row: HospitalReviewCommentRow) {
   const imageUrl = resolveHospitalReviewMediaUrl(row.firstImage, "thumb");
-  const imageFrameClass = "h-[100px] w-full min-w-[84px] max-w-[100px] shrink-0";
+  const imageFrameClass = "mx-auto size-16 shrink-0";
 
   if (!imageUrl) {
     return (
@@ -126,10 +133,10 @@ function buildCommentColumns({
   onRowVisibilityChange: (row: HospitalReviewCommentRow, status: "ACTIVE" | "INACTIVE") => void;
 }): DataTableColumn<HospitalReviewCommentRow>[] {
   const headerBaseClass = "px-2 py-3 text-left font-semibold text-theme-xs text-gray-600 ";
-  const cellBaseClass = "px-2 py-4 text-start align-top ";
+  const cellBaseClass = "px-2 py-4 text-start align-middle ";
   const nowrapCellClass = `${cellBaseClass} whitespace-nowrap`;
   const imageHeaderClass = "px-2 py-3 text-left font-semibold text-theme-xs text-gray-600 ";
-  const imageCellClass = "px-2 py-4 text-start align-top ";
+  const imageCellClass = "px-2 py-4 text-start align-middle ";
   const twoLineClampStyle: React.CSSProperties = {
     display: "-webkit-box",
     WebkitLineClamp: 2,
@@ -139,8 +146,8 @@ function buildCommentColumns({
 
   const selectionColumn: DataTableColumn<HospitalReviewCommentRow> = {
     key: "select",
-    headerClassName: `${headerBaseClass} lg:w-[42px] xl:w-[4%]`,
-    cellClassName: `${nowrapCellClass} lg:w-[42px] xl:w-[4%]`,
+    headerClassName: `${headerBaseClass} w-[48px]`,
+    cellClassName: `${nowrapCellClass} w-[48px]`,
     header: (
       <SelectionCheckbox
         label="현재 페이지 후기 댓글 전체 선택"
@@ -163,29 +170,29 @@ function buildCommentColumns({
     ...(canUpdateStatus ? [selectionColumn] : []),
     {
       key: "id",
-      headerClassName: `${headerBaseClass} lg:w-[76px] xl:w-[7%]`,
-      cellClassName: `${nowrapCellClass} lg:w-[76px] xl:w-[7%]`,
+      headerClassName: `${headerBaseClass} w-[88px]`,
+      cellClassName: `${nowrapCellClass} w-[88px]`,
       header: <SortHeader field="id" label="댓글ID" sortState={sortState} onToggleSort={onToggleSort} />,
       render: (row) => row.id,
     },
     {
       key: "createdAt",
-      headerClassName: `${headerBaseClass} lg:w-[132px] xl:w-[10%]`,
-      cellClassName: `${nowrapCellClass} lg:w-[132px] xl:w-[10%]`,
+      headerClassName: `${headerBaseClass} w-[132px]`,
+      cellClassName: `${nowrapCellClass} w-[132px]`,
       header: <SortHeader field="created_at" label="댓글작성일" sortState={sortState} onToggleSort={onToggleSort} />,
       render: (row) => row.createdAt,
     },
     {
       key: "category",
-      headerClassName: `${headerBaseClass} lg:w-[184px] xl:w-[16%]`,
-      cellClassName: `${cellBaseClass} lg:w-[184px] xl:w-[16%]`,
+      headerClassName: `${headerBaseClass} w-[184px]`,
+      cellClassName: `${cellBaseClass} w-[184px]`,
       header: "카테고리",
       render: renderCategoryBadges,
     },
     {
       key: "author",
-      headerClassName: `${headerBaseClass} lg:w-[120px] xl:w-[10%]`,
-      cellClassName: `${cellBaseClass} lg:w-[120px] xl:w-[10%]`,
+      headerClassName: `${headerBaseClass} w-[120px]`,
+      cellClassName: `${cellBaseClass} w-[120px]`,
       header: "댓글작성자",
       render: (row) => (
         <span className="line-clamp-2 block text-sm break-words text-gray-700" title={row.authorName}>
@@ -195,8 +202,8 @@ function buildCommentColumns({
     },
     {
       key: "content",
-      headerClassName: `${headerBaseClass} lg:w-[260px] xl:w-[23%]`,
-      cellClassName: `${cellBaseClass} lg:w-[260px] xl:w-[23%]`,
+      headerClassName: `${headerBaseClass}`,
+      cellClassName: `${cellBaseClass}`,
       header: "댓글내용",
       render: (row) => (
         <div className="text-sm leading-6 break-words whitespace-normal text-gray-600" style={twoLineClampStyle}>
@@ -206,15 +213,15 @@ function buildCommentColumns({
     },
     {
       key: "parentImage",
-      headerClassName: `${imageHeaderClass} lg:w-[116px] xl:w-[10%]`,
-      cellClassName: `${imageCellClass} lg:w-[116px] xl:w-[10%]`,
+      headerClassName: `${imageHeaderClass} w-[112px] whitespace-nowrap`,
+      cellClassName: `${imageCellClass} w-[112px]`,
       header: "게시글 이미지",
       render: renderParentImage,
     },
     {
       key: "status",
-      headerClassName: `${headerBaseClass} lg:w-[82px] xl:w-[7%]`,
-      cellClassName: `${nowrapCellClass} lg:w-[82px] xl:w-[7%]`,
+      headerClassName: `${headerBaseClass} w-[82px]`,
+      cellClassName: `${nowrapCellClass} w-[82px]`,
       header: <SortHeader field="status" label="공개여부" sortState={sortState} onToggleSort={onToggleSort} />,
       render: (row) => (
         <span onClick={(event) => event.stopPropagation()}>
@@ -227,7 +234,6 @@ function buildCommentColumns({
               visibilityUpdatingIds.has(row.id)
             }
             ariaLabel={`후기 댓글 ${row.id} 노출 상태 변경`}
-            color="gray"
             onChange={(checked) => onRowVisibilityChange(row, checked ? "ACTIVE" : "INACTIVE")}
           />
         </span>
@@ -235,15 +241,15 @@ function buildCommentColumns({
     },
     {
       key: "likeCount",
-      headerClassName: `${headerBaseClass} lg:w-[84px] xl:w-[6%]`,
-      cellClassName: `${nowrapCellClass} lg:w-[84px] xl:w-[6%]`,
+      headerClassName: `${headerBaseClass} w-[84px]`,
+      cellClassName: `${nowrapCellClass} w-[84px]`,
       header: <SortHeader field="like_count" label="좋아요수" sortState={sortState} onToggleSort={onToggleSort} />,
       render: (row) => row.likeCount.toLocaleString(),
     },
     {
       key: "reportStatus",
-      headerClassName: `${headerBaseClass} lg:w-[88px] xl:w-[7%]`,
-      cellClassName: `${nowrapCellClass} lg:w-[88px] xl:w-[7%]`,
+      headerClassName: `${headerBaseClass} w-[88px]`,
+      cellClassName: `${nowrapCellClass} w-[88px]`,
       header: "상태",
       render: (row) => (
         <StatusValueBadge
@@ -329,7 +335,7 @@ export function HospitalReviewCommentsDataTable({
 
   return (
     <DataTable
-      tableClassName="w-[1560px] min-w-[1560px] table-fixed"
+      tableClassName="w-[max(100%,1560px)] table-fixed"
       columns={columns}
       rows={rows}
       getRowKey={(row) => row.id}
@@ -350,7 +356,7 @@ export function HospitalReviewCommentsDataTable({
               size="sm"
               disabled={selectedCount === 0 || bulkUpdating || loading || refreshing}
               onClick={() => onBulkVisibilityChange("ACTIVE")}
-              className="h-9 min-w-16 px-3 text-sm"
+              className="h-8 min-w-16 px-3 text-[13px]"
             >
               노출
             </Button>
@@ -360,7 +366,7 @@ export function HospitalReviewCommentsDataTable({
               size="sm"
               disabled={selectedCount === 0 || bulkUpdating || loading || refreshing}
               onClick={() => onBulkVisibilityChange("INACTIVE")}
-              className="h-9 min-w-16 px-3 text-sm"
+              className="h-8 min-w-16 px-3 text-[13px]"
             >
               미노출
             </Button>

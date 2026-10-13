@@ -2,7 +2,7 @@
 
 import React from "react";
 
-import { Trash2 } from "../../../icons";
+import { DeleteIconButton } from "../../ui/button/DeleteIconButton";
 import { Button } from "../../ui/button/Button";
 
 export type InlineFileSelectProps = {
@@ -106,18 +106,13 @@ export function InlineFileSelect({
         {previewFirst ? previewButton : selectButton}
         {previewFirst ? selectButton : previewButton}
         {hasFile && onClear && !readOnly ? (
-          <Button
+          <DeleteIconButton
             type="button"
-            variant="ghost"
-            size="sm"
-            className="size-8 p-0 text-gray-500 hover:text-red-600"
             disabled={disabled}
             onClick={onClear}
             title="파일 삭제"
             aria-label="파일 삭제"
-          >
-            <Trash2 className="size-4" />
-          </Button>
+          />
         ) : null}
       </div>
     </div>

@@ -16,7 +16,7 @@ export function HospitalReviewImagePreview({
   showCount?: boolean;
 }) {
   const imageUrl = resolveHospitalReviewMediaUrl(image, "thumb");
-  const imageFrameClass = compact ? "size-12 shrink-0" : "h-[100px] w-full min-w-[84px] max-w-[100px] shrink-0";
+  const imageFrameClass = compact ? "size-12 shrink-0" : "size-16 shrink-0";
 
   if (!imageUrl) {
     return (

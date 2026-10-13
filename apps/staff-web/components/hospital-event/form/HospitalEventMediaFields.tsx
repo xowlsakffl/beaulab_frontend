@@ -95,6 +95,7 @@ export function HospitalEventInlineImageFileField({
   existingMedia,
   error,
   onChange,
+  onPreview,
   onUploadWarning,
 }: {
   label: string;
@@ -105,8 +106,11 @@ export function HospitalEventInlineImageFileField({
   existingMedia?: HospitalEventMedia | null;
   error?: string;
   onChange: (file: File | null) => void;
+  onPreview: (preview: MediaPreviewState) => void;
   onUploadWarning: (message: string) => void;
 }) {
+  const objectUrl = useObjectUrl(file);
+  const previewUrl = objectUrl ?? resolveHospitalEventMediaUrl(existingMedia, "original");
   const existingFileName = formatHospitalEventMediaFileName(existingMedia);
   const displayText = file?.name ?? existingFileName;
   const hasFile = Boolean(file || existingFileName);
@@ -124,6 +128,8 @@ export function HospitalEventInlineImageFileField({
           placeholder={`${label} 파일을 선택해 주세요.`}
           helperText={helper}
           error={Boolean(error)}
+          onPreview={previewUrl ? () => onPreview({ url: previewUrl, title: label, isImage: true }) : undefined}
+          onClear={() => onChange(null)}
           onChange={(selectedFile) =>
             applyValidatedEventImageFile({
               file: selectedFile,

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { EmptyImagePlaceholder } from "@/components/common/EmptyImagePlaceholder";
 import { pendingReviewAllowStatusRowClass } from "@/lib/common/review-status";
 import Link from "next/link";
 import {
@@ -63,12 +64,7 @@ function DetailLink({
   children: React.ReactNode;
   className?: string;
 }) {
-  const composedClassName = [
-    "inline text-gray-800 underline decoration-gray-300 underline-offset-4 transition hover:text-brand-500 hover:decoration-brand-500",
-    className,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const composedClassName = ["staff-data-link inline", className].filter(Boolean).join(" ");
 
   if (!href) {
     return (
@@ -87,16 +83,10 @@ function DetailLink({
 
 function renderImagePreview(row: HospitalEventRealModelDBRow) {
   const imageUrl = resolveHospitalEventRealModelDBMediaUrl(row.firstImage, "thumb");
-  const imageFrameClass = "h-[100px] w-full min-w-[84px] max-w-[100px] shrink-0";
+  const imageFrameClass = "size-16 shrink-0";
 
   if (!imageUrl) {
-    return (
-      <div
-        className={`${imageFrameClass} flex items-center justify-center rounded-lg border border-dashed border-gray-300 text-xs text-gray-400`}
-      >
-        {row.imageCount > 0 ? `${row.imageCount}+` : "-"}
-      </div>
-    );
+    return <EmptyImagePlaceholder className={imageFrameClass} label={`리얼모델 신청 ${row.id} 이미지 없음`} compact />;
   }
 
   return (
@@ -146,8 +136,8 @@ function buildColumns({
     },
     {
       key: "image",
-      headerClassName: `${headerBaseClass} w-[120px]`,
-      cellClassName: `${cellBaseClass} w-[120px]`,
+      headerClassName: `${headerBaseClass} w-[81px]`,
+      cellClassName: `${cellBaseClass} w-[81px]`,
       header: "이미지",
       render: renderImagePreview,
     },
@@ -168,8 +158,8 @@ function buildColumns({
     },
     {
       key: "event",
-      headerClassName: `${headerBaseClass} w-[200px]`,
-      cellClassName: `${cellBaseClass} w-[200px]`,
+      headerClassName: headerBaseClass,
+      cellClassName: cellBaseClass,
       header: "이벤트",
       render: (row) => (
         <DetailLink
@@ -244,7 +234,7 @@ export function HospitalEventRealModelDBsDataTable({
 
   return (
     <DataTable
-      tableClassName="w-[1254px] min-w-[1254px] table-fixed"
+      tableClassName="w-[max(100%,1254px)] table-fixed"
       columns={columns}
       rows={rows}
       getRowKey={(row) => row.id}

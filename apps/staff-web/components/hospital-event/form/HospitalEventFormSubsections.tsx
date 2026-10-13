@@ -36,10 +36,11 @@ export function EventOptionsSection({
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <FormCheckbox
+            size="sm"
+            labelClassName="text-xs font-medium whitespace-nowrap text-gray-700"
             checked={enabled}
             onChange={onEnabledChange}
             label="이벤트 옵션 선택"
-            className="size-4 rounded-full"
           />
           <span className="min-w-0 truncate text-xs text-gray-500">
             성형 카테고리 선택시 이벤트 옵션을 선택하실 수 없습니다.
@@ -231,11 +232,15 @@ export function DoctorVisibilitySection({
             >
               <InputField value={assignment.name} readOnly className={inputClassName} />
               <FormCheckbox
+                size="sm"
+                labelClassName="text-xs font-medium text-gray-700"
                 checked={assignment.is_career_visible}
                 onChange={(checked) => onChange(index, { is_career_visible: checked })}
                 label="경력사항 노출"
               />
               <FormCheckbox
+                size="sm"
+                labelClassName="text-xs font-medium text-gray-700"
                 checked={assignment.is_activity_visible}
                 onChange={(checked) => onChange(index, { is_activity_visible: checked })}
                 label="활동사항 노출"

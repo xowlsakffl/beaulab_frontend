@@ -62,11 +62,448 @@
 }
 
 @utility staff-filter-row {
-  @apply flex min-w-0 items-center gap-3;
+  @apply flex min-w-0 items-center gap-2;
 }
 
 @utility staff-filter-inline-label {
-  @apply w-[72px] shrink-0 text-right text-sm font-medium whitespace-nowrap text-gray-600;
+  @apply shrink-0 text-[13px] font-medium whitespace-nowrap text-gray-500;
+}
+
+@layer utilities {
+  .staff-data-link {
+    @apply hover:text-brand-500 focus-visible:outline-brand-500 font-medium text-gray-800 underline decoration-current decoration-1 underline-offset-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2;
+  }
+
+  [data-slot="list-filter"] {
+    container-type: inline-size;
+  }
+  .staff-list-filter-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--list-search-width, 420px);
+    align-items: stretch;
+    gap: 0 20px;
+    min-width: 0;
+  }
+
+  .staff-list-filter-fields {
+    container: list-filter-fields / inline-size;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: start;
+    align-content: start;
+    gap: 12px 16px;
+    min-width: 0;
+    padding-block: 16px;
+  }
+
+  .staff-list-filter-fields > * {
+    min-width: 0;
+    max-width: 100%;
+    width: auto;
+  }
+
+  .staff-list-filter-fields > .staff-filter-wide {
+    grid-column: span 2;
+  }
+
+  .staff-list-filter-fields > .staff-list-filter-error {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 0;
+    text-align: left;
+  }
+
+  .staff-list-filter-error:empty {
+    display: none;
+  }
+
+  @container list-filter-fields (max-width: 799px) {
+    .staff-list-filter-fields > .staff-filter-row {
+      grid-column: span 2;
+    }
+    .staff-list-filter-fields > .staff-filter-wide {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @container list-filter-fields (max-width: 399px) {
+    .staff-list-filter-fields > .staff-filter-row {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .staff-list-filter-fields-hospitals {
+    grid-template-columns: minmax(0, 248px) minmax(0, 132px) minmax(0, 174px) minmax(0, 162px);
+  }
+
+  .staff-list-filter-layout-consents {
+    --list-search-width: 380px;
+  }
+
+  .staff-list-filter-fields-consents {
+    grid-template-columns: minmax(0, 248px) minmax(0, 148px) minmax(0, 180px);
+  }
+
+  .staff-list-filter-fields-content {
+    grid-template-columns: minmax(320px, 1fr) minmax(320px, 1fr) minmax(164px, 0.6fr);
+    grid-template-areas: "period category visibility" "metric secondary status";
+  }
+
+  .staff-list-filter-fields-reviews {
+    grid-template-columns: minmax(296px, 1fr) 164px 176px 168px;
+    grid-template-areas: "period category category category" "metric secondary visibility status";
+  }
+
+  .staff-list-filter-fields-review-comments {
+    grid-template-columns: minmax(260px, 280px) 184px 184px minmax(0, 1fr);
+    grid-template-areas: "period category category category" "metric visibility status .";
+  }
+
+  .staff-list-filter-layout-talks {
+    --list-search-width: 360px;
+  }
+
+  .staff-list-filter-fields-talks {
+    grid-template-columns: 300px 144px 148px 128px minmax(260px, 280px);
+    grid-template-areas: "period category visibility status metric";
+  }
+
+  .staff-list-filter-fields-content-basic {
+    grid-template-areas: "period category visibility" "metric status .";
+  }
+
+  .staff-list-filter-fields-content-basic > .staff-content-filter-status {
+    max-width: 184px;
+  }
+
+  .staff-list-filter-fields-reports {
+    grid-template-columns: minmax(400px, 1fr) minmax(220px, 0.6fr) minmax(200px, 0.5fr);
+  }
+
+  .staff-list-filter-fields-chat-reports {
+    grid-template-areas: "period category status";
+  }
+
+  .staff-list-filter-fields-evaluations {
+    grid-template-columns: minmax(260px, 1fr) minmax(220px, 0.85fr) repeat(2, minmax(164px, 0.6fr));
+    grid-template-areas: "period category visibility type" "metric secondary status .";
+  }
+
+  .staff-list-filter-fields-evaluations > .staff-filter-row {
+    grid-column: auto;
+  }
+  .staff-list-filter-fields-evaluations > .staff-content-filter-period {
+    grid-area: period;
+  }
+  .staff-list-filter-fields-evaluations > .staff-content-filter-category {
+    grid-area: category;
+  }
+  .staff-list-filter-fields-evaluations > .staff-content-filter-visibility {
+    grid-area: visibility;
+  }
+  .staff-list-filter-fields-evaluations > .staff-content-filter-metric {
+    grid-area: metric;
+  }
+  .staff-list-filter-fields-evaluations > .staff-content-filter-secondary {
+    grid-area: secondary;
+  }
+  .staff-list-filter-fields-evaluations > .staff-content-filter-status {
+    grid-area: status;
+  }
+  .staff-list-filter-fields-evaluations > .staff-content-filter-type {
+    grid-area: type;
+  }
+
+  .staff-list-filter-fields-content > .staff-content-filter-period {
+    grid-area: period;
+  }
+  .staff-list-filter-fields-content > .staff-content-filter-category {
+    grid-area: category;
+  }
+  .staff-list-filter-fields-content > .staff-content-filter-visibility {
+    grid-area: visibility;
+  }
+  .staff-list-filter-fields-content > .staff-content-filter-metric {
+    grid-area: metric;
+  }
+  .staff-list-filter-fields-content > .staff-content-filter-secondary {
+    grid-area: secondary;
+  }
+  .staff-list-filter-fields-content > .staff-content-filter-status {
+    grid-area: status;
+  }
+
+  .staff-list-filter-fields-entries {
+    grid-template-columns: minmax(0, 248px) minmax(0, 184px);
+  }
+
+  .staff-list-filter-fields-wallet-history {
+    grid-template-columns: minmax(0, 280px) minmax(0, 184px);
+  }
+
+  .staff-list-filter-fields-applications {
+    grid-template-columns: minmax(0, 248px) minmax(0, 112px) minmax(0, 156px) minmax(0, 232px);
+  }
+
+  .staff-list-filter-layout-content,
+  .staff-list-filter-layout-events,
+  .staff-list-filter-layout-ads {
+    --list-search-width: 520px;
+  }
+
+  .staff-list-filter-fields-events {
+    grid-template-columns: minmax(340px, 1.1fr) minmax(300px, 1fr) minmax(152px, 0.5fr);
+    grid-template-areas: "period category stop" "quantity amount approval";
+  }
+
+  .staff-list-filter-fields-events > .staff-event-filter-period {
+    grid-area: period;
+  }
+  .staff-list-filter-fields-events > .staff-event-filter-category {
+    grid-area: category;
+  }
+  .staff-list-filter-fields-events > .staff-event-filter-stop {
+    grid-area: stop;
+  }
+  .staff-list-filter-fields-events > .staff-event-filter-quantity {
+    grid-area: quantity;
+  }
+  .staff-list-filter-fields-events > .staff-event-filter-amount {
+    grid-area: amount;
+  }
+  .staff-list-filter-fields-events > .staff-event-filter-approval {
+    grid-area: approval;
+  }
+
+  .staff-list-filter-fields-ads {
+    grid-template-columns: minmax(340px, 1.6fr) minmax(168px, 1fr) repeat(2, minmax(144px, 0.8fr));
+    column-gap: 12px;
+  }
+
+  .staff-list-filter-fields-ads > .staff-filter-row {
+    grid-column: auto;
+  }
+
+  .staff-list-filter-fields-consents > .staff-filter-row,
+  .staff-list-filter-fields-hospitals > .staff-filter-row,
+  .staff-list-filter-fields-entries > .staff-filter-row,
+  .staff-list-filter-fields-wallet-history > .staff-filter-row,
+  .staff-list-filter-fields-applications > .staff-filter-row {
+    grid-column: auto;
+  }
+
+  .staff-list-filter-search {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    min-width: 0;
+    padding-left: 20px;
+    padding-block: 16px;
+  }
+
+  .staff-list-filter-fields:empty + .staff-list-filter-search {
+    padding-left: 0;
+  }
+
+  .staff-comment-history {
+    background-color: var(--color-gray-50);
+  }
+
+  .staff-comment-history [data-slot="data-table"],
+  .staff-comment-history th {
+    background-color: transparent;
+  }
+
+  @media (max-width: 1279px) {
+    .staff-list-filter-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .staff-list-filter-search {
+      justify-self: end;
+      width: min(100%, var(--list-search-width, 420px));
+      border-left: 0;
+      padding-left: 0;
+      border-top: 1px solid var(--color-gray-200);
+      padding-block: 16px;
+    }
+  }
+
+  @container (max-width: 760px) {
+    .staff-list-filter-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .staff-list-filter-search {
+      justify-self: end;
+      width: min(100%, var(--list-search-width, 420px));
+      border-left: 0;
+      padding-left: 0;
+      border-top: 1px solid var(--color-gray-200);
+      padding-block: 16px;
+    }
+  }
+
+  @container (max-width: 1239px) {
+    .staff-list-filter-layout-applications {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .staff-list-filter-layout-applications > .staff-list-filter-search {
+      justify-self: end;
+      width: min(100%, var(--list-search-width, 420px));
+      border-left: 0;
+      padding-left: 0;
+      border-top: 1px solid var(--color-gray-200);
+    }
+  }
+
+  @container (max-width: 1399px) {
+    .staff-list-filter-layout-content,
+    .staff-list-filter-layout-events,
+    .staff-list-filter-layout-ads {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .staff-list-filter-layout-content > .staff-list-filter-search,
+    .staff-list-filter-layout-events > .staff-list-filter-search,
+    .staff-list-filter-layout-ads > .staff-list-filter-search {
+      justify-self: end;
+      width: min(100%, var(--list-search-width));
+      border-left: 0;
+      padding-left: 0;
+      border-top: 1px solid var(--color-gray-200);
+    }
+  }
+
+  @container (max-width: 1479px) {
+    .staff-list-filter-layout-talks {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .staff-list-filter-layout-talks > .staff-list-filter-search {
+      justify-self: end;
+      width: min(100%, var(--list-search-width));
+      border-left: 0;
+      padding-left: 0;
+      border-top: 1px solid var(--color-gray-200);
+    }
+  }
+
+  @container (max-width: 1053px) {
+    .staff-list-filter-fields-talks {
+      grid-template-columns: minmax(280px, 1fr) repeat(2, minmax(156px, 0.7fr));
+      grid-template-areas: "period category visibility" "metric status .";
+    }
+  }
+
+  @container (max-width: 1039px) {
+    .staff-list-filter-layout-consents {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .staff-list-filter-layout-consents > .staff-list-filter-search {
+      justify-self: end;
+      width: min(100%, var(--list-search-width, 420px));
+      border-left: 0;
+      padding-left: 0;
+      border-top: 1px solid var(--color-gray-200);
+    }
+  }
+
+  @container (max-width: 899px) {
+    .staff-list-filter-fields-evaluations {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-areas: "period category" "metric secondary" "visibility status" "type .";
+    }
+    .staff-list-filter-fields-content {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-areas: "period category" "metric secondary" "visibility status";
+    }
+    .staff-list-filter-fields-content-basic {
+      grid-template-areas: "period category" "metric status" "visibility .";
+    }
+    .staff-list-filter-fields-reviews {
+      grid-template-areas: "period category" "metric metric" "secondary visibility" "status .";
+    }
+    .staff-list-filter-fields-review-comments {
+      grid-template-areas: "period period" "category category" "metric visibility" "status .";
+    }
+    .staff-list-filter-fields-talks {
+      grid-template-areas: "period category" "visibility status" "metric metric";
+    }
+    .staff-list-filter-fields-chat-reports {
+      grid-template-areas: "period category" "status .";
+    }
+    .staff-list-filter-fields-events {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-areas: "period category" "quantity amount" "stop approval";
+    }
+
+    .staff-list-filter-fields-ads {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @container (max-width: 619px) {
+    .staff-list-filter-fields-evaluations {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "period" "category" "visibility" "metric" "secondary" "status" "type";
+    }
+    .staff-list-filter-fields-content {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "period" "category" "visibility" "metric" "secondary" "status";
+    }
+    .staff-list-filter-fields-content-basic {
+      grid-template-areas: "period" "category" "visibility" "metric" "status";
+    }
+    .staff-list-filter-fields-reviews {
+      grid-template-areas: "period" "category" "metric" "secondary" "visibility" "status";
+    }
+    .staff-list-filter-fields-review-comments {
+      grid-template-areas: "period" "category" "metric" "visibility" "status";
+    }
+    .staff-list-filter-fields-talks {
+      grid-template-areas: "period" "category" "visibility" "status" "metric";
+    }
+    .staff-list-filter-fields-chat-reports {
+      grid-template-areas: "period" "category" "status";
+    }
+    .staff-list-filter-fields-events {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "period" "category" "quantity" "amount" "stop" "approval";
+    }
+
+    .staff-list-filter-fields-ads {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @container (max-width: 799px) {
+    .staff-list-filter-fields-applications {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @container (max-width: 499px) {
+    .staff-list-filter-fields-applications {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .staff-list-board > [data-slot="data-table"] {
+    border: 0;
+    border-radius: 0;
+  }
+
+  .staff-list-board > [data-slot="data-table"]:last-child {
+    border-radius: 0 0 0.5rem 0.5rem;
+  }
+
+  .staff-list-board > [data-slot="list-filter"]:first-child {
+    border-radius: 0.5rem 0.5rem 0 0;
+  }
+
+  .staff-list-board > [data-slot="data-table"] + [data-slot="data-table"] {
+    border-top: 1px solid var(--color-gray-200);
+  }
 }
 
 @utility menu-item-active {

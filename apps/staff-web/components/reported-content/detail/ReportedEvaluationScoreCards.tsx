@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { Card, CardContent, CardHeader, CardTitle, Star } from "@beaulab/ui-admin";
+import { Card, CardContent, CardHeader, CardTitle } from "@beaulab/ui-admin";
+import { HospitalEvaluationStarRating } from "@/components/hospital-evaluation/detail/HospitalEvaluationStarRating";
 
 import {
   formatHospitalEvaluationAverageRating,
@@ -34,7 +35,7 @@ export function ReportedEvaluationRatingScoreCard({ detail }: { detail: Hospital
         {rows.map((row) => (
           <div key={row.label} className="grid grid-cols-[5.5rem_minmax(0,1fr)_2.5rem] items-center gap-3 text-sm">
             <span className="font-medium text-gray-700">{row.label}</span>
-            <ReportedEvaluationStarRating value={Number(row.value ?? 0)} />
+            <HospitalEvaluationStarRating value={Number(row.value ?? 0)} />
             <span className="text-right font-semibold text-gray-700">
               {formatHospitalEvaluationDetailRating(row.value)}점
             </span>
@@ -109,25 +110,6 @@ export function ReportedEvaluationAssessmentCard({ assessment }: { assessment?: 
         ))}
       </CardContent>
     </Card>
-  );
-}
-
-function ReportedEvaluationStarRating({ value }: { value: number }) {
-  const normalizedValue = Math.max(0, Math.min(5, Math.round(value)));
-
-  return (
-    <span className="inline-flex items-center gap-1" aria-label={`${normalizedValue}점`}>
-      {Array.from({ length: 5 }).map((_, index) => (
-        <Star
-          key={index}
-          className={[
-            "size-5",
-            index < normalizedValue ? "fill-brand-500 text-brand-500" : "fill-gray-200 text-gray-300",
-          ].join(" ")}
-          aria-hidden="true"
-        />
-      ))}
-    </span>
   );
 }
 

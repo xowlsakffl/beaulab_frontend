@@ -1,4 +1,5 @@
 import React from "react";
+import { ListFilterPanel } from "@/components/common/ListBoard";
 import type { DateRange } from "react-day-picker";
 
 import { useHospitalDepartments } from "@/hooks/hospital/useHospitalDepartments";
@@ -80,18 +81,17 @@ export function HospitalsFilterPanel({
   actions,
 }: HospitalsFilterPanelProps) {
   const departments = useHospitalDepartments();
-  const labelClass = "shrink-0 text-[13px] font-medium whitespace-nowrap text-gray-500";
+  const labelClass = "staff-filter-inline-label";
 
   return (
-    <div className="min-w-0 border-b border-gray-200 bg-white">
-      {departments.error && (
-        <p role="alert" className="px-5 py-3 text-sm text-error-500">
-          {departments.error}
-        </p>
-      )}
-      <div className="flex min-w-0 items-center gap-4 px-5 py-4">
-        <div role="group" aria-label="목록 필터" className="flex min-w-0 items-center gap-4">
-          <div className="flex w-[280px] shrink-0 items-center gap-2" role="group" aria-label="가입일">
+    <ListFilterPanel>
+      <div className="staff-list-filter-layout">
+        <div
+          role="group"
+          aria-label="목록 필터"
+          className="staff-list-filter-fields staff-list-filter-fields-hospitals"
+        >
+          <div className="staff-filter-row" role="group" aria-label="가입일">
             <span className={labelClass}>가입일</span>
             <DateRangeFilterDropdown
               label="가입일"
@@ -99,7 +99,6 @@ export function HospitalsFilterPanel({
               hideLabel
               containerRef={datePickerRef}
               value={filters.dateRange}
-              placeholder="전체 기간"
               selected={selectedDateRange}
               isOpen={isDatePickerOpen}
               presetOptions={DATE_PRESET_OPTIONS}
@@ -114,7 +113,7 @@ export function HospitalsFilterPanel({
               confirmLabel="닫기"
             />
           </div>
-          <div className="flex w-[150px] shrink-0 items-center gap-2" role="group" aria-label="분과">
+          <div className="staff-filter-row" role="group" aria-label="분과">
             <span className={labelClass}>분과</span>
             <CheckboxFilterDropdown
               label="분과"
@@ -130,7 +129,7 @@ export function HospitalsFilterPanel({
               onToggleAll={onToggleAllDepartments}
             />
           </div>
-          <div className="flex w-[180px] shrink-0 items-center gap-2" role="group" aria-label="병의원상태">
+          <div className="staff-filter-row" role="group" aria-label="병의원상태">
             <span className={labelClass}>병의원상태</span>
             <CheckboxFilterDropdown
               label="병의원상태"
@@ -146,7 +145,7 @@ export function HospitalsFilterPanel({
               onToggleAll={onToggleAllHospitalStatus}
             />
           </div>
-          <div className="flex w-[170px] shrink-0 items-center gap-2" role="group" aria-label="검수상태">
+          <div className="staff-filter-row" role="group" aria-label="검수상태">
             <span className={labelClass}>검수상태</span>
             <CheckboxFilterDropdown
               label="검수상태"
@@ -162,9 +161,17 @@ export function HospitalsFilterPanel({
               onToggleAll={onToggleAllReviewStatus}
             />
           </div>
+
+          <div className="staff-list-filter-error" role="alert">
+            {departments.error && (
+              <p role="alert" className="text-xs text-error-500">
+                {departments.error}
+              </p>
+            )}
+          </div>
         </div>
-        <div className="ml-auto flex shrink-0 items-center gap-2">
-          <div role="search" aria-label="병의원 검색" className="flex w-[304px] shrink-0 items-center gap-2">
+        <div className="staff-list-filter-search">
+          <div role="search" aria-label="병의원 검색" className="flex min-w-0 flex-1 items-center gap-2">
             <div className="relative min-w-0 flex-1 [&_input]:pl-8">
               <Search
                 aria-hidden="true"
@@ -212,6 +219,6 @@ export function HospitalsFilterPanel({
           {actions ? <div className="flex shrink-0 items-center">{actions}</div> : null}
         </div>
       </div>
-    </div>
+    </ListFilterPanel>
   );
 }

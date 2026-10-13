@@ -21,7 +21,6 @@ import { getSession } from "@/lib/common/auth/session";
 import { STAFF_STATUS_PERMISSIONS } from "@/lib/common/status-permissions";
 import { usePageHeaderExtra } from "@/lib/common/routing/page-header-extra";
 import {
-  formatHospitalEntryBytes,
   getHospitalEntryMediaFilename,
   isHospitalEntryImageMedia,
   resolveHospitalEntryMediaUrl,
@@ -31,7 +30,7 @@ import {
 import { labelHospitalEntryAllowStatus } from "@/lib/hospital-entry/list";
 
 const infoCardClassName = "rounded-xl border border-gray-200 bg-white p-5";
-const cardTitleClassName = "text-sm font-semibold text-gray-800";
+const cardTitleClassName = "text-sm font-bold text-gray-900";
 const labelClassName = "pt-0.5 text-xs font-semibold text-gray-500";
 const valueClassName = "min-w-0 break-words text-sm leading-6 text-gray-800";
 const hospitalEntryAllowStatusActions = [
@@ -250,8 +249,8 @@ function HospitalEntryHospitalInfoCard({
 }) {
   return (
     <Card className={`${infoCardClassName} h-full min-h-[18rem]`}>
-      <h2 className={`mb-6 ${cardTitleClassName}`}>병의원 정보</h2>
-      <div className="space-y-5">
+      <h2 className={`mb-5 ${cardTitleClassName}`}>병의원 정보</h2>
+      <div className="space-y-3">
         <InfoRow label="병의원명" value={detail.hospital_name} />
         <InfoRow label="전화번호" value={detail.hospital_phone} />
         <InfoRow label="주소" value={joinAddress(detail.address, detail.address_detail)} multiline />
@@ -273,8 +272,8 @@ function HospitalEntryHospitalInfoCard({
 function HospitalEntryApplicantInfoCard({ detail }: { detail: HospitalEntryDetailResponse }) {
   return (
     <Card className={`${infoCardClassName} h-full min-h-[18rem]`}>
-      <h2 className={`mb-6 ${cardTitleClassName}`}>신청자 정보</h2>
-      <div className="space-y-5">
+      <h2 className={`mb-5 ${cardTitleClassName}`}>신청자 정보</h2>
+      <div className="space-y-3">
         <InfoRow label="이름" value={detail.applicant_name} />
         <InfoRow label="직책" value={detail.applicant_position} />
         <InfoRow label="이메일주소" value={detail.applicant_email} />
@@ -374,15 +373,16 @@ function FileInfoRow({
 }) {
   const mediaUrl = resolveHospitalEntryMediaUrl(media);
   const fileName = media ? getHospitalEntryMediaFilename(media) : "";
-  const sizeText = formatHospitalEntryBytes(media?.size);
-  const displayValue = [fileName, sizeText].filter(Boolean).join(" · ") || "-";
+  const displayValue = fileName || "-";
 
   return (
-    <InfoRow
-      label={label}
-      value={displayValue}
-      action={
-        mediaUrl ? (
+    <div className="grid min-w-0 grid-cols-[8.5rem_minmax(0,1fr)] gap-4">
+      <p className={labelClassName}>{label}</p>
+      <div className="flex min-w-0 items-center gap-2">
+        <p className={`${valueClassName} min-w-0 flex-1 truncate`} title={media ? displayValue : undefined}>
+          {displayValue}
+        </p>
+        {mediaUrl ? (
           <Button
             type="button"
             variant="outline"
@@ -398,9 +398,9 @@ function FileInfoRow({
           >
             원본보기
           </Button>
-        ) : null
-      }
-    />
+        ) : null}
+      </div>
+    </div>
   );
 }
 

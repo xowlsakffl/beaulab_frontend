@@ -1,8 +1,9 @@
 "use client";
 
+import { ListFilterPanel, ListSearchInput, ListSearchButton, ListResetButton } from "@/components/common/ListBoard";
 import React from "react";
 import type { DateRange } from "react-day-picker";
-import { Button, Card, DateRangeFilterDropdown, InputField, SingleCheckboxFilterDropdown } from "@beaulab/ui-admin";
+import { DateRangeFilterDropdown, InputField, SingleCheckboxFilterDropdown } from "@beaulab/ui-admin";
 
 import {
   HOSPITAL_EVENT_REAL_MODEL_DB_DATE_PRESET_OPTIONS,
@@ -47,7 +48,6 @@ export function HospitalEventRealModelDBsFilterPanel({
   onApplyFilters,
   onResetFilters,
 }: HospitalEventRealModelDBsFilterPanelProps) {
-  const filterRowClass = "staff-filter-row";
   const inlineLabelClass = "staff-filter-inline-label";
   const isBirthYearRangeInvalid =
     draftFilters.birthYearMin !== "" &&
@@ -63,87 +63,98 @@ export function HospitalEventRealModelDBsFilterPanel({
   };
 
   return (
-    <Card className="min-w-0 rounded-xl p-3">
+    <ListFilterPanel>
       <div className="space-y-3">
-        <div className="grid min-w-0 gap-x-4 gap-y-3 md:grid-cols-2 xl:grid-cols-6">
-          <div className={`${filterRowClass} xl:col-span-2`}>
-            <span className={inlineLabelClass}>신청일</span>
-            <div className="min-w-0 flex-1">
-              <DateRangeFilterDropdown
-                label="신청일"
-                hideLabel
-                containerRef={datePickerRef}
-                value={draftFilters.dateRange}
-                placeholder="신청일 기간 선택"
-                selected={draftDateRange}
-                isOpen={isDatePickerOpen}
-                presetOptions={HOSPITAL_EVENT_REAL_MODEL_DB_DATE_PRESET_OPTIONS}
-                onToggleOpen={onToggleDatePicker}
-                onSelect={onApplyDateRange}
-                onPresetSelect={(presetKey) => onApplyDatePreset(presetKey as HospitalEventRealModelDBDatePresetKey)}
-                onReset={() => {
-                  onApplyDateRange(undefined);
-                  onToggleDatePicker();
-                }}
-                onConfirm={onToggleDatePicker}
-              />
-            </div>
-          </div>
-
-          <div className={filterRowClass}>
-            <span className={inlineLabelClass}>성별</span>
-            <div className="min-w-0 flex-1">
-              <SingleCheckboxFilterDropdown
-                label="성별"
-                hideLabel
-                value={draftFilters.gender}
-                options={HOSPITAL_EVENT_REAL_MODEL_DB_GENDER_OPTIONS}
-                onChange={onGenderChange}
-              />
-            </div>
-          </div>
-
-          <div className={filterRowClass}>
-            <span className={inlineLabelClass}>승인상태</span>
-            <div className="min-w-0 flex-1">
-              <SingleCheckboxFilterDropdown
-                label="승인상태"
-                hideLabel
-                value={draftFilters.status}
-                options={HOSPITAL_EVENT_REAL_MODEL_DB_STATUS_OPTIONS}
-                onChange={onStatusChange}
-              />
-            </div>
-          </div>
-
-          <div className={`${filterRowClass} md:col-span-2 xl:col-span-2`}>
-            <span className={inlineLabelClass}>출생연도</span>
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-              <InputField
-                value={draftFilters.birthYearMin}
-                onChange={(event) => onBirthYearMinChange(event.target.value.replace(/\D/g, "").slice(0, 4))}
-                onKeyDown={handleEnterToSearch}
-                placeholder="1990"
-                className="w-full bg-white"
-                error={isBirthYearRangeInvalid}
-              />
-              <span className="shrink-0 text-sm text-gray-400">~</span>
-              <InputField
-                value={draftFilters.birthYearMax}
-                onChange={(event) => onBirthYearMaxChange(event.target.value.replace(/\D/g, "").slice(0, 4))}
-                onKeyDown={handleEnterToSearch}
-                placeholder="2000"
-                className="w-full bg-white"
-                error={isBirthYearRangeInvalid}
-              />
-            </div>
-          </div>
-
-          <div className="col-span-full flex min-w-0 flex-col gap-3 py-1.5 sm:flex-row sm:items-center">
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-              <span className={inlineLabelClass}>검색</span>
+        <div className="staff-list-filter-layout staff-list-filter-layout-applications">
+          <div
+            role="group"
+            aria-label="목록 필터"
+            className="staff-list-filter-fields staff-list-filter-fields-applications"
+          >
+            <div className="staff-filter-row">
+              <span className={inlineLabelClass}>신청일</span>
               <div className="min-w-0 flex-1">
+                <DateRangeFilterDropdown
+                  label="신청일"
+                  hideLabel
+                  containerRef={datePickerRef}
+                  value={draftFilters.dateRange}
+                  selected={draftDateRange}
+                  isOpen={isDatePickerOpen}
+                  presetOptions={HOSPITAL_EVENT_REAL_MODEL_DB_DATE_PRESET_OPTIONS}
+                  onToggleOpen={onToggleDatePicker}
+                  onSelect={onApplyDateRange}
+                  onPresetSelect={(presetKey) => onApplyDatePreset(presetKey as HospitalEventRealModelDBDatePresetKey)}
+                  onReset={() => {
+                    onApplyDateRange(undefined);
+                    onToggleDatePicker();
+                  }}
+                  onConfirm={onToggleDatePicker}
+                />
+              </div>
+            </div>
+            <div className="staff-filter-row">
+              <span className={inlineLabelClass}>성별</span>
+              <div className="min-w-0 flex-1">
+                <SingleCheckboxFilterDropdown
+                  label="성별"
+                  hideLabel
+                  value={draftFilters.gender}
+                  options={HOSPITAL_EVENT_REAL_MODEL_DB_GENDER_OPTIONS}
+                  onChange={onGenderChange}
+                />
+              </div>
+            </div>
+            <div className="staff-filter-row">
+              <span className={inlineLabelClass}>승인상태</span>
+              <div className="min-w-0 flex-1">
+                <SingleCheckboxFilterDropdown
+                  label="승인상태"
+                  hideLabel
+                  value={draftFilters.status}
+                  options={HOSPITAL_EVENT_REAL_MODEL_DB_STATUS_OPTIONS}
+                  onChange={onStatusChange}
+                />
+              </div>
+            </div>
+            <div className="staff-filter-row" role="group" aria-label="출생연도">
+              <span className={inlineLabelClass}>출생연도</span>
+              <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
                 <InputField
+                  aria-label="출생연도 시작"
+                  inputMode="numeric"
+                  value={draftFilters.birthYearMin}
+                  onChange={(event) => onBirthYearMinChange(event.target.value.replace(/\D/g, "").slice(0, 4))}
+                  onKeyDown={handleEnterToSearch}
+                  placeholder="1990"
+                  className="w-full bg-white"
+                  error={isBirthYearRangeInvalid}
+                />
+                <span className="shrink-0 text-sm text-gray-400">~</span>
+                <InputField
+                  aria-label="출생연도 종료"
+                  inputMode="numeric"
+                  value={draftFilters.birthYearMax}
+                  onChange={(event) => onBirthYearMaxChange(event.target.value.replace(/\D/g, "").slice(0, 4))}
+                  onKeyDown={handleEnterToSearch}
+                  placeholder="2000"
+                  className="w-full bg-white"
+                  error={isBirthYearRangeInvalid}
+                />
+              </div>
+            </div>
+
+            <div className="staff-list-filter-error" role="alert">
+              {isBirthYearRangeInvalid ? (
+                <p className="text-xs text-error-500">출생연도 최대값은 최소값 이상이어야 합니다.</p>
+              ) : null}
+            </div>
+          </div>
+          <div className="staff-list-filter-search">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <span className="sr-only">검색</span>
+              <div className="min-w-0 flex-1">
+                <ListSearchInput
                   value={searchInput}
                   onChange={(event) => onSearchChange(event.target.value)}
                   onKeyDown={handleEnterToSearch}
@@ -154,28 +165,25 @@ export function HospitalEventRealModelDBsFilterPanel({
             </div>
 
             <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-              <Button
+              <ListSearchButton
                 type="button"
                 variant="brand"
                 size="filter"
                 onClick={onApplyFilters}
                 className="shrink-0"
                 disabled={isBirthYearRangeInvalid}
-              >
-                검색
-              </Button>
-              <Button type="button" variant="brandOutline" size="filter" onClick={onResetFilters} className="shrink-0">
-                검색 초기화
-              </Button>
+              />
+              <ListResetButton
+                type="button"
+                variant="brandOutline"
+                size="filter"
+                onClick={onResetFilters}
+                className="shrink-0"
+              />
             </div>
           </div>
-          {isBirthYearRangeInvalid ? (
-            <p className="col-span-full text-right text-xs text-error-500">
-              출생연도 최대값은 최소값 이상이어야 합니다.
-            </p>
-          ) : null}
         </div>
       </div>
-    </Card>
+    </ListFilterPanel>
   );
 }

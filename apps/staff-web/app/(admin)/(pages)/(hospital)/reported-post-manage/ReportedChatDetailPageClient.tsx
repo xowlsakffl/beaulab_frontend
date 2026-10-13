@@ -10,6 +10,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  DataTable,
   Modal,
   ModalBody,
   ModalFooter,
@@ -18,10 +19,11 @@ import {
   ModalTitle,
   SpinnerBlock,
   StatusValueBadge,
+  type DataTableColumn,
 } from "@beaulab/ui-admin";
 
 import { MediaPreviewModal, type MediaPreviewState } from "@/components/common/MediaPreviewModal";
-import { OperationHistoryActionBadge, OperationHistoryReason } from "@/components/common/OperationHistoryDisplay";
+import { ReportedOriginalHistoryCard } from "@/components/reported-content/detail/ReportedOriginalHistoryCard";
 import { api } from "@/lib/common/api";
 import { getSession } from "@/lib/common/auth/session";
 import { resolveMediaAssetUrl } from "@/lib/common/media";
@@ -64,8 +66,8 @@ type ReportedChatMessageDisplay = {
 type ChatReportMember = ReportedContentDetailAuthor | NonNullable<ReportedContentDetailReportItem["reporter"]>;
 
 const targetType = "chat_message";
-const labelClassName = "text-xs font-semibold text-gray-500 ";
-const valueClassName = "text-sm font-medium text-gray-800 ";
+const labelClassName = "pt-0.5 text-xs font-semibold text-gray-500";
+const valueClassName = "min-w-0 break-words text-sm leading-6 text-gray-800";
 
 export default function ReportedChatDetailPageClient() {
   const params = useParams<{ id: string }>();
@@ -255,9 +257,9 @@ export default function ReportedChatDetailPageClient() {
         : "";
 
   return (
-    <div className="space-y-6">
-      <div className="grid gap-6 xl:grid-cols-2">
-        <div className="space-y-6">
+    <div className="space-y-4">
+      <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+        <div className="min-w-0 space-y-4">
           <ChatMemberInfoCard
             title="작성자 회원정보"
             user={author}
@@ -275,7 +277,7 @@ export default function ReportedChatDetailPageClient() {
           <ChatOperationHistoryCard histories={histories} />
         </div>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-4">
           <ReportedChatMessagesCard
             messages={messages}
             reportReason={latestReportReason}
@@ -421,7 +423,7 @@ function ChatMemberInfoCard({
         </div>
       </CardHeader>
       <CardContent>
-        <div className="grid gap-x-10 gap-y-4 sm:grid-cols-2">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] gap-4">
           <InfoValue
             label={title.startsWith("신고자") ? "신고자" : "작성자"}
             value={formatReportedContentAuthorName(user)}
@@ -438,7 +440,7 @@ function ChatMemberInfoCard({
 
 function InfoValue({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-start gap-3">
+    <div className="grid grid-cols-[6.25rem_minmax(0,1fr)] items-start gap-4">
       <span className={labelClassName}>{label}</span>
       <span className={valueClassName}>{value}</span>
     </div>
@@ -454,40 +456,55 @@ function ReportedChatMessagesCard({
   reportReason: string;
   onPreviewMedia: (preview: MediaPreviewState) => void;
 }) {
+  const columns: DataTableColumn<ReportedChatMessageDisplay>[] = [
+    {
+      key: "number",
+      header: "번호",
+      headerClassName: "w-14 px-3 text-left whitespace-nowrap",
+      cellClassName: "px-3 text-xs leading-5 text-gray-600",
+      render: (message) => messages.indexOf(message) + 1,
+    },
+    {
+      key: "content",
+      header: "채팅 내용",
+      headerClassName: "px-3 text-left",
+      cellClassName: "px-3 text-xs leading-5 text-gray-600",
+      render: (message) => (
+        <div className="min-w-0 space-y-3">
+          {message.body ? <p className="break-words whitespace-pre-wrap">{message.body}</p> : null}
+          <ChatMessageAttachmentGrid
+            messageKey={message.key}
+            attachments={message.attachments}
+            onPreviewMedia={onPreviewMedia}
+          />
+          {!message.body && message.attachments.length === 0 ? <p>{message.messageType ?? "-"}</p> : null}
+        </div>
+      ),
+    },
+  ];
+
   return (
     <Card>
-      <CardHeader className="space-y-4 pb-4">
-        <section className="flex flex-wrap items-center gap-x-8 gap-y-2">
-          <CardTitle>신고 사유</CardTitle>
-          <p className="text-sm font-medium text-gray-800">{reportReason}</p>
-        </section>
-        <CardTitle>신고 내용</CardTitle>
+      <CardHeader className="pb-4">
+        <CardTitle className="text-sm font-bold text-gray-900">신고 내용</CardTitle>
       </CardHeader>
-      <CardContent>
-        {messages.length > 0 ? (
-          <div className="space-y-4">
-            {messages.map((message, index) => (
-              <div key={message.key} className="flex items-start gap-4">
-                <span className="mt-1 inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-white text-sm font-bold text-gray-700 ring-1 ring-gray-200">
-                  {index + 1}
-                </span>
-                <div className="inline-flex max-w-full min-w-0 flex-col space-y-2 rounded-lg bg-[#FA6FA9] px-4 py-2.5 text-sm leading-6 font-semibold text-white">
-                  {message.body ? <p className="break-words whitespace-pre-wrap">{message.body}</p> : null}
-                  <ChatMessageAttachmentGrid
-                    messageKey={message.key}
-                    attachments={message.attachments}
-                    onPreviewMedia={onPreviewMedia}
-                  />
-                  {!message.body && message.attachments.length === 0 ? <p>{message.messageType ?? "-"}</p> : null}
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-2xl border border-dashed border-gray-300 bg-gray-50 px-4 py-10 text-center text-sm text-gray-500">
-            신고된 채팅 메시지가 없습니다.
-          </div>
-        )}
+      <CardContent className="space-y-4">
+        <div className="grid grid-cols-[6.25rem_minmax(0,1fr)] items-start gap-4">
+          <span className={labelClassName}>신고 사유</span>
+          <span className="min-w-0 text-xs leading-5 break-words whitespace-pre-wrap text-gray-600">
+            {reportReason}
+          </span>
+        </div>
+        <div className="min-w-0 border-t border-gray-200">
+          <DataTable
+            variant="embedded"
+            tableClassName="w-full table-fixed [&_td]:text-xs [&_td_p]:text-xs"
+            columns={columns}
+            rows={messages}
+            getRowKey={(message) => message.key}
+            emptyText="신고된 채팅 메시지가 없습니다."
+          />
+        </div>
       </CardContent>
     </Card>
   );
@@ -526,7 +543,7 @@ function ChatMessageAttachmentGrid({
         <button
           key={`${messageKey}-${item.attachment.id ?? item.url}`}
           type="button"
-          className="size-32 shrink-0 overflow-hidden rounded-lg bg-white/15 ring-1 ring-white/30"
+          className="size-24 shrink-0 overflow-hidden rounded-lg border border-gray-200 bg-white"
           onClick={() =>
             onPreviewMedia({
               ...previewItems[index],
@@ -546,38 +563,13 @@ function ChatMessageAttachmentGrid({
 
 function ChatOperationHistoryCard({ histories }: { histories: ReportedContentOperationHistory[] }) {
   return (
-    <Card>
-      <CardHeader className="pb-4">
-        <CardTitle>히스토리</CardTitle>
-      </CardHeader>
-      <CardContent>
-        {histories.length > 0 ? (
-          <div className="divide-y divide-gray-200">
-            {histories.map((history, index) => (
-              <div
-                key={history.id ?? `${history.created_at ?? "history"}-${index}`}
-                className="grid gap-2 py-3 text-xs text-gray-700 md:grid-cols-[10rem_8rem_8rem_minmax(0,1fr)]"
-              >
-                <span className="text-xs whitespace-nowrap text-gray-500">
-                  {formatReportedContentDetailDateTime(history.created_at)}
-                </span>
-                <span className="truncate font-medium">{history.actor_label?.trim() || "-"}</span>
-                <span>
-                  <OperationHistoryActionBadge history={history} />
-                </span>
-                <span className="min-w-0 text-xs break-words text-gray-600">
-                  <OperationHistoryReason history={history} />
-                </span>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-2xl border border-dashed border-gray-300 bg-gray-50 px-4 py-6 text-center text-sm text-gray-500">
-            등록된 히스토리가 없습니다.
-          </div>
-        )}
-      </CardContent>
-    </Card>
+    <ReportedOriginalHistoryCard
+      histories={histories}
+      meta={null}
+      refreshing={false}
+      formatDate={(history) => formatReportedContentDetailDateTime(history.created_at)}
+      onGoPage={() => {}}
+    />
   );
 }
 
@@ -604,10 +596,10 @@ function ChatReportActionCard({
 }) {
   return (
     <Card>
-      <CardContent className="grid gap-4 sm:grid-cols-2">
+      <CardContent className="flex flex-wrap gap-x-6 gap-y-4">
         <div className="space-y-2">
-          <h3 className="text-sm font-semibold text-gray-900">조치유형</h3>
-          <div className="flex flex-wrap gap-3">
+          <h3 className="text-xs font-semibold text-gray-500">조치유형</h3>
+          <div className="flex flex-wrap gap-2">
             {canUpdateStatus ? (
               <>
                 <Button
@@ -615,7 +607,7 @@ function ChatReportActionCard({
                   variant={isReported ? "brand" : "outline"}
                   disabled={updatingStatus !== null}
                   onClick={() => onOpenStatusModal("ADMIN_HIDDEN")}
-                  className={["h-12 px-6 text-base font-semibold", isReported ? "" : "text-gray-500"].join(" ")}
+                  className={["h-9 min-w-16 px-3 text-xs", isReported ? "" : "text-gray-500"].join(" ")}
                 >
                   {updatingStatus === "ADMIN_HIDDEN" ? "처리 중" : "신고"}
                 </Button>
@@ -624,7 +616,7 @@ function ChatReportActionCard({
                   variant={isIgnoredReport ? "brand" : "outline"}
                   disabled={updatingStatus !== null}
                   onClick={() => onOpenStatusModal("NORMAL_VISIBLE")}
-                  className={["h-12 px-6 text-base font-semibold", isIgnoredReport ? "" : "text-gray-500"].join(" ")}
+                  className={["h-9 min-w-16 px-3 text-xs", isIgnoredReport ? "" : "text-gray-500"].join(" ")}
                 >
                   {updatingStatus === "NORMAL_VISIBLE" ? "처리 중" : "무시"}
                 </Button>
@@ -639,8 +631,8 @@ function ChatReportActionCard({
         </div>
 
         <div className="space-y-2">
-          <h3 className="text-sm font-semibold text-gray-900">경고여부</h3>
-          <div className="flex flex-wrap gap-3">
+          <h3 className="text-xs font-semibold text-gray-500">경고여부</h3>
+          <div className="flex flex-wrap gap-2">
             {canUpdateStatus ? (
               <>
                 <Button
@@ -648,10 +640,7 @@ function ChatReportActionCard({
                   variant={warningStatus === "WARNED" ? "brand" : "outline"}
                   disabled={warningStatus === "WARNED" || updatingWarningStatus !== null}
                   onClick={() => onOpenWarningModal("WARNED")}
-                  className={[
-                    "h-12 px-6 text-base font-semibold",
-                    warningStatus === "WARNED" ? "" : "text-gray-500",
-                  ].join(" ")}
+                  className={["h-9 min-w-16 px-3 text-xs", warningStatus === "WARNED" ? "" : "text-gray-500"].join(" ")}
                 >
                   {updatingWarningStatus === "WARNED" ? "처리 중" : "경고"}
                 </Button>
@@ -660,10 +649,9 @@ function ChatReportActionCard({
                   variant={warningStatus === "IGNORED" ? "brand" : "outline"}
                   disabled={warningStatus === "IGNORED" || updatingWarningStatus !== null}
                   onClick={() => onOpenWarningModal("IGNORED")}
-                  className={[
-                    "h-12 px-6 text-base font-semibold",
-                    warningStatus === "IGNORED" ? "" : "text-gray-500",
-                  ].join(" ")}
+                  className={["h-9 min-w-16 px-3 text-xs", warningStatus === "IGNORED" ? "" : "text-gray-500"].join(
+                    " ",
+                  )}
                 >
                   {updatingWarningStatus === "IGNORED" ? "처리 중" : "무시"}
                 </Button>

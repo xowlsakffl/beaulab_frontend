@@ -20,7 +20,7 @@ export function DataTableSortHeader({
   className = "inline-flex items-center gap-1 px-0 text-xs",
   labelClassName,
   iconClassName = "text-gray-400",
-  indicator = "chevrons",
+  indicator = "triangles",
 }: {
   label: React.ReactNode;
   active: boolean;
@@ -37,7 +37,11 @@ export function DataTableSortHeader({
       variant="ghost"
       size="sm"
       onClick={onClick}
-      className={cn(className, indicator === "triangles" && "h-7 w-full justify-between gap-2 text-left font-semibold")}
+      className={cn(
+        className,
+        indicator === "triangles" && "h-7 w-full justify-between gap-2 text-left font-semibold",
+        "hover:bg-transparent hover:text-inherit",
+      )}
     >
       {labelClassName ? <span className={labelClassName}>{label}</span> : label}
       <span aria-hidden="true" className={cn("shrink-0", iconClassName)}>

@@ -1,5 +1,8 @@
 "use client";
 
+import { useImmediateListFilters } from "@/hooks/common/useImmediateListFilters";
+
+import { ListBoard } from "@/components/common/ListBoard";
 import React from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { hasPermission } from "@beaulab/auth";
@@ -162,13 +165,25 @@ export default function HashtagsPageClient() {
     setSubmitError(null);
   }, []);
 
+  const immediateFiltersValid = true;
+  useImmediateListFilters(
+    draftFilters,
+    appliedFilters,
+    (next) => {
+      setPage(1);
+      setAppliedFilters(next);
+    },
+    immediateFiltersValid,
+  );
+
   const applyFilters = React.useCallback(() => {
+    if (!immediateFiltersValid) return;
     setPage(1);
     setSearchKeyword(searchInput.trim());
     setAppliedFilters({
       statuses: [...draftFilters.statuses],
     });
-  }, [draftFilters, searchInput]);
+  }, [draftFilters, searchInput, immediateFiltersValid]);
 
   const resetFilters = React.useCallback((applyNow = true) => {
     setIsStatusDropdownOpen(false);
@@ -248,36 +263,38 @@ export default function HashtagsPageClient() {
   return (
     <>
       <div className="space-y-4">
-        <HashtagsFilterPanel
-          searchInput={searchInput}
-          onSearchChange={setSearchInput}
-          onOpenCreate={openCreateModal}
-          draftFilters={draftFilters}
-          isStatusDropdownOpen={isStatusDropdownOpen}
-          statusDropdownRef={statusDropdownRef}
-          onToggleStatusDropdown={() => setIsStatusDropdownOpen((prev) => !prev)}
-          onToggleStatus={toggleStatus}
-          onToggleAllStatus={toggleAllStatus}
-          onApplyFilters={applyFilters}
-          onResetFilters={() => resetFilters(true)}
-        />
+        <ListBoard>
+          <HashtagsFilterPanel
+            searchInput={searchInput}
+            onSearchChange={setSearchInput}
+            onOpenCreate={openCreateModal}
+            draftFilters={draftFilters}
+            isStatusDropdownOpen={isStatusDropdownOpen}
+            statusDropdownRef={statusDropdownRef}
+            onToggleStatusDropdown={() => setIsStatusDropdownOpen((prev) => !prev)}
+            onToggleStatus={toggleStatus}
+            onToggleAllStatus={toggleAllStatus}
+            onApplyFilters={applyFilters}
+            onResetFilters={() => resetFilters(true)}
+          />
 
-        <HashtagsDataTable
-          rows={rows}
-          meta={meta}
-          loading={loading}
-          refreshing={refreshing}
-          error={error}
-          highlightedRowId={highlightedRowId}
-          sortState={sortState}
-          onToggleSort={(field: SortField) => {
-            setPage(1);
-            setSortState((current) => nextSortState(current, field));
-          }}
+          <HashtagsDataTable
+            rows={rows}
+            meta={meta}
+            loading={loading}
+            refreshing={refreshing}
+            error={error}
+            highlightedRowId={highlightedRowId}
+            sortState={sortState}
+            onToggleSort={(field: SortField) => {
+              setPage(1);
+              setSortState((current) => nextSortState(current, field));
+            }}
 
-          onGoPage={setPage}
-          onRowClick={openEditModal}
-        />
+            onGoPage={setPage}
+            onRowClick={openEditModal}
+          />
+        </ListBoard>
       </div>
 
       <HashtagUpsertModal

@@ -1,4 +1,6 @@
 "use client";
+import { ListBoard } from "@/components/common/ListBoard";
+import { EmptyImagePlaceholder } from "@/components/common/EmptyImagePlaceholder";
 import React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -98,13 +100,11 @@ export default function ConsultationList() {
             consultationId={r.id}
             image={r.image}
             title={`${r.name} 회원 이미지`}
-            className="h-[100px] w-full max-w-[100px] min-w-[84px] shrink-0 rounded-lg border border-gray-200 bg-gray-50"
+            className="size-16 shrink-0 rounded-lg border border-gray-200 bg-gray-50"
             allowPreview={false}
           />
         ) : (
-          <div className="flex h-[100px] w-full max-w-[100px] min-w-[84px] shrink-0 items-center justify-center rounded-lg border border-dashed border-gray-300 text-xs text-gray-400">
-            미등록
-          </div>
+          <EmptyImagePlaceholder className="size-16 shrink-0" label={`${r.name} 회원 이미지 없음`} compact />
         );
       },
     },
@@ -124,7 +124,7 @@ export default function ConsultationList() {
         <Link
           href={href(r.id, true)}
           onClick={(e) => e.stopPropagation()}
-          className="text-gray-800 underline decoration-gray-300 underline-offset-4 transition hover:text-brand-500 hover:decoration-brand-500 focus-visible:outline-2 focus-visible:outline-brand-500"
+          className="staff-data-link"
           aria-label={`${r.name} 견적서 관리, 답변 ${r.answer_count}건`}
         >
           {r.answer_count}건
@@ -140,11 +140,11 @@ export default function ConsultationList() {
   const widths: Record<string, string> = {
     id: "w-[70px]",
     date: "w-[150px]",
-    image: "w-[120px]",
+    image: "w-[81px]",
     name: "w-[150px]",
     gender: "w-[60px]",
     birth: "w-[110px]",
-    categories: "w-[190px]",
+    categories: "",
     phone: "w-[140px]",
     answers: "w-[80px]",
     approval: "w-[100px]",
@@ -156,28 +156,29 @@ export default function ConsultationList() {
   }));
   return (
     <div className="min-w-0 space-y-4">
-      <ConsultationFilters
-        key={filterKey}
-        initial={parseFilters(new URLSearchParams(filterKey))}
-        onApply={(filters) => setQuery((current) => ({ ...current, ...filters, page: 1 }))}
-        onReset={() => setQuery(parseQuery(new URLSearchParams()))}
-      />
-      <DataTable
-        tableClassName="w-full min-w-[1270px] table-fixed"
-        columns={tableColumns}
-        rows={rows}
-        meta={meta}
-        getRowKey={(r) => r.id}
-        getRowClassName={(r) => pendingReviewAllowStatusRowClass(r.approval_status)}
-        loading={loading}
-        loadingVariant="spinner"
-        loadingLabel="비대면 상담 DB 목록 불러오는 중"
-        refreshing={refreshing}
-        error={error}
-        emptyText="조건에 맞는 비대면 상담 신청이 없습니다."
-        onGoPage={(page) => setQuery((current) => ({ ...current, page }))}
-        onRowClick={(r) => router.push(href(r.id))}
-      />
+      <ListBoard>
+        <ConsultationFilters
+          initial={parseFilters(new URLSearchParams(filterKey))}
+          onApply={(filters) => setQuery((current) => ({ ...current, ...filters, page: 1 }))}
+          onReset={() => setQuery(parseQuery(new URLSearchParams()))}
+        />
+        <DataTable
+          tableClassName="w-[max(100%,1270px)] table-fixed"
+          columns={tableColumns}
+          rows={rows}
+          meta={meta}
+          getRowKey={(r) => r.id}
+          getRowClassName={(r) => pendingReviewAllowStatusRowClass(r.approval_status)}
+          loading={loading}
+          loadingVariant="spinner"
+          loadingLabel="비대면 상담 DB 목록 불러오는 중"
+          refreshing={refreshing}
+          error={error}
+          emptyText="조건에 맞는 비대면 상담 신청이 없습니다."
+          onGoPage={(page) => setQuery((current) => ({ ...current, page }))}
+          onRowClick={(r) => router.push(href(r.id))}
+        />
+      </ListBoard>
     </div>
   );
 }

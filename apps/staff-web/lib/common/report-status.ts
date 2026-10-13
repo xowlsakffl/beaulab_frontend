@@ -15,6 +15,7 @@ export function reportStatusBadgeColor(status?: string | null): BadgeColor {
 }
 
 export function reportStatusBadgeLabel(status?: string | null, fallbackLabel = "-") {
+  if (status === "NONE") return "없음";
   if (status === "REPORTED" || status === "RECEIVED") return "신고접수";
   if (status === "AUTO_BLOCKED") return "자동차단";
   if (status === "ADMIN_HIDDEN" || status === "INACTIVE") return "노출중지";

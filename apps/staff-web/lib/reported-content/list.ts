@@ -56,7 +56,6 @@ export type ReportedContentBoardConfig = {
   defaultDateType?: ReportedContentDateType;
   searchInputPlaceholder?: string;
   statusLabel?: string;
-  dateTypeInline?: boolean;
   showVisibilityFilter?: boolean;
   showReportStatusFilter?: boolean;
   showReportCountFilter?: boolean;
@@ -275,7 +274,6 @@ export const REPORTED_CONTENT_BOARD_CONFIGS: Record<ReportedContentBoardType, Re
     ],
     defaultDateType: "last_message_at",
     searchInputPlaceholder: "채팅방ID, 작성자 닉네임, 채팅 내용을 입력해주세요",
-    dateTypeInline: true,
     showVisibilityFilter: false,
     showReportStatusFilter: false,
     showReportCountFilter: false,

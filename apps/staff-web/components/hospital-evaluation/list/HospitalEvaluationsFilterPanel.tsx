@@ -1,10 +1,9 @@
 "use client";
 
+import { ListFilterPanel, ListSearchInput, ListSearchButton, ListResetButton } from "@/components/common/ListBoard";
 import React from "react";
 import type { DateRange } from "react-day-picker";
 import {
-  Button,
-  Card,
   CheckboxFilterDropdown,
   DateRangeFilterDropdown,
   InputField,
@@ -74,7 +73,6 @@ export function HospitalEvaluationsFilterPanel({
   onApplyFilters,
   onResetFilters,
 }: HospitalEvaluationsFilterPanelProps) {
-  const filterRowClass = "staff-filter-row";
   const inlineLabelClass = "staff-filter-inline-label";
   const isCostRangeInvalid =
     draftFilters.costMin !== "" &&
@@ -95,174 +93,177 @@ export function HospitalEvaluationsFilterPanel({
   };
 
   return (
-    <Card className="min-w-0 rounded-xl p-3">
+    <ListFilterPanel>
       <div className="space-y-3">
-        <div className="grid min-w-0 gap-x-4 gap-y-3 md:grid-cols-2 xl:grid-cols-12">
-          <div className={`${filterRowClass} xl:order-1 xl:col-span-3`}>
-            <span className={inlineLabelClass}>작성일</span>
-            <DateRangeFilterDropdown
-              label="작성일"
-              hideLabel
-              containerRef={datePickerRef}
-              value={draftFilters.dateRange}
-              placeholder="작성일 기간 선택"
-              selected={draftDateRange}
-              isOpen={isDatePickerOpen}
-              presetOptions={HOSPITAL_EVALUATION_DATE_PRESET_OPTIONS}
-              onToggleOpen={onToggleDatePicker}
-              onSelect={onApplyDateRange}
-              onPresetSelect={(presetKey) => onApplyDatePreset(presetKey as HospitalEvaluationDatePresetKey)}
-              onReset={() => {
-                onApplyDateRange(undefined);
-                onToggleDatePicker();
-              }}
-              onConfirm={onToggleDatePicker}
-            />
-          </div>
-
-          <div className={`${filterRowClass} xl:order-2 xl:col-span-2`}>
-            <span className={inlineLabelClass}>공개여부</span>
-            <div className="min-w-0 flex-1">
-              <SingleCheckboxFilterDropdown
-                label="공개여부"
+        <div className="staff-list-filter-layout staff-list-filter-layout-content">
+          <div
+            role="group"
+            aria-label="목록 필터"
+            className="staff-list-filter-fields staff-list-filter-fields-evaluations"
+          >
+            <div className="staff-content-filter-period staff-filter-row">
+              <span className={inlineLabelClass}>작성일</span>
+              <DateRangeFilterDropdown
+                label="작성일"
                 hideLabel
-                value={draftFilters.visibilityStatus}
-                options={HOSPITAL_EVALUATION_VISIBILITY_OPTIONS}
-                onChange={onVisibilityChange}
+                containerRef={datePickerRef}
+                value={draftFilters.dateRange}
+                selected={draftDateRange}
+                isOpen={isDatePickerOpen}
+                presetOptions={HOSPITAL_EVALUATION_DATE_PRESET_OPTIONS}
+                onToggleOpen={onToggleDatePicker}
+                onSelect={onApplyDateRange}
+                onPresetSelect={(presetKey) => onApplyDatePreset(presetKey as HospitalEvaluationDatePresetKey)}
+                onReset={() => {
+                  onApplyDateRange(undefined);
+                  onToggleDatePicker();
+                }}
+                onConfirm={onToggleDatePicker}
               />
             </div>
-          </div>
-
-          <div className={`${filterRowClass} xl:order-3 xl:col-span-2`}>
-            <span className={inlineLabelClass}>평점</span>
-            <div className="min-w-0 flex-1">
-              <SingleCheckboxFilterDropdown
-                label="평점"
-                hideLabel
-                value={draftFilters.rating}
-                options={HOSPITAL_EVALUATION_RATING_OPTIONS}
-                onChange={onRatingChange}
-              />
-            </div>
-          </div>
-
-          <div className={`${filterRowClass} xl:order-6 md:col-span-2 xl:col-span-3`}>
-            <span className={inlineLabelClass}>시/수술비용</span>
-            <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
-              <InputField
-                type="number"
-                min="0"
-                value={draftFilters.costMin}
-                onChange={(event) => onCostMinChange(event.target.value)}
-                onKeyDown={handleEnterToSearch}
-                placeholder="0"
-                className="bg-white"
-                error={isCostRangeInvalid}
-              />
-              <span className="text-sm text-gray-400">~</span>
-              <InputField
-                type="number"
-                min="0"
-                value={draftFilters.costMax}
-                onChange={(event) => onCostMaxChange(event.target.value)}
-                onKeyDown={handleEnterToSearch}
-                placeholder="500"
-                className="bg-white"
-                error={isCostRangeInvalid}
-              />
-            </div>
-          </div>
-
-          <div className={`${filterRowClass} xl:order-7 md:col-span-2 xl:col-span-3`}>
-            <span className={inlineLabelClass}>조회수</span>
-            <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
-              <InputField
-                type="number"
-                min="0"
-                value={draftFilters.viewCountMin}
-                onChange={(event) => onViewCountMinChange(event.target.value)}
-                onKeyDown={handleEnterToSearch}
-                placeholder="0"
-                className="bg-white"
-                error={isViewCountRangeInvalid}
-              />
-              <span className="text-sm text-gray-400">~</span>
-              <InputField
-                type="number"
-                min="0"
-                value={draftFilters.viewCountMax}
-                onChange={(event) => onViewCountMaxChange(event.target.value)}
-                onKeyDown={handleEnterToSearch}
-                placeholder="1000"
-                className="bg-white"
-                error={isViewCountRangeInvalid}
-              />
-            </div>
-          </div>
-
-          <div className={`${filterRowClass} xl:order-4 xl:col-span-2`}>
-            <span className={inlineLabelClass}>상태</span>
-            <div className="min-w-0 flex-1">
-              <SingleCheckboxFilterDropdown
-                label="상태"
-                hideLabel
-                value={draftFilters.reportStatus}
-                options={HOSPITAL_EVALUATION_REPORT_STATUS_OPTIONS}
-                onChange={onReportStatusChange}
-              />
-            </div>
-          </div>
-
-          <div className={`${filterRowClass} xl:order-5 md:col-span-2 xl:col-span-3`}>
-            <span className={inlineLabelClass}>후기유형</span>
-            <CheckboxFilterDropdown
-              label="후기유형"
-              hideLabel
-              containerRef={reviewTypeDropdownRef}
-              selectedValues={draftFilters.categoryIds}
-              options={reviewTypeOptions}
-              isOpen={isReviewTypeDropdownOpen}
-              onToggleOpen={onToggleReviewTypeDropdown}
-              onToggleValue={onToggleReviewType}
-              onToggleAll={onToggleAllReviewType}
-              emptyLabel="전체"
-            />
-          </div>
-          <div className="flex min-w-0 flex-col gap-3 py-1.5 xl:order-8 md:col-span-2 xl:col-span-6 sm:flex-row sm:items-center">
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-              <span className={inlineLabelClass}>검색</span>
+            <div className="staff-content-filter-category staff-filter-row">
+              <span className={inlineLabelClass}>공개여부</span>
               <div className="min-w-0 flex-1">
+                <SingleCheckboxFilterDropdown
+                  label="공개여부"
+                  hideLabel
+                  value={draftFilters.visibilityStatus}
+                  options={HOSPITAL_EVALUATION_VISIBILITY_OPTIONS}
+                  onChange={onVisibilityChange}
+                />
+              </div>
+            </div>
+            <div className="staff-content-filter-visibility staff-filter-row">
+              <span className={inlineLabelClass}>평점</span>
+              <div className="min-w-0 flex-1">
+                <SingleCheckboxFilterDropdown
+                  label="평점"
+                  hideLabel
+                  value={draftFilters.rating}
+                  options={HOSPITAL_EVALUATION_RATING_OPTIONS}
+                  onChange={onRatingChange}
+                />
+              </div>
+            </div>
+            <div className="staff-content-filter-metric staff-filter-row">
+              <span className={inlineLabelClass}>시/수술비용</span>
+              <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
                 <InputField
+                  type="number"
+                  min="0"
+                  value={draftFilters.costMin}
+                  onChange={(event) => onCostMinChange(event.target.value)}
+                  onKeyDown={handleEnterToSearch}
+                  placeholder="0"
+                  className="bg-white"
+                  error={isCostRangeInvalid}
+                />
+                <span className="text-sm text-gray-400">~</span>
+                <InputField
+                  type="number"
+                  min="0"
+                  value={draftFilters.costMax}
+                  onChange={(event) => onCostMaxChange(event.target.value)}
+                  onKeyDown={handleEnterToSearch}
+                  placeholder="500"
+                  className="bg-white"
+                  error={isCostRangeInvalid}
+                />
+              </div>
+            </div>
+            <div className="staff-content-filter-secondary staff-filter-row">
+              <span className={inlineLabelClass}>조회수</span>
+              <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+                <InputField
+                  type="number"
+                  min="0"
+                  value={draftFilters.viewCountMin}
+                  onChange={(event) => onViewCountMinChange(event.target.value)}
+                  onKeyDown={handleEnterToSearch}
+                  placeholder="0"
+                  className="bg-white"
+                  error={isViewCountRangeInvalid}
+                />
+                <span className="text-sm text-gray-400">~</span>
+                <InputField
+                  type="number"
+                  min="0"
+                  value={draftFilters.viewCountMax}
+                  onChange={(event) => onViewCountMaxChange(event.target.value)}
+                  onKeyDown={handleEnterToSearch}
+                  placeholder="1000"
+                  className="bg-white"
+                  error={isViewCountRangeInvalid}
+                />
+              </div>
+            </div>
+            <div className="staff-content-filter-status staff-filter-row">
+              <span className={inlineLabelClass}>상태</span>
+              <div className="min-w-0 flex-1">
+                <SingleCheckboxFilterDropdown
+                  label="상태"
+                  hideLabel
+                  value={draftFilters.reportStatus}
+                  options={HOSPITAL_EVALUATION_REPORT_STATUS_OPTIONS}
+                  onChange={onReportStatusChange}
+                />
+              </div>
+            </div>
+            <div className="staff-content-filter-type staff-filter-row">
+              <span className={inlineLabelClass}>후기유형</span>
+              <CheckboxFilterDropdown
+                label="후기유형"
+                hideLabel
+                containerRef={reviewTypeDropdownRef}
+                selectedValues={draftFilters.categoryIds}
+                options={reviewTypeOptions}
+                isOpen={isReviewTypeDropdownOpen}
+                onToggleOpen={onToggleReviewTypeDropdown}
+                onToggleValue={onToggleReviewType}
+                onToggleAll={onToggleAllReviewType}
+                emptyLabel="전체"
+                selectionDisplay="count"
+              />
+            </div>
+
+            <div className="staff-list-filter-error" role="alert">
+              {isRangeInvalid ? <p className="text-xs text-error-500">최대값은 최소값 이상이어야 합니다.</p> : null}
+            </div>
+          </div>
+          <div className="staff-list-filter-search">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <span className="sr-only">검색</span>
+              <div className="min-w-0 flex-1">
+                <ListSearchInput
                   value={searchInput}
                   onChange={(event) => onSearchChange(event.target.value)}
                   onKeyDown={handleEnterToSearch}
-                  placeholder="평가ID, 병의원명, 전화번호 등을 입력해주세요"
+                  placeholder="평가ID, 병의원명, 전화번호 검색"
                   className="bg-white"
                 />
               </div>
             </div>
 
             <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-              <Button
+              <ListSearchButton
                 type="button"
                 variant="brand"
                 onClick={onApplyFilters}
                 size="filter"
                 className="shrink-0"
                 disabled={isRangeInvalid}
-              >
-                검색
-              </Button>
-              <Button type="button" variant="brandOutline" size="filter" onClick={onResetFilters} className="shrink-0">
-                검색 초기화
-              </Button>
+              />
+              <ListResetButton
+                type="button"
+                variant="brandOutline"
+                size="filter"
+                onClick={onResetFilters}
+                className="shrink-0"
+              />
             </div>
           </div>
-          {isRangeInvalid ? (
-            <p className="text-right text-xs text-error-500">최대값은 최소값 이상이어야 합니다.</p>
-          ) : null}
         </div>
       </div>
-    </Card>
+    </ListFilterPanel>
   );
 }

@@ -38,7 +38,7 @@ export function VideosSummaryCards({ summary, activeKey = null, onSelect }: Vide
   }>;
 
   return (
-    <SummaryCardsGrid className="grid-cols-1 sm:grid-cols-3">
+    <SummaryCardsGrid className="grid-cols-1 sm:grid-cols-3" variant="board">
       {cards.map((card) => (
         <SummaryCountCard
           key={card.key}
@@ -48,6 +48,7 @@ export function VideosSummaryCards({ summary, activeKey = null, onSelect }: Vide
           icon={card.icon}
           pressed={activeKey === card.key}
           onClick={() => onSelect?.(card.key)}
+          layout="board"
         />
       ))}
     </SummaryCardsGrid>

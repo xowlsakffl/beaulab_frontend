@@ -114,9 +114,10 @@ export function DoctorInfoEditorCard({
                 <button
                   key={option.value}
                   type="button"
+                  aria-pressed={form.gender === option.value}
                   onClick={() => onFieldChange("gender", option.value)}
                   className={cx(
-                    "h-11 rounded-lg border text-sm font-semibold transition-colors",
+                    "h-8 rounded-md border px-2.5 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500",
                     form.gender === option.value
                       ? "border-brand-500 bg-brand-500 text-white"
                       : "border-gray-200 bg-white text-gray-600 hover:border-brand-200",

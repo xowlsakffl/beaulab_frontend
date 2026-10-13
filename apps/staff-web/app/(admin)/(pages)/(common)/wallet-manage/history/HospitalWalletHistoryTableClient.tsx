@@ -1,5 +1,8 @@
 "use client";
 
+import { useImmediateListFilters } from "@/hooks/common/useImmediateListFilters";
+
+import { ListBoard } from "@/components/common/ListBoard";
 import { useSyncCurrentPageQuery } from "@/hooks/common/useSyncCurrentPageQuery";
 
 import React from "react";
@@ -7,7 +10,7 @@ import dynamic from "next/dynamic";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { DateRange } from "react-day-picker";
 import { isApiSuccess } from "@beaulab/types";
-import { Button, type DataTableMeta } from "@beaulab/ui-admin";
+import { SegmentedTabs, type DataTableMeta } from "@beaulab/ui-admin";
 
 import { HospitalWalletHistoryDataTable } from "@/components/hospital-wallet/history/HospitalWalletHistoryDataTable";
 import { HospitalWalletHistoryFilterPanel } from "@/components/hospital-wallet/history/HospitalWalletHistoryFilterPanel";
@@ -81,7 +84,7 @@ export default function HospitalWalletHistoryTableClient() {
     () => buildWalletOperationsQuery({ tab, searchKeyword, filters: appliedFilters, sortState, page }),
     [appliedFilters, page, searchKeyword, sortState, tab],
   );
-  const queryString = React.useMemo(() => buildWalletOperationsQueryString(query), [query]);
+  const queryString = React.useMemo(() => buildWalletOperationsQueryString(query, sortState), [query, sortState]);
 
   const fetchRows = React.useCallback(async (nextQuery: typeof query, signal: AbortSignal) => {
     const response = await api.get<WalletOperationApiItem[]>("/hospital-wallet-operations", nextQuery, {
@@ -134,11 +137,23 @@ export default function HospitalWalletHistoryTableClient() {
     return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, []);
 
+  const immediateFiltersValid = true;
+  useImmediateListFilters(
+    draftFilters,
+    appliedFilters,
+    (next) => {
+      setPage(1);
+      setAppliedFilters(next);
+    },
+    immediateFiltersValid,
+  );
+
   const applyFilters = React.useCallback(() => {
+    if (!immediateFiltersValid) return;
     setPage(1);
     setSearchKeyword(searchInput.trim());
     setAppliedFilters(cloneFilters(draftFilters));
-  }, [draftFilters, searchInput]);
+  }, [draftFilters, searchInput, immediateFiltersValid]);
 
   const resetFilters = React.useCallback(() => {
     const defaults = cloneFilters(DEFAULT_WALLET_OPERATION_FILTERS);
@@ -214,62 +229,58 @@ export default function HospitalWalletHistoryTableClient() {
 
   return (
     <div className="min-w-0 space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        {WALLET_OPERATION_TABS.map((item) => (
-          <Button
-            key={item.value}
-            type="button"
-            variant={tab === item.value ? "brand" : "outline"}
-            size="sm"
-            onClick={() => changeTab(item.value)}
-            className="h-10 min-w-[88px] px-5"
-          >
-            {item.label}
-          </Button>
-        ))}
-      </div>
-
-      <HospitalWalletHistoryFilterPanel
-        tab={tab}
-        searchInput={searchInput}
-        draftFilters={draftFilters}
-        draftDateRange={draftDateRange}
-        datePickerOpen={datePickerOpen}
-        statusDropdownOpen={statusDropdownOpen}
-        datePickerRef={datePickerRef}
-        statusDropdownRef={statusDropdownRef}
-        onSearchChange={setSearchInput}
-        onToggleDatePicker={() => {
-          setStatusDropdownOpen(false);
-          setDatePickerOpen((current) => !current);
-        }}
-        onToggleStatusDropdown={() => {
-          setDatePickerOpen(false);
-          setStatusDropdownOpen((current) => !current);
-        }}
-        onToggleStatus={toggleStatus}
-        onToggleAllStatuses={toggleAllStatuses}
-        onApplyDateRange={applyDateRange}
-        onApplyDatePreset={applyDatePreset}
-        onApplyFilters={applyFilters}
-        onResetFilters={resetFilters}
+      <SegmentedTabs
+        variant="brand"
+        size="lg"
+        items={WALLET_OPERATION_TABS}
+        value={tab}
+        onValueChange={changeTab}
+        className="w-full max-w-[640px]"
       />
 
-      <HospitalWalletHistoryDataTable
-        tab={tab}
-        rows={rows}
-        meta={meta}
-        loading={loading}
-        refreshing={refreshing}
-        error={error}
-        sortState={sortState}
-        onToggleSort={toggleSort}
-        onGoPage={setPage}
-        canProcessRefund={canProcessRefund}
-        canViewRefundDocuments={canViewRefundDocuments}
-        onOpenRefundStatus={openRefundStatus}
-        onOpenRefundDocuments={setRefundDocumentsRow}
-      />
+      <ListBoard>
+        <HospitalWalletHistoryFilterPanel
+          tab={tab}
+          searchInput={searchInput}
+          draftFilters={draftFilters}
+          draftDateRange={draftDateRange}
+          datePickerOpen={datePickerOpen}
+          statusDropdownOpen={statusDropdownOpen}
+          datePickerRef={datePickerRef}
+          statusDropdownRef={statusDropdownRef}
+          onSearchChange={setSearchInput}
+          onToggleDatePicker={() => {
+            setStatusDropdownOpen(false);
+            setDatePickerOpen((current) => !current);
+          }}
+          onToggleStatusDropdown={() => {
+            setDatePickerOpen(false);
+            setStatusDropdownOpen((current) => !current);
+          }}
+          onToggleStatus={toggleStatus}
+          onToggleAllStatuses={toggleAllStatuses}
+          onApplyDateRange={applyDateRange}
+          onApplyDatePreset={applyDatePreset}
+          onApplyFilters={applyFilters}
+          onResetFilters={resetFilters}
+        />
+
+        <HospitalWalletHistoryDataTable
+          tab={tab}
+          rows={rows}
+          meta={meta}
+          loading={loading}
+          refreshing={refreshing}
+          error={error}
+          sortState={sortState}
+          onToggleSort={toggleSort}
+          onGoPage={setPage}
+          canProcessRefund={canProcessRefund}
+          canViewRefundDocuments={canViewRefundDocuments}
+          onOpenRefundStatus={openRefundStatus}
+          onOpenRefundDocuments={setRefundDocumentsRow}
+        />
+      </ListBoard>
 
       {refundDocumentsRow ? (
         <HospitalWalletRefundDocumentsModal

@@ -1,7 +1,7 @@
 "use client";
 import React from "react";
 import Link from "next/link";
-import { Trash2 } from "@beaulab/ui-admin";
+import { DeleteIconButton } from "@beaulab/ui-admin";
 import { useSearchParams } from "next/navigation";
 import { hasPermission } from "@beaulab/auth";
 import { ApiRequestTimeoutError } from "@beaulab/api-client/web";
@@ -254,9 +254,7 @@ export default function ConsultationDetail({
       key: "delete",
       header: "삭제",
       render: (q) => (
-        <Button
-          variant="ghost"
-          size="icon"
+        <DeleteIconButton
           title="견적 삭제"
           aria-label={`${q.hospital_name} 견적 삭제`}
           disabled={pending || q.status !== "WAITING" || !!q.answered_at}
@@ -264,9 +262,7 @@ export default function ConsultationDetail({
             event.stopPropagation();
             setDeleteQuote(q);
           }}
-        >
-          <Trash2 />
-        </Button>
+        />
       ),
     });
   const tableColumns = columns.map((column) => ({

@@ -1,5 +1,8 @@
 "use client";
 
+import { useImmediateListFilters, isValidFilterRange } from "@/hooks/common/useImmediateListFilters";
+
+import { ListBoard } from "@/components/common/ListBoard";
 import { useSyncCurrentPageQuery } from "@/hooks/common/useSyncCurrentPageQuery";
 
 import React from "react";
@@ -10,6 +13,7 @@ import type { DateRange } from "react-day-picker";
 import { isApiSuccess } from "@beaulab/types";
 import {
   Button,
+  SegmentedTabs,
   Modal,
   ModalBody,
   ModalFooter,
@@ -310,7 +314,23 @@ export function HospitalReviewsTableClient({ type }: HospitalReviewsTableClientP
     });
   }, []);
 
+  const immediateFiltersValid =
+    isValidFilterRange(draftFilters.metricMin, draftFilters.metricMax) &&
+    (activeBoard === "comments" ||
+      draftFilters.metricField !== "" ||
+      (draftFilters.metricMin === "" && draftFilters.metricMax === ""));
+  useImmediateListFilters(
+    draftFilters,
+    appliedFilters,
+    (next) => {
+      setPage(1);
+      setAppliedFilters(next);
+    },
+    immediateFiltersValid,
+  );
+
   const applyFilters = React.useCallback(() => {
+    if (!immediateFiltersValid) return;
     const metricMin = normalizeMetricBound(draftFilters.metricMin);
     const metricMax = normalizeMetricBound(draftFilters.metricMax);
 
@@ -327,7 +347,7 @@ export function HospitalReviewsTableClient({ type }: HospitalReviewsTableClientP
     });
     setPage(1);
     setSelectedIds(new Set());
-  }, [setSelectedIds, activeBoard, draftFilters, searchInput]);
+  }, [setSelectedIds, activeBoard, draftFilters, searchInput, immediateFiltersValid]);
 
   const resetFilters = React.useCallback(() => {
     setSearchInput("");
@@ -450,146 +470,139 @@ export function HospitalReviewsTableClient({ type }: HospitalReviewsTableClientP
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          variant={activeBoard === "posts" ? "brand" : "outline"}
-          size="sm"
-          className="h-10 min-w-[88px] px-5"
-          onClick={() => changeBoard("posts")}
-        >
-          게시글
-        </Button>
-        <Button
-          type="button"
-          variant={activeBoard === "comments" ? "brand" : "outline"}
-          size="sm"
-          className="h-10 min-w-[88px] px-5"
-          onClick={() => changeBoard("comments")}
-        >
-          댓글
-        </Button>
-      </div>
+      <SegmentedTabs
+        variant="brand"
+        size="lg"
+        className="w-fit"
+        items={[
+          { value: "posts", label: "게시글" },
+          { value: "comments", label: "댓글" },
+        ]}
+        value={activeBoard}
+        onValueChange={(value) => changeBoard(value as typeof activeBoard)}
+      />
 
-      {activeBoard === "posts" ? (
-        <HospitalReviewsFilterPanel
-          searchInput={searchInput}
-          draftFilters={draftFilters}
-          draftDateRange={draftDateRange}
-          majorCategoryOptions={majorCategoryOptions}
-          middleCategoryOptions={middleCategoryOptions}
-          isRatingDropdownOpen={isRatingDropdownOpen}
-          isDatePickerOpen={isDatePickerOpen}
-          ratingDropdownRef={ratingDropdownRef}
-          datePickerRef={datePickerRef}
-          onSearchChange={setSearchInput}
-          onToggleRatingDropdown={() => {
-            setIsDatePickerOpen(false);
-            setIsRatingDropdownOpen((value) => !value);
-          }}
-          onToggleDatePicker={() => {
-            setIsRatingDropdownOpen(false);
-            setIsDatePickerOpen((value) => !value);
-          }}
-          onMajorCategoryChange={changeMajorCategory}
-          onMiddleCategoryChange={changeMiddleCategory}
-          onToggleRating={(value) => toggleDraftArrayValue("ratings", value)}
-          onToggleAllRating={() => toggleAllDraftArrayValues("ratings", HOSPITAL_REVIEW_RATING_OPTIONS)}
-          onVisibilityChange={(value) => setDraftFilters((prev) => ({ ...prev, visibilityStatus: value }))}
-          onReportStatusChange={(value) => setDraftFilters((prev) => ({ ...prev, reportStatus: value }))}
-          onMetricFieldChange={changeMetricField}
-          onMetricMinChange={(value) =>
-            setDraftFilters((prev) => ({ ...prev, metricMin: normalizeMetricBound(value) }))
-          }
-          onMetricMaxChange={(value) =>
-            setDraftFilters((prev) => ({ ...prev, metricMax: normalizeMetricBound(value) }))
-          }
-          onApplyDateRange={applyDateRange}
-          onApplyDatePreset={applyDatePreset}
-          onApplyFilters={applyFilters}
-          onResetFilters={resetFilters}
-        />
-      ) : (
-        <HospitalReviewCommentsFilterPanel
-          searchInput={searchInput}
-          draftFilters={draftFilters}
-          draftDateRange={draftDateRange}
-          majorCategoryOptions={majorCategoryOptions}
-          middleCategoryOptions={middleCategoryOptions}
-          smallCategoryOptions={smallCategoryOptions}
-          isDatePickerOpen={isDatePickerOpen}
-          datePickerRef={datePickerRef}
-          onSearchChange={setSearchInput}
-          onToggleDatePicker={() => {
-            setIsRatingDropdownOpen(false);
-            setIsDatePickerOpen((value) => !value);
-          }}
-          onMajorCategoryChange={changeMajorCategory}
-          onMiddleCategoryChange={changeMiddleCategory}
-          onSmallCategoryChange={changeSmallCategory}
-          onVisibilityChange={(value) => setDraftFilters((prev) => ({ ...prev, visibilityStatus: value }))}
-          onReportStatusChange={(value) => setDraftFilters((prev) => ({ ...prev, reportStatus: value }))}
-          onMetricMinChange={(value) =>
-            setDraftFilters((prev) => ({ ...prev, metricMin: normalizeMetricBound(value) }))
-          }
-          onMetricMaxChange={(value) =>
-            setDraftFilters((prev) => ({ ...prev, metricMax: normalizeMetricBound(value) }))
-          }
-          onApplyDateRange={applyDateRange}
-          onApplyDatePreset={applyDatePreset}
-          onApplyFilters={applyFilters}
-          onResetFilters={resetFilters}
-        />
-      )}
+      <ListBoard>
+        {activeBoard === "posts" ? (
+          <HospitalReviewsFilterPanel
+            searchInput={searchInput}
+            draftFilters={draftFilters}
+            draftDateRange={draftDateRange}
+            majorCategoryOptions={majorCategoryOptions}
+            middleCategoryOptions={middleCategoryOptions}
+            isRatingDropdownOpen={isRatingDropdownOpen}
+            isDatePickerOpen={isDatePickerOpen}
+            ratingDropdownRef={ratingDropdownRef}
+            datePickerRef={datePickerRef}
+            onSearchChange={setSearchInput}
+            onToggleRatingDropdown={() => {
+              setIsDatePickerOpen(false);
+              setIsRatingDropdownOpen((value) => !value);
+            }}
+            onToggleDatePicker={() => {
+              setIsRatingDropdownOpen(false);
+              setIsDatePickerOpen((value) => !value);
+            }}
+            onMajorCategoryChange={changeMajorCategory}
+            onMiddleCategoryChange={changeMiddleCategory}
+            onToggleRating={(value) => toggleDraftArrayValue("ratings", value)}
+            onToggleAllRating={() => toggleAllDraftArrayValues("ratings", HOSPITAL_REVIEW_RATING_OPTIONS)}
+            onVisibilityChange={(value) => setDraftFilters((prev) => ({ ...prev, visibilityStatus: value }))}
+            onReportStatusChange={(value) => setDraftFilters((prev) => ({ ...prev, reportStatus: value }))}
+            onMetricFieldChange={changeMetricField}
+            onMetricMinChange={(value) =>
+              setDraftFilters((prev) => ({ ...prev, metricMin: normalizeMetricBound(value) }))
+            }
+            onMetricMaxChange={(value) =>
+              setDraftFilters((prev) => ({ ...prev, metricMax: normalizeMetricBound(value) }))
+            }
+            onApplyDateRange={applyDateRange}
+            onApplyDatePreset={applyDatePreset}
+            onApplyFilters={applyFilters}
+            onResetFilters={resetFilters}
+          />
+        ) : (
+          <HospitalReviewCommentsFilterPanel
+            searchInput={searchInput}
+            draftFilters={draftFilters}
+            draftDateRange={draftDateRange}
+            majorCategoryOptions={majorCategoryOptions}
+            middleCategoryOptions={middleCategoryOptions}
+            smallCategoryOptions={smallCategoryOptions}
+            isDatePickerOpen={isDatePickerOpen}
+            datePickerRef={datePickerRef}
+            onSearchChange={setSearchInput}
+            onToggleDatePicker={() => {
+              setIsRatingDropdownOpen(false);
+              setIsDatePickerOpen((value) => !value);
+            }}
+            onMajorCategoryChange={changeMajorCategory}
+            onMiddleCategoryChange={changeMiddleCategory}
+            onSmallCategoryChange={changeSmallCategory}
+            onVisibilityChange={(value) => setDraftFilters((prev) => ({ ...prev, visibilityStatus: value }))}
+            onReportStatusChange={(value) => setDraftFilters((prev) => ({ ...prev, reportStatus: value }))}
+            onMetricMinChange={(value) =>
+              setDraftFilters((prev) => ({ ...prev, metricMin: normalizeMetricBound(value) }))
+            }
+            onMetricMaxChange={(value) =>
+              setDraftFilters((prev) => ({ ...prev, metricMax: normalizeMetricBound(value) }))
+            }
+            onApplyDateRange={applyDateRange}
+            onApplyDatePreset={applyDatePreset}
+            onApplyFilters={applyFilters}
+            onResetFilters={resetFilters}
+          />
+        )}
 
-      {actionError ? (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-          {actionError}
-        </div>
-      ) : null}
+        {actionError ? (
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            {actionError}
+          </div>
+        ) : null}
 
-      {activeBoard === "posts" ? (
-        <HospitalReviewsDataTable
-          rows={rows}
-          meta={meta}
-          loading={loading}
-          refreshing={refreshing}
-          error={error}
-          sortState={sortState}
-          selectedIds={selectedIds}
-          visibilityUpdatingIds={rowVisibilityUpdatingIds}
-          bulkUpdating={bulkUpdating}
-          canUpdateStatus={canUpdateStatus}
-          onToggleSort={toggleSort}
+        {activeBoard === "posts" ? (
+          <HospitalReviewsDataTable
+            rows={rows}
+            meta={meta}
+            loading={loading}
+            refreshing={refreshing}
+            error={error}
+            sortState={sortState}
+            selectedIds={selectedIds}
+            visibilityUpdatingIds={rowVisibilityUpdatingIds}
+            bulkUpdating={bulkUpdating}
+            canUpdateStatus={canUpdateStatus}
+            onToggleSort={toggleSort}
 
-          onGoPage={setPage}
-          onToggleRow={toggleRow}
-          onToggleAllRows={toggleAllRows}
-          onBulkVisibilityChange={requestBulkVisibilityChange}
-          onRowVisibilityChange={requestRowVisibilityChange}
-          onOpenDetail={openReviewDetail}
-        />
-      ) : (
-        <HospitalReviewCommentsDataTable
-          rows={commentRows}
-          meta={meta}
-          loading={loading}
-          refreshing={refreshing}
-          error={error}
-          sortState={commentSortState}
-          selectedIds={selectedIds}
-          visibilityUpdatingIds={rowVisibilityUpdatingIds}
-          bulkUpdating={bulkUpdating}
-          canUpdateStatus={canUpdateStatus}
-          onToggleSort={toggleCommentSort}
+            onGoPage={setPage}
+            onToggleRow={toggleRow}
+            onToggleAllRows={toggleAllRows}
+            onBulkVisibilityChange={requestBulkVisibilityChange}
+            onRowVisibilityChange={requestRowVisibilityChange}
+            onOpenDetail={openReviewDetail}
+          />
+        ) : (
+          <HospitalReviewCommentsDataTable
+            rows={commentRows}
+            meta={meta}
+            loading={loading}
+            refreshing={refreshing}
+            error={error}
+            sortState={commentSortState}
+            selectedIds={selectedIds}
+            visibilityUpdatingIds={rowVisibilityUpdatingIds}
+            bulkUpdating={bulkUpdating}
+            canUpdateStatus={canUpdateStatus}
+            onToggleSort={toggleCommentSort}
 
-          onGoPage={setPage}
-          onToggleRow={toggleRow}
-          onToggleAllRows={toggleAllRows}
-          onBulkVisibilityChange={requestBulkVisibilityChange}
-          onRowVisibilityChange={requestRowVisibilityChange}
-        />
-      )}
+            onGoPage={setPage}
+            onToggleRow={toggleRow}
+            onToggleAllRows={toggleAllRows}
+            onBulkVisibilityChange={requestBulkVisibilityChange}
+            onRowVisibilityChange={requestRowVisibilityChange}
+          />
+        )}
+      </ListBoard>
 
       <Modal
         isOpen={isMetricRequiredModalOpen}

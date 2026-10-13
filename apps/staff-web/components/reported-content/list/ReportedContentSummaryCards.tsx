@@ -44,7 +44,7 @@ export function ReportedContentSummaryCards({ summary, activeKey = null, onSelec
   }>;
 
   return (
-    <SummaryCardsGrid className="grid-cols-1 md:grid-cols-2 xl:grid-cols-4">
+    <SummaryCardsGrid className="grid-cols-1 md:grid-cols-2 xl:grid-cols-4" variant="board">
       {cards.map((card) => (
         <SummaryCountCard
           key={card.key}
@@ -54,6 +54,7 @@ export function ReportedContentSummaryCards({ summary, activeKey = null, onSelec
           icon={card.icon}
           pressed={activeKey === card.key}
           onClick={() => onSelect?.(card.key)}
+          layout="board"
         />
       ))}
     </SummaryCardsGrid>

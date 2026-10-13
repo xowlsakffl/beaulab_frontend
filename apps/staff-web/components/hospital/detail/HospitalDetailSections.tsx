@@ -17,6 +17,7 @@ import {
 import { hospitalStatusBadgeColor, labelApprovalStatus, labelReviewStatus } from "@/lib/hospital/list";
 import { reviewAllowStatusColor } from "@/lib/common/review-status";
 import { Button, Card, CategoryBadgeList, Star, type DataTableMeta, StatusValueBadge } from "@beaulab/ui-admin";
+import { EmptyImagePlaceholder } from "@/components/common/EmptyImagePlaceholder";
 
 export const hospitalDetailCardClassName = "rounded-xl border border-gray-200 bg-white p-5";
 
@@ -208,7 +209,7 @@ export function VerifiedAccountContactCard({
     <Card className={[hospitalDetailCardClassName, className].filter(Boolean).join(" ")}>
       <h3 className="mb-5 text-sm font-bold text-gray-900">인증된 계정 정보</h3>
       <div className="space-y-3">
-        <InfoField label="이메일" value={detail.account_hospital?.email} compact />
+        <InfoField label="이메일" value={detail.account_hospital?.email} />
       </div>
     </Card>
   );
@@ -298,6 +299,7 @@ export function HospitalImagesCard({
   onPreview: (preview: MediaPreviewState) => void;
 }) {
   const gallery = detail.gallery ?? [];
+  const gallerySlots = Array.from({ length: Math.max(5, gallery.length) }, (_, index) => gallery[index] ?? null);
   const previewIndexByGalleryIndex = new Map<number, number>();
   const previewItems = gallery.reduce<MediaPreviewItem[]>((items, media, index) => {
     const mediaUrl = resolveMediaUrl(media);
@@ -316,9 +318,9 @@ export function HospitalImagesCard({
   return (
     <Card className={hospitalDetailCardClassName}>
       <h3 className="mb-4 text-sm font-bold text-gray-900">병의원이미지</h3>
-      {gallery.length > 0 ? (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3 sm:grid-cols-2 xl:grid-cols-5">
-          {gallery.map((media, index) => (
+      <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 min-[768px]:grid-cols-3 min-[1280px]:grid-cols-5">
+        {gallerySlots.map((media, index) =>
+          media ? (
             <HospitalImageTile
               key={String(media.id ?? `gallery-${index}`)}
               media={media}
@@ -328,13 +330,15 @@ export function HospitalImagesCard({
               previewIndex={previewIndexByGalleryIndex.get(index) ?? null}
               onPreview={onPreview}
             />
-          ))}
-        </div>
-      ) : (
-        <div className="rounded-2xl border border-dashed border-gray-300 bg-gray-50 px-4 py-10 text-center text-sm text-gray-500">
-          등록된 병의원 이미지가 없습니다.
-        </div>
-      )}
+          ) : (
+            <EmptyImagePlaceholder
+              key={`gallery-empty-${index}`}
+              className="aspect-[76/49]"
+              label={`병의원 이미지 ${index + 1} 미등록`}
+            />
+          ),
+        )}
+      </div>
     </Card>
   );
 }
@@ -429,7 +433,7 @@ function HospitalImageTile({
       type="button"
       onClick={handlePreview}
       disabled={!canPreview}
-      className="relative flex aspect-[76/49] min-w-0 items-center justify-center overflow-hidden rounded-2xl border border-gray-200 bg-white text-left shadow-sm disabled:cursor-default"
+      className="relative flex aspect-[76/49] min-w-0 items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-white text-left disabled:cursor-default"
       aria-label={canPreview ? `${getMediaFilename(media)} 원본보기` : undefined}
     >
       {isRepresentative ? (
@@ -487,12 +491,7 @@ function LinkInfoField({ label, href, className }: { label: string; href?: strin
       <p className={labelClassName}>{label}</p>
       {value ? (
         <p className={valueClassName}>
-          <a
-            href={value}
-            target="_blank"
-            rel="noreferrer"
-            className="transition-colors hover:text-brand-500 hover:underline"
-          >
+          <a href={value} target="_blank" rel="noreferrer" className="staff-data-link">
             {value}
           </a>
         </p>
@@ -531,7 +530,7 @@ function CertificatePreviewField({
     <div className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-4">
       <p className={labelClassName}>사업자등록증</p>
       <div className="flex min-w-0 items-center gap-2">
-        <p className={`${valueClassName} min-w-0 truncate`} title={media ? displayValue : undefined}>
+        <p className={`${valueClassName} min-w-0 flex-1 truncate`} title={media ? displayValue : undefined}>
           {displayValue}
         </p>
         {mediaUrl ? (

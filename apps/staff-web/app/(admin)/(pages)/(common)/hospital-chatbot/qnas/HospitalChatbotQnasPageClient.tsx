@@ -1,5 +1,6 @@
 "use client";
 
+import { ListBoard } from "@/components/common/ListBoard";
 import React from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { isApiSuccess } from "@beaulab/types";
@@ -288,58 +289,63 @@ export default function HospitalChatbotQnasPageClient() {
   return (
     <>
       <div className="space-y-4">
-        <HospitalChatbotQnaFilters
-          searchInput={searchInput}
-          statusInput={statusInput}
-          onSearchInputChange={setSearchInput}
-          onStatusInputChange={setStatusInput}
-          onApply={applyFilters}
-          onReset={resetFilters}
-          onCreate={openCreate}
-        />
-        <HospitalChatbotQnaTable
-          toolbar={
-            <HospitalChatbotQnaRootFilter
-              items={parentOptions}
-              selectedId={rootId}
-              loading={treeLoading}
-              error={treeError ? "대분류를 불러오지 못했습니다." : null}
-              onSelect={(id) => {
-                setRootId(id);
-              }}
-              onRetry={() => void loadTree()}
-            />
-          }
-          treeItems={parentOptions}
-          moveDisabled={
-            moving ||
-            loading ||
-            refreshing ||
-            treeLoading ||
-            !!treeError ||
-            !!error ||
-            !!appliedFilters.q ||
-            (!!appliedFilters.status && appliedFilters.status.split(",").length !== 2) ||
-            sortState.field !== "sort_order" ||
-            sortState.direction !== "asc"
-          }
-          onMove={(id, move) => void moveQna(id, move)}
-          rows={rows}
-          loading={loading}
-          refreshing={refreshing}
-          error={error}
-          highlightedRowId={highlightedRowId}
-          sortState={sortState}
-          onToggleSort={(field: HospitalChatbotQnaSortField) => {
-            setSortState((current) => nextHospitalChatbotQnaSort(current, field));
-          }}
-          onRowClick={openEdit}
-          onDelete={(row) => {
-            setDeleteRow(row);
-            setDeleteError(null);
-          }}
-          deleteDisabled={moving || deleting || refreshing}
-        />
+        <ListBoard>
+          <HospitalChatbotQnaFilters
+            searchInput={searchInput}
+            statusInput={statusInput}
+            onSearchInputChange={setSearchInput}
+            onStatusInputChange={(status) => {
+              setStatusInput(status);
+              setAppliedFilters((current) => ({ ...current, status }));
+            }}
+            onApply={applyFilters}
+            onReset={resetFilters}
+            onCreate={openCreate}
+          />
+          <HospitalChatbotQnaTable
+            toolbar={
+              <HospitalChatbotQnaRootFilter
+                items={parentOptions}
+                selectedId={rootId}
+                loading={treeLoading}
+                error={treeError ? "대분류를 불러오지 못했습니다." : null}
+                onSelect={(id) => {
+                  setRootId(id);
+                }}
+                onRetry={() => void loadTree()}
+              />
+            }
+            treeItems={parentOptions}
+            moveDisabled={
+              moving ||
+              loading ||
+              refreshing ||
+              treeLoading ||
+              !!treeError ||
+              !!error ||
+              !!appliedFilters.q ||
+              (!!appliedFilters.status && appliedFilters.status.split(",").length !== 2) ||
+              sortState.field !== "sort_order" ||
+              sortState.direction !== "asc"
+            }
+            onMove={(id, move) => void moveQna(id, move)}
+            rows={rows}
+            loading={loading}
+            refreshing={refreshing}
+            error={error}
+            highlightedRowId={highlightedRowId}
+            sortState={sortState}
+            onToggleSort={(field: HospitalChatbotQnaSortField) => {
+              setSortState((current) => nextHospitalChatbotQnaSort(current, field));
+            }}
+            onRowClick={openEdit}
+            onDelete={(row) => {
+              setDeleteRow(row);
+              setDeleteError(null);
+            }}
+            deleteDisabled={moving || deleting || refreshing}
+          />
+        </ListBoard>
       </div>
 
       <HospitalChatbotQnaModal

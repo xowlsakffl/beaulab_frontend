@@ -1,5 +1,8 @@
 "use client";
 
+import { useImmediateListFilters, isValidFilterRange } from "@/hooks/common/useImmediateListFilters";
+
+import { ListBoard } from "@/components/common/ListBoard";
 import { replaceCurrentPageUrl } from "@/lib/common/navigation/replaceCurrentPageUrl";
 import { useSyncCurrentPageQuery } from "@/hooks/common/useSyncCurrentPageQuery";
 
@@ -298,7 +301,21 @@ export default function HospitalEventsTableClient() {
     return () => document.removeEventListener("mousedown", onOutsideClick);
   }, []);
 
+  const immediateFiltersValid =
+    isValidFilterRange(draftFilters.quantityMin, draftFilters.quantityMax) &&
+    isValidFilterRange(draftFilters.amountMin, draftFilters.amountMax);
+  useImmediateListFilters(
+    draftFilters,
+    appliedFilters,
+    (next) => {
+      setPage(1);
+      setAppliedFilters(next);
+    },
+    immediateFiltersValid,
+  );
+
   const applyFilters = () => {
+    if (!immediateFiltersValid) return;
     setPage(1);
     setSearchKeyword(searchInput.trim());
     setAppliedFilters({
@@ -488,63 +505,65 @@ export default function HospitalEventsTableClient() {
 
   return (
     <div className="min-w-0 space-y-4">
-      <HospitalEventsSummaryCards summary={summary} activeKey={activeSummaryKey} onSelect={applySummaryFilter} />
+      <ListBoard>
+        <HospitalEventsSummaryCards summary={summary} activeKey={activeSummaryKey} onSelect={applySummaryFilter} />
 
-      <HospitalEventsFilterPanel
-        searchInput={searchInput}
-        draftFilters={draftFilters}
-        draftDateRange={draftDateRange}
-        majorCategoryOptions={majorCategoryOptions}
-        middleCategoryOptions={middleCategoryOptions}
-        isDatePickerOpen={isDatePickerOpen}
-        isAllowStatusDropdownOpen={isAllowStatusDropdownOpen}
-        datePickerRef={datePickerRef}
-        allowStatusDropdownRef={allowStatusDropdownRef}
-        onSearchChange={setSearchInput}
-        onToggleDatePicker={() => setIsDatePickerOpen((prev) => !prev)}
-        onToggleAllowStatusDropdown={() => setIsAllowStatusDropdownOpen((prev) => !prev)}
-        onToggleDateType={toggleDateType}
-        onToggleAllowStatus={toggleAllowStatus}
-        onToggleAllAllowStatus={toggleAllAllowStatus}
-        onApplyDateRange={applyDateRange}
-        onApplyDatePreset={applyDatePreset}
-        onAdminStatusChange={(value) => setDraftFilters((prev) => ({ ...prev, adminStatus: value }))}
-        onMajorCategoryChange={(value) => {
-          setDraftFilters((prev) => ({ ...prev, majorCategoryId: value, middleCategoryId: "" }));
-        }}
-        onMiddleCategoryChange={(value) => setDraftFilters((prev) => ({ ...prev, middleCategoryId: value }))}
-        onQuantityMetricChange={(value: HospitalEventQuantityMetric) =>
-          setDraftFilters((prev) => ({ ...prev, quantityMetric: value }))
-        }
-        onQuantityMinChange={(value) => setDraftFilters((prev) => ({ ...prev, quantityMin: value }))}
-        onQuantityMaxChange={(value) => setDraftFilters((prev) => ({ ...prev, quantityMax: value }))}
-        onAmountMetricChange={(value: HospitalEventAmountMetric) =>
-          setDraftFilters((prev) => ({ ...prev, amountMetric: value }))
-        }
-        onAmountMinChange={(value) => setDraftFilters((prev) => ({ ...prev, amountMin: value }))}
-        onAmountMaxChange={(value) => setDraftFilters((prev) => ({ ...prev, amountMax: value }))}
-        onApplyFilters={applyFilters}
-        onResetFilters={resetFilters}
-      />
+        <HospitalEventsFilterPanel
+          searchInput={searchInput}
+          draftFilters={draftFilters}
+          draftDateRange={draftDateRange}
+          majorCategoryOptions={majorCategoryOptions}
+          middleCategoryOptions={middleCategoryOptions}
+          isDatePickerOpen={isDatePickerOpen}
+          isAllowStatusDropdownOpen={isAllowStatusDropdownOpen}
+          datePickerRef={datePickerRef}
+          allowStatusDropdownRef={allowStatusDropdownRef}
+          onSearchChange={setSearchInput}
+          onToggleDatePicker={() => setIsDatePickerOpen((prev) => !prev)}
+          onToggleAllowStatusDropdown={() => setIsAllowStatusDropdownOpen((prev) => !prev)}
+          onToggleDateType={toggleDateType}
+          onToggleAllowStatus={toggleAllowStatus}
+          onToggleAllAllowStatus={toggleAllAllowStatus}
+          onApplyDateRange={applyDateRange}
+          onApplyDatePreset={applyDatePreset}
+          onAdminStatusChange={(value) => setDraftFilters((prev) => ({ ...prev, adminStatus: value }))}
+          onMajorCategoryChange={(value) => {
+            setDraftFilters((prev) => ({ ...prev, majorCategoryId: value, middleCategoryId: "" }));
+          }}
+          onMiddleCategoryChange={(value) => setDraftFilters((prev) => ({ ...prev, middleCategoryId: value }))}
+          onQuantityMetricChange={(value: HospitalEventQuantityMetric) =>
+            setDraftFilters((prev) => ({ ...prev, quantityMetric: value }))
+          }
+          onQuantityMinChange={(value) => setDraftFilters((prev) => ({ ...prev, quantityMin: value }))}
+          onQuantityMaxChange={(value) => setDraftFilters((prev) => ({ ...prev, quantityMax: value }))}
+          onAmountMetricChange={(value: HospitalEventAmountMetric) =>
+            setDraftFilters((prev) => ({ ...prev, amountMetric: value }))
+          }
+          onAmountMinChange={(value) => setDraftFilters((prev) => ({ ...prev, amountMin: value }))}
+          onAmountMaxChange={(value) => setDraftFilters((prev) => ({ ...prev, amountMax: value }))}
+          onApplyFilters={applyFilters}
+          onResetFilters={resetFilters}
+        />
 
-      <HospitalEventsDataTable
-        rows={rows}
-        meta={meta}
-        loading={loading}
-        refreshing={refreshing}
-        error={error}
-        highlightedRowId={highlightedRowId}
-        sortState={sortState}
-        canDuplicate={canCreateEvent}
-        canEditPeriod={canUpdateEvent}
-        onToggleSort={toggleSort}
-        onEditPeriod={openPeriodEditModal}
-        onDuplicate={duplicateEvent}
-        onOpenConsultations={openEventDBPage}
-        onOpenDetail={openEventDetailPage}
+        <HospitalEventsDataTable
+          rows={rows}
+          meta={meta}
+          loading={loading}
+          refreshing={refreshing}
+          error={error}
+          highlightedRowId={highlightedRowId}
+          sortState={sortState}
+          canDuplicate={canCreateEvent}
+          canEditPeriod={canUpdateEvent}
+          onToggleSort={toggleSort}
+          onEditPeriod={openPeriodEditModal}
+          onDuplicate={duplicateEvent}
+          onOpenConsultations={openEventDBPage}
+          onOpenDetail={openEventDetailPage}
 
-        onGoPage={setPage}
-      />
+          onGoPage={setPage}
+        />
+      </ListBoard>
 
       {canUpdateEvent ? (
         <HospitalEventPeriodEditModal

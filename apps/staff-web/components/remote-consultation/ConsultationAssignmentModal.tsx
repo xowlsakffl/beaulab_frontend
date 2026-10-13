@@ -6,7 +6,6 @@ import {
   Button,
   CategoryBadgeList,
   DataTable,
-  InputField,
   FormCheckbox,
   Modal,
   ModalPanel,
@@ -19,6 +18,7 @@ import {
 import { api } from "@/lib/common/api";
 import { formatBusinessNumberInput } from "@/lib/common/business-number";
 import { useListData } from "@/hooks/common/useListData";
+import { ListSearchButton, ListSearchInput } from "@/components/common/ListBoard";
 import type { Category } from "@/lib/remote-consultation/types";
 
 type Hospital = {
@@ -86,24 +86,20 @@ export function ConsultationAssignmentModal({
         </ModalHeader>
         <ModalBody>
           <form
-            className="mb-4 flex gap-2"
+            className="mb-4 flex items-center gap-2"
             onSubmit={(event) => {
               event.preventDefault();
               setQuery({ q: search.trim(), page: 1 });
             }}
           >
-            <div className="min-w-0 flex-1">
-              <InputField
-                aria-label="병의원 검색"
-                placeholder="병의원 ID, 병의원명, 사업자번호 검색"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                disabled={pending}
-              />
-            </div>
-            <Button type="submit" variant="brand" className="shrink-0" disabled={pending}>
-              검색
-            </Button>
+            <ListSearchInput
+              aria-label="병의원 검색"
+              placeholder="병의원 ID, 병의원명, 사업자번호 검색"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              disabled={pending}
+            />
+            <ListSearchButton type="submit" disabled={pending} />
           </form>
           <DataTable
             rows={rows}
@@ -126,11 +122,12 @@ export function ConsultationAssignmentModal({
               {
                 key: "select",
                 header: <span className="sr-only">선택</span>,
-                headerClassName: "w-[34px] px-2 py-3",
-                cellClassName: "w-[34px] px-2 py-4 align-top",
+                headerClassName: "w-12 px-3 py-2 text-center",
+                cellClassName: "w-12 px-3 py-3 text-center",
                 render: (row) => (
                   <span onClick={(event) => event.stopPropagation()}>
                     <FormCheckbox
+                      size="sm"
                       ariaLabel={`${row.name} 선택`}
                       checked={selected.includes(row.id)}
                       disabled={
@@ -140,7 +137,6 @@ export function ConsultationAssignmentModal({
                         (!selected.includes(row.id) && selected.length >= remaining)
                       }
                       onChange={() => toggle(row.id)}
-                      className="size-4"
                     />
                   </span>
                 ),
@@ -159,7 +155,8 @@ export function ConsultationAssignmentModal({
               {
                 key: "business_number",
                 header: "사업자번호",
-                cellClassName: "whitespace-nowrap",
+                headerClassName: "min-w-[144px] px-3 py-2 text-left",
+                cellClassName: "px-3 py-3 whitespace-nowrap text-gray-700",
                 render: (row) => (row.business_number ? formatBusinessNumberInput(row.business_number) : "—"),
               },
               {
@@ -174,11 +171,12 @@ export function ConsultationAssignmentModal({
           <span className="mr-auto text-sm text-gray-500">
             선택 {selected.length} / {remaining}
           </span>
-          <Button variant="outline" disabled={pending} onClick={onClose}>
+          <Button variant="outline" size="filter" disabled={pending} onClick={onClose}>
             취소
           </Button>
           <Button
             variant="brand"
+            size="filter"
             disabled={!selected.length || selected.length > remaining || pending || loading || refreshing || !!error}
             onClick={() => {
               if (selected.length) void onAssign(selected);

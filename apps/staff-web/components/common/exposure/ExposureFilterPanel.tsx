@@ -1,7 +1,8 @@
 "use client";
 
+import { ListFilterPanel, ListSearchInput, ListSearchButton, ListResetButton } from "@/components/common/ListBoard";
 import React from "react";
-import { Button, Card, DateRangeFilterDropdown, InputField, SquarePlus } from "@beaulab/ui-admin";
+import { Button, DateRangeFilterDropdown, SquarePlus } from "@beaulab/ui-admin";
 import {
   buildFilterDateState,
   buildPresetDateRange,
@@ -39,52 +40,53 @@ export function ExposureFilterPanel({
     return () => document.removeEventListener("mousedown", close);
   }, []);
   return (
-    <Card className="min-w-0 rounded-xl p-3">
+    <ListFilterPanel>
       <form
-        className="grid min-w-0 gap-x-4 gap-y-3 md:grid-cols-2 xl:grid-cols-[minmax(270px,1fr)_minmax(0,3fr)]"
+        className="staff-list-filter-layout"
         onSubmit={(event) => {
           event.preventDefault();
           setOpen(false);
           onSearch();
         }}
       >
-        <div className="staff-filter-row">
-          <span className="staff-filter-inline-label">기간</span>
-          <DateRangeFilterDropdown
-            label="게시기간"
-            hideLabel
-            containerRef={ref}
-            value={date.label}
-            selected={date.range}
-            placeholder="전체"
-            isOpen={open}
-            presetOptions={STANDARD_DATE_PRESET_OPTIONS}
-            onToggleOpen={() => {
-              setOpen(!open);
-            }}
-            onSelect={(range) => {
-              const next = mapDateRange(range);
-              onChange({ ...filters, start_date: next.startDate, end_date: next.endDate });
-            }}
-            onPresetSelect={(key) => {
-              const next = mapDateRange(buildPresetDateRange(key as StandardDatePresetKey));
-              onChange({ ...filters, start_date: next.startDate, end_date: next.endDate });
-              setOpen(false);
-            }}
-            onReset={() => {
-              onChange({ ...filters, start_date: "", end_date: "" });
-              setOpen(false);
-            }}
-            onConfirm={() => setOpen(false)}
-          />
+        <div role="group" aria-label="목록 필터" className="staff-list-filter-fields">
+          <div className="staff-filter-wide staff-filter-row w-[300px] max-w-full">
+            <span className="staff-filter-inline-label">기간</span>
+            <DateRangeFilterDropdown
+              label="게시기간"
+              hideLabel
+              containerRef={ref}
+              value={date.label}
+              selected={date.range}
+              isOpen={open}
+              presetOptions={STANDARD_DATE_PRESET_OPTIONS}
+              onToggleOpen={() => {
+                setOpen(!open);
+              }}
+              onSelect={(range) => {
+                const next = mapDateRange(range);
+                onChange({ ...filters, start_date: next.startDate, end_date: next.endDate });
+              }}
+              onPresetSelect={(key) => {
+                const next = mapDateRange(buildPresetDateRange(key as StandardDatePresetKey));
+                onChange({ ...filters, start_date: next.startDate, end_date: next.endDate });
+                setOpen(false);
+              }}
+              onReset={() => {
+                onChange({ ...filters, start_date: "", end_date: "" });
+                setOpen(false);
+              }}
+              onConfirm={() => setOpen(false)}
+            />
+          </div>
         </div>
-        <div className="col-span-full flex min-w-0 flex-col gap-3 xl:col-span-1 sm:flex-row sm:items-center">
-          <div className="staff-filter-row flex-1">
-            <label htmlFor={searchId} className="staff-filter-inline-label xl:w-12">
+        <div className="staff-list-filter-search">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <label htmlFor={searchId} className="sr-only">
               검색
             </label>
             <div className="min-w-0 flex-1">
-              <InputField
+              <ListSearchInput
                 id={searchId}
                 value={filters.q}
                 maxLength={100}
@@ -94,10 +96,8 @@ export function ExposureFilterPanel({
             </div>
           </div>
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-            <Button type="submit" variant="brand" size="filter">
-              검색
-            </Button>
-            <Button
+            <ListSearchButton type="submit" variant="brand" size="filter" />
+            <ListResetButton
               type="button"
               variant="brandOutline"
               size="filter"
@@ -105,9 +105,7 @@ export function ExposureFilterPanel({
                 setOpen(false);
                 onReset();
               }}
-            >
-              검색 초기화
-            </Button>
+            />
             {registration ? (
               <Button
                 type="button"
@@ -123,6 +121,6 @@ export function ExposureFilterPanel({
           </div>
         </div>
       </form>
-    </Card>
+    </ListFilterPanel>
   );
 }

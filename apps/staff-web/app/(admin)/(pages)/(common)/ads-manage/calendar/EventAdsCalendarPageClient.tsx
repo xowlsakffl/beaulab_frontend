@@ -183,17 +183,17 @@ export default function EventAdsCalendarPageClient() {
   }, []);
 
   return (
-    <Card className="min-w-0 rounded-xl p-8">
-      <div className="space-y-7">
-        <div className="flex flex-col gap-4">
+    <Card className="min-w-0 rounded-lg p-5">
+      <div className="space-y-4">
+        <div className="flex flex-col gap-2">
           <SegmentedTabs
             items={EVENT_AD_PLACEMENT_GROUPS.map((group) => ({ value: group.key, label: group.label }))}
             value={activeGroup}
             onValueChange={(value) => changeGroup(value as EventAdPlacementGroupKey)}
-            className="w-fit min-w-[27rem] rounded-lg border border-gray-200 p-0.5"
-            tabClassName="h-9 min-w-24 rounded-md px-4 py-1.5 text-sm font-semibold"
-            activeTabClassName="bg-brand-500 text-white shadow-sm"
-            inactiveTabClassName="text-gray-500 hover:text-brand-500"
+            variant="brand"
+            size="lg"
+            className="w-fit"
+            tabClassName="w-[120px]"
           />
 
           {hasCategoryTabs ? (
@@ -248,15 +248,17 @@ function CategoryTabs({
   );
 
   return (
-    <SegmentedTabs
-      items={items}
-      value={selectedCategoryId === null ? "all" : String(selectedCategoryId)}
-      onValueChange={onValueChange}
-      className="w-fit max-w-full rounded-lg border border-gray-200 p-0.5"
-      tabClassName="h-8 min-w-20 rounded-md px-4 py-1.5 text-xs font-semibold"
-      activeTabClassName="bg-brand-500 text-white shadow-sm"
-      inactiveTabClassName="text-gray-500 hover:text-brand-500"
-    />
+    <div className="max-w-full overflow-x-auto">
+      <SegmentedTabs
+        items={items}
+        value={selectedCategoryId === null ? "all" : String(selectedCategoryId)}
+        onValueChange={onValueChange}
+        variant="brand"
+        size="lg"
+        className="w-max"
+        tabClassName="w-[120px]"
+      />
+    </div>
   );
 }
 

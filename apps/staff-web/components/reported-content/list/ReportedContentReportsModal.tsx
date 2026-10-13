@@ -6,7 +6,7 @@ import { Button, Modal, ModalBody, ModalFooter, ModalHeader, ModalPanel, ModalTi
 import { useReportedContentReports } from "@/hooks/reported-content/useReportedContentReports";
 import type { ReportedContentRow } from "@/lib/reported-content/list";
 
-import { ReportedContentReportsList, reportedContentReportsTotal } from "./ReportedContentReportsList";
+import { ReportedContentReportsList } from "./ReportedContentReportsList";
 
 type ReportedContentReportsModalProps = {
   row: ReportedContentRow | null;
@@ -22,16 +22,12 @@ export function ReportedContentReportsModal({ row, onClose }: ReportedContentRep
   });
 
   const currentPage = Number(meta?.current_page ?? page);
-  const total = reportedContentReportsTotal(meta, reports);
 
   return (
     <Modal isOpen={row !== null} onClose={onClose} showCloseButton={false} className="mx-4 w-full max-w-2xl">
       <ModalPanel>
         <ModalHeader className="pr-0">
-          <div className="flex min-w-0 items-center justify-between gap-3">
-            <ModalTitle>신고목록</ModalTitle>
-            <span className="text-sm font-semibold text-gray-700">{total.toLocaleString()}건</span>
-          </div>
+          <ModalTitle>신고 목록</ModalTitle>
         </ModalHeader>
 
         <ModalBody className="mt-5">

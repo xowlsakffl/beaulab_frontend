@@ -50,7 +50,14 @@ function SelectionCheckbox({
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <FormCheckbox ariaLabel={label} checked={checked} disabled={disabled} onChange={onChange} className="size-4" />
+    <FormCheckbox
+      size="sm"
+      ariaLabel={label}
+      checked={checked}
+      disabled={disabled}
+      onChange={onChange}
+      className="size-4"
+    />
   );
 }
 
@@ -80,7 +87,7 @@ function buildCommentColumns({
   onRowVisibilityChange: (id: number, status: string) => void;
 }): DataTableColumn<TalkCommentRow>[] {
   const headerBaseClass = "px-2 py-3 text-left font-semibold text-gray-600 text-theme-xs ";
-  const cellBaseClass = "px-2 py-4 text-start align-top ";
+  const cellBaseClass = "px-2 py-4 text-start align-middle ";
   const nowrapCellClass = `${cellBaseClass} whitespace-nowrap`;
   const twoLineClampStyle: React.CSSProperties = {
     display: "-webkit-box",
@@ -91,8 +98,8 @@ function buildCommentColumns({
 
   const selectionColumn: DataTableColumn<TalkCommentRow> = {
     key: "select",
-    headerClassName: `${headerBaseClass} lg:w-[40px] xl:w-[4%]`,
-    cellClassName: `${nowrapCellClass} lg:w-[40px] xl:w-[4%]`,
+    headerClassName: `${headerBaseClass} w-[48px]`,
+    cellClassName: `${nowrapCellClass} w-[48px]`,
     header: (
       <SelectionCheckbox
         label="현재 페이지 토크 댓글 전체 선택"
@@ -115,22 +122,22 @@ function buildCommentColumns({
     ...(canUpdateStatus ? [selectionColumn] : []),
     {
       key: "id",
-      headerClassName: `${headerBaseClass} lg:w-[72px] xl:w-[6%]`,
-      cellClassName: `${nowrapCellClass} lg:w-[72px] xl:w-[6%]`,
+      headerClassName: `${headerBaseClass} w-[88px]`,
+      cellClassName: `${nowrapCellClass} w-[88px]`,
       header: <SortHeader field="id" label="댓글ID" sortState={sortState} onToggleSort={onToggleSort} />,
       render: (row) => row.id,
     },
     {
       key: "createdAt",
-      headerClassName: `${headerBaseClass} lg:w-[132px] xl:w-[9%]`,
-      cellClassName: `${nowrapCellClass} lg:w-[132px] xl:w-[9%]`,
+      headerClassName: `${headerBaseClass} w-[132px]`,
+      cellClassName: `${nowrapCellClass} w-[132px]`,
       header: <SortHeader field="created_at" label="댓글 작성일" sortState={sortState} onToggleSort={onToggleSort} />,
       render: (row) => row.createdAt,
     },
     {
       key: "categoryName",
-      headerClassName: `${headerBaseClass} min-w-[170px] lg:min-w-0 lg:w-[132px] xl:w-[11%]`,
-      cellClassName: `${cellBaseClass} min-w-[170px] lg:min-w-0 lg:w-[132px] xl:w-[11%]`,
+      headerClassName: `${headerBaseClass} min-w-[170px] lg:min-w-0 w-[132px]`,
+      cellClassName: `${cellBaseClass} min-w-[170px] lg:min-w-0 w-[132px]`,
       header: "토크유형",
       render: (row) => (
         <div className="text-sm leading-6 break-words whitespace-normal text-gray-700">{row.categoryName}</div>
@@ -138,8 +145,8 @@ function buildCommentColumns({
     },
     {
       key: "nickname",
-      headerClassName: `${headerBaseClass} lg:w-[116px] xl:w-[9%]`,
-      cellClassName: `${cellBaseClass} lg:w-[116px] xl:w-[9%]`,
+      headerClassName: `${headerBaseClass} w-[116px]`,
+      cellClassName: `${cellBaseClass} w-[116px]`,
       header: "댓글 닉네임",
       render: (row) => (
         <span className="block text-sm break-words whitespace-normal text-gray-700">{row.nickname}</span>
@@ -147,8 +154,8 @@ function buildCommentColumns({
     },
     {
       key: "content",
-      headerClassName: `${headerBaseClass} lg:w-[260px] xl:w-[22%]`,
-      cellClassName: `${cellBaseClass} lg:w-[260px] xl:w-[22%]`,
+      headerClassName: `${headerBaseClass}`,
+      cellClassName: `${cellBaseClass}`,
       header: "댓글 내용",
       render: (row) => (
         <div className="text-sm leading-6 break-words whitespace-normal text-gray-600" style={twoLineClampStyle}>
@@ -159,8 +166,8 @@ function buildCommentColumns({
     },
     {
       key: "parentTalkTitle",
-      headerClassName: `${headerBaseClass} lg:w-[220px] xl:w-[18%]`,
-      cellClassName: `${cellBaseClass} lg:w-[220px] xl:w-[18%]`,
+      headerClassName: `${headerBaseClass} w-[220px]`,
+      cellClassName: `${cellBaseClass} w-[220px]`,
       header: "토크 제목",
       render: (row) => (
         <span className="block font-medium break-words whitespace-normal text-gray-800" style={twoLineClampStyle}>
@@ -170,15 +177,14 @@ function buildCommentColumns({
     },
     {
       key: "status",
-      headerClassName: `${headerBaseClass} lg:w-[90px] xl:w-[7%]`,
-      cellClassName: `${nowrapCellClass} lg:w-[90px] xl:w-[7%]`,
+      headerClassName: `${headerBaseClass} w-[90px]`,
+      cellClassName: `${nowrapCellClass} w-[90px]`,
       header: <SortHeader field="status" label="공개여부" sortState={sortState} onToggleSort={onToggleSort} />,
       render: (row) => (
         <span onClick={(event) => event.stopPropagation()}>
           <Switch
             ariaLabel={`토크 댓글 ${row.id} ${row.isVisible ? "미노출로 변경" : "노출로 변경"}`}
             checked={row.isVisible}
-            color="gray"
             disabled={
               !canUpdateStatus ||
               visibilityControlsDisabled ||
@@ -192,15 +198,15 @@ function buildCommentColumns({
     },
     {
       key: "likeCount",
-      headerClassName: `${headerBaseClass} lg:w-[82px] xl:w-[6%]`,
-      cellClassName: `${nowrapCellClass} lg:w-[82px] xl:w-[6%]`,
+      headerClassName: `${headerBaseClass} w-[82px]`,
+      cellClassName: `${nowrapCellClass} w-[82px]`,
       header: <SortHeader field="like_count" label="좋아요수" sortState={sortState} onToggleSort={onToggleSort} />,
       render: (row) => row.likeCount.toLocaleString(),
     },
     {
       key: "reportStatus",
-      headerClassName: `${headerBaseClass} lg:w-[90px] xl:w-[7%]`,
-      cellClassName: `${nowrapCellClass} lg:w-[90px] xl:w-[7%]`,
+      headerClassName: `${headerBaseClass} w-[90px]`,
+      cellClassName: `${nowrapCellClass} w-[90px]`,
       header: "상태",
       render: (row) => (
         <StatusValueBadge
@@ -286,7 +292,7 @@ export function TalkCommentsDataTable({
 
   return (
     <DataTable
-      tableClassName="w-[1560px] min-w-[1560px] table-fixed"
+      tableClassName="w-full min-w-[1560px] table-fixed"
       columns={columns}
       rows={rows}
       getRowKey={(row) => row.id}
@@ -307,7 +313,7 @@ export function TalkCommentsDataTable({
               size="sm"
               disabled={selectedCount === 0 || bulkUpdating || loading || refreshing}
               onClick={() => onBulkVisibilityChange("ACTIVE")}
-              className="h-9 min-w-16 px-3 text-sm"
+              className="h-8 min-w-16 px-3 text-[13px]"
             >
               노출
             </Button>
@@ -317,7 +323,7 @@ export function TalkCommentsDataTable({
               size="sm"
               disabled={selectedCount === 0 || bulkUpdating || loading || refreshing}
               onClick={() => onBulkVisibilityChange("INACTIVE")}
-              className="h-9 min-w-16 px-3 text-sm"
+              className="h-8 min-w-16 px-3 text-[13px]"
             >
               미노출
             </Button>

@@ -24,6 +24,7 @@ import {
   reportWarningBadgeLabel,
 } from "@/lib/common/report-status";
 import { ownerVisibilityStatusColor } from "@/lib/common/status-labels";
+import { EmptyImagePlaceholder } from "@/components/common/EmptyImagePlaceholder";
 
 type ReportedContentDataTableProps = {
   kind: ReportedContentKind;
@@ -75,15 +76,11 @@ function renderImagePreview(row: ReportedContentRow) {
   const imageUrl = resolveReportedReviewImageUrl(row.image);
 
   if (!imageUrl) {
-    return (
-      <div className="flex h-[86px] w-[86px] items-center justify-center rounded-lg border border-dashed border-gray-300 text-xs text-gray-400">
-        {row.imageCount > 0 ? `${row.imageCount}+` : "0"}
-      </div>
-    );
+    return <EmptyImagePlaceholder compact className="mx-auto size-16" />;
   }
 
   return (
-    <div className="relative h-[86px] w-[86px] overflow-hidden rounded-lg border border-gray-200 bg-gray-50">
+    <div className="relative mx-auto size-16 overflow-hidden rounded-lg border border-gray-200 bg-gray-50">
       {/* eslint-disable-next-line @next/next/no-img-element -- image URL is provided by backend storage configuration */}
       <img
         src={imageUrl}
@@ -115,7 +112,7 @@ function buildColumns({
   onOpenProcess?: (row: ReportedContentRow) => void;
 }): DataTableColumn<ReportedContentRow>[] {
   const headerBaseClass = "px-2 py-3 text-left font-semibold text-theme-xs text-gray-600 ";
-  const cellBaseClass = "px-2 py-4 text-start align-top text-sm ";
+  const cellBaseClass = "px-2 py-4 text-start align-middle text-sm ";
   const nowrapCellClass = `${cellBaseClass} whitespace-nowrap`;
   const renderReportReason = (row: ReportedContentRow) => {
     const content = (
@@ -136,9 +133,7 @@ function buildColumns({
         }}
       >
         <span className="block max-h-[42px] overflow-hidden leading-[21px] break-words" title={row.reportReason}>
-          <span className="underline decoration-gray-300 underline-offset-4 transition group-hover:decoration-brand-500">
-            {row.reportReason}
-          </span>
+          <span className="staff-data-link group-hover:text-brand-500">{row.reportReason}</span>
         </span>
       </button>
     );
@@ -413,8 +408,8 @@ function buildColumns({
       },
       {
         key: "hospital",
-        headerClassName: `${headerBaseClass} min-w-[150px]`,
-        cellClassName: `${cellBaseClass} min-w-[150px]`,
+        headerClassName: headerBaseClass,
+        cellClassName: cellBaseClass,
         header: "병의원명",
         render: (row) => row.hospitalName,
       },
@@ -454,10 +449,10 @@ function buildColumns({
       },
       {
         key: "category",
-        headerClassName: `${headerBaseClass} min-w-[150px]`,
-        cellClassName: `${cellBaseClass} min-w-[150px]`,
+        headerClassName: `${headerBaseClass} w-[280px]`,
+        cellClassName: `${cellBaseClass} w-[280px]`,
         header: "카테고리",
-        render: (row) => <CategoryBadgeList values={[row.categoryLabel]} title={row.categoryLabel} />,
+        render: (row) => <CategoryBadgeList values={[row.categoryLabel]} title={row.categoryLabel} wrapLabels />,
       },
       {
         key: "nickname",
@@ -479,8 +474,8 @@ function buildColumns({
       },
       {
         key: "image",
-        headerClassName: `${headerBaseClass} w-[98px]`,
-        cellClassName: `${cellBaseClass} w-[98px]`,
+        headerClassName: `${headerBaseClass} w-[112px] whitespace-nowrap`,
+        cellClassName: `${cellBaseClass} w-[112px]`,
         header: "게시글 이미지",
         render: renderImagePreview,
       },
@@ -505,15 +500,15 @@ function buildColumns({
     },
     {
       key: "category",
-      headerClassName: `${headerBaseClass} min-w-[150px]`,
-      cellClassName: `${cellBaseClass} min-w-[150px]`,
+      headerClassName: `${headerBaseClass} w-[280px]`,
+      cellClassName: `${cellBaseClass} w-[280px]`,
       header: "카테고리",
-      render: (row) => <CategoryBadgeList values={[row.categoryLabel]} title={row.categoryLabel} />,
+      render: (row) => <CategoryBadgeList values={[row.categoryLabel]} title={row.categoryLabel} wrapLabels />,
     },
     {
       key: "image",
-      headerClassName: `${headerBaseClass} w-[98px]`,
-      cellClassName: `${cellBaseClass} w-[98px]`,
+      headerClassName: `${headerBaseClass} w-[81px]`,
+      cellClassName: `${cellBaseClass} w-[81px]`,
       header: "이미지",
       render: renderImagePreview,
     },
@@ -526,8 +521,8 @@ function buildColumns({
     },
     {
       key: "hospital",
-      headerClassName: `${headerBaseClass} min-w-[180px] pl-5`,
-      cellClassName: `${cellBaseClass} min-w-[180px] pl-5`,
+      headerClassName: headerBaseClass,
+      cellClassName: cellBaseClass,
       header: "병의원명",
       render: (row) => row.hospitalName,
     },
@@ -556,7 +551,7 @@ export function ReportedContentDataTable({
 
   return (
     <DataTable
-      tableClassName="w-[1560px] min-w-[1560px] table-fixed"
+      tableClassName="w-[max(100%,1560px)] table-fixed"
       columns={columns}
       rows={rows}
       getRowKey={(row) => row.id}

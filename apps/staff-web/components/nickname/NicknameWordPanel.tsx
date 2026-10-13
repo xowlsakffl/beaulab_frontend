@@ -1,11 +1,17 @@
 "use client";
 
+import {
+  ListBoard,
+  ListFilterPanel,
+  ListSearchInput,
+  ListSearchButton,
+  ListResetButton,
+} from "@/components/common/ListBoard";
 import React from "react";
 import {
   Button,
   DataTable,
   FormCheckbox,
-  InputField,
   Modal,
   ModalBody,
   ModalFooter,
@@ -13,10 +19,9 @@ import {
   ModalPanel,
   ModalTitle,
   Plus,
-  Search,
   Select,
   Switch,
-  Trash2,
+  DeleteIconButton,
   useGlobalAlert,
   type DataTableColumn,
 } from "@beaulab/ui-admin";
@@ -58,16 +63,10 @@ export function NicknameWordPanel({ type, onChanged }: { type: WordType; onChang
     fetchRows: fetchWords,
     errorMessage: "단어 목록을 불러오지 못했습니다.",
   });
-  const disabled = busy || loading || refreshing || search.trim() !== query.q || !!loadError;
+  const disabled = busy || loading || refreshing || !!loadError;
   const canManage = meta?.can_manage ?? false;
 
-  React.useEffect(() => {
-    const timer = setTimeout(
-      () => setQuery((current) => (current.q === search.trim() ? current : { ...current, q: search.trim(), page: 1 })),
-      250,
-    );
-    return () => clearTimeout(timer);
-  }, [search]);
+  const applySearch = () => setQuery((current) => ({ ...current, q: search.trim(), page: 1 }));
   React.useEffect(() => {
     setSelected([]);
   }, [rows, query]);
@@ -187,20 +186,17 @@ export function NicknameWordPanel({ type, onChanged }: { type: WordType; onChang
             headerClassName: `${header} w-11`,
             cellClassName: cell,
             render: (row: WordRow) => (
-              <button
+              <DeleteIconButton
                 type="button"
                 aria-label={`${row.word} 삭제`}
                 title="단어 삭제"
                 disabled={disabled}
-                className="rounded p-1.5 text-gray-400 hover:bg-error-50 hover:text-error-500 disabled:opacity-40"
                 onClick={(event) => {
                   event.stopPropagation();
                   setDeleteError(null);
                   setDeleting([row]);
                 }}
-              >
-                <Trash2 className="size-4" />
-              </button>
+              />
             ),
           },
         ]
@@ -232,93 +228,111 @@ export function NicknameWordPanel({ type, onChanged }: { type: WordType; onChang
           </Button>
         )}
       </div>
-      <div className="grid grid-cols-[minmax(0,1fr)_120px] items-center gap-2">
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-gray-400" />
-          <InputField
-            aria-label={`${wordLabels[type]} 검색`}
-            placeholder="단어 검색"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            className="pl-9"
-            maxLength={40}
-          />
-        </div>
-        <Select
-          aria-label={`${wordLabels[type]} 사용 여부`}
-          value={query.status}
-          showPlaceholderOption={false}
-          options={[
-            { value: "", label: "전체" },
-            { value: "ACTIVE", label: "사용" },
-            { value: "INACTIVE", label: "미사용" },
-          ]}
-          onChange={(status) => setQuery((current) => ({ ...current, status, page: 1 }))}
+      <ListBoard>
+        <ListFilterPanel>
+          <div className="staff-list-filter-layout">
+            <div className="staff-list-filter-fields">
+              <div className="staff-filter-row w-[200px]">
+                <span className="staff-filter-inline-label">사용 여부</span>
+                <Select
+                  aria-label={`${wordLabels[type]} 사용 여부`}
+                  value={query.status}
+                  options={[
+                    { value: "", label: "전체" },
+                    { value: "ACTIVE", label: "사용" },
+                    { value: "INACTIVE", label: "미사용" },
+                  ]}
+                  showPlaceholderOption={false}
+                  onChange={(status) => setQuery((current) => ({ ...current, status, page: 1 }))}
+                />
+              </div>
+            </div>
+            <div className="staff-list-filter-search">
+              <ListSearchInput
+                aria-label={`${wordLabels[type]} 검색`}
+                placeholder="단어 검색"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    applySearch();
+                  }
+                }}
+                maxLength={40}
+              />
+              <ListSearchButton onClick={applySearch} />
+              <ListResetButton
+                onClick={() => {
+                  setSearch("");
+                  setQuery({ type, q: "", status: "", page: 1 });
+                }}
+              />
+            </div>
+          </div>
+        </ListFilterPanel>
+        {error && (
+          <p role="alert" className="px-5 py-3 text-sm text-error-500">
+            {error}
+          </p>
+        )}
+
+        {selected.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 px-5 py-3 text-xs">
+            <span className="mr-1 font-medium text-gray-600">{selected.length}개 선택</span>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-8 px-3"
+              disabled={disabled}
+              onClick={() => void mutate("enable", selected)}
+            >
+              사용
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-8 px-3"
+              disabled={disabled}
+              onClick={() => void mutate("disable", selected)}
+            >
+              미사용
+            </Button>
+            <DeleteIconButton
+              type="button"
+              title="선택한 단어 삭제"
+              aria-label="선택한 단어 삭제"
+              disabled={disabled}
+              onClick={() => {
+                setDeleteError(null);
+                setDeleting(selected);
+              }}
+            />
+          </div>
+        )}
+        <DataTable
+          columns={columns}
+          rows={rows}
+          getRowKey={(row) => row.id}
+          tableClassName="w-full table-fixed"
+          loading={loading}
+          loadingVariant="spinner"
+          refreshing={refreshing}
+          error={loadError}
+          meta={meta}
+          onGoPage={(page) => setQuery((current) => ({ ...current, page }))}
+          onRowClick={
+            canManage
+              ? (row) => {
+                  if (!disabled) setDialog({ row });
+                }
+              : undefined
+          }
+          isRowClickable={() => canManage && !disabled}
+          getRowClassName={(row) => (selected.some((item) => item.id === row.id) ? "bg-brand-50" : undefined)}
+          emptyText="조건에 맞는 단어가 없습니다."
         />
-      </div>
-      {error && (
-        <p role="alert" className="text-sm text-error-500">
-          {error}
-        </p>
-      )}
-      {selected.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="mr-1 font-medium text-gray-600">{selected.length}개 선택</span>
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-8 px-3"
-            disabled={disabled}
-            onClick={() => void mutate("enable", selected)}
-          >
-            사용
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-8 px-3"
-            disabled={disabled}
-            onClick={() => void mutate("disable", selected)}
-          >
-            미사용
-          </Button>
-          <button
-            type="button"
-            title="선택한 단어 삭제"
-            aria-label="선택한 단어 삭제"
-            disabled={disabled}
-            className="p-2 text-gray-400 hover:text-error-500"
-            onClick={() => {
-              setDeleteError(null);
-              setDeleting(selected);
-            }}
-          >
-            <Trash2 className="size-4" />
-          </button>
-        </div>
-      )}
-      <DataTable
-        columns={columns}
-        rows={rows}
-        getRowKey={(row) => row.id}
-        tableClassName="w-full table-fixed"
-        loading={loading}
-        loadingVariant="spinner"
-        refreshing={refreshing}
-        error={loadError}
-        meta={meta}
-        onGoPage={(page) => setQuery((current) => ({ ...current, page }))}
-        onRowClick={
-          canManage
-            ? (row) => {
-                if (!disabled) setDialog({ row });
-              }
-            : undefined
-        }
-        isRowClickable={() => canManage && !disabled}
-        getRowClassName={(row) => (selected.some((item) => item.id === row.id) ? "bg-brand-50" : undefined)}
-        emptyText="조건에 맞는 단어가 없습니다."
-      />
+      </ListBoard>
       {dialog && <NicknameWordModal type={type} row={dialog.row} onClose={() => setDialog(null)} onSaved={onChanged} />}
       <Modal
         isOpen={!!deleting}
@@ -337,6 +351,7 @@ export function NicknameWordPanel({ type, onChanged }: { type: WordType; onChang
               삭제하시겠습니까?
             </p>
             <p className="mt-2 text-sm text-gray-500">기존 회원의 닉네임은 변경되지 않습니다.</p>
+
             {deleteError && (
               <p role="alert" className="mt-3 text-sm text-error-500">
                 {deleteError}

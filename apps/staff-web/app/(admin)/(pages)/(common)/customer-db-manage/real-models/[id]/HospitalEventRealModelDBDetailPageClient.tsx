@@ -8,6 +8,7 @@ import { isApiSuccess } from "@beaulab/types";
 import {
   Button,
   Card,
+  FormCheckbox,
   Modal,
   ModalBody,
   ModalFooter,
@@ -24,6 +25,7 @@ import {
   type MediaPreviewState,
 } from "@/components/common/MediaPreviewModal";
 import { LoadErrorState } from "@/components/common/LoadErrorState";
+import { EmptyImagePlaceholder, ImageSlotLabel } from "@/components/common/EmptyImagePlaceholder";
 import { ALLOW_STATUS_BUTTON_CLASS_NAME } from "@/components/common/AllowStatusControls";
 import { api, isApiRequestCanceledError } from "@/lib/common/api";
 import { getSession } from "@/lib/common/auth/session";
@@ -245,8 +247,8 @@ function MemberInfoCard({
   onStatusChange: (status: HospitalEventRealModelDBStatus) => void;
 }) {
   return (
-    <Card className={`${infoCardClassName} min-h-[18rem]`}>
-      <div className="mb-6 flex items-center justify-between gap-4">
+    <Card className={infoCardClassName}>
+      <div className="mb-5 flex items-center justify-between gap-4">
         <h2 className={cardTitleClassName}>회원정보</h2>
 
         {canUpdateStatus ? (
@@ -274,27 +276,27 @@ function MemberInfoCard({
         )}
       </div>
 
-      <div className="grid min-w-0 grid-cols-[minmax(18rem,0.9fr)_minmax(0,2.2fr)] gap-x-10">
-        <div className="min-w-0 border-r border-gray-200 pr-10">
-          <div className="space-y-6">
+      <div className="grid min-w-0 grid-cols-[minmax(18rem,0.9fr)_minmax(0,2.2fr)] gap-x-6">
+        <div className="min-w-0 border-r border-gray-200 pr-6">
+          <div className="space-y-3">
             <InfoRow label="이름" value={<UserLink detail={detail} />} />
             <InfoRow label="전화번호" value={detail.phone} />
             <EventSummaryCard detail={detail} />
           </div>
         </div>
 
-        <div className="grid min-w-0 grid-cols-3 gap-x-8 gap-y-5">
-          <InfoRow label="생년월일" value={detail.birthDate} compact />
-          <InfoRow label="성별" value={detail.genderLabel} compact />
-          <InfoRow label="수술시기" value={detail.surgeryPeriodLabel} compact />
-          <InfoRow label="지원부위" value={detail.supportPart} compact />
-          <InfoRow label="키" value={detail.heightCm > 0 ? `${detail.heightCm}cm` : "-"} compact />
-          <InfoRow label="몸무게" value={detail.weightKg > 0 ? `${detail.weightKg}kg` : "-"} compact />
+        <div className="grid min-w-0 grid-cols-3 content-start gap-x-6 gap-y-3">
+          <InfoRow label="생년월일" value={detail.birthDate} />
+          <InfoRow label="성별" value={detail.genderLabel} />
+          <InfoRow label="수술시기" value={detail.surgeryPeriodLabel} />
+          <InfoRow label="지원부위" value={detail.supportPart} />
+          <InfoRow label="키" value={detail.heightCm > 0 ? `${detail.heightCm}cm` : "-"} />
+          <InfoRow label="몸무게" value={detail.weightKg > 0 ? `${detail.weightKg}kg` : "-"} />
           <div className="col-span-3">
-            <InfoRow label="인스타 주소" value={<ExternalTextLink value={detail.instagramUrl} />} compact />
+            <InfoRow label="인스타 주소" value={<ExternalTextLink value={detail.instagramUrl} />} />
           </div>
           <div className="col-span-3">
-            <InfoRow label="블로그 주소" value={<ExternalTextLink value={detail.blogUrl} />} compact />
+            <InfoRow label="블로그 주소" value={<ExternalTextLink value={detail.blogUrl} />} />
           </div>
         </div>
       </div>
@@ -369,16 +371,11 @@ function StatusConfirmModal({
   );
 }
 
-function InfoRow({ label, value, compact = false }: { label: string; value: React.ReactNode; compact?: boolean }) {
+function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div
-      className={[
-        "grid min-w-0 items-start",
-        compact ? "grid-cols-[5.75rem_minmax(0,1fr)] gap-3" : "grid-cols-[8.5rem_minmax(0,1fr)] gap-4",
-      ].join(" ")}
-    >
+    <div className="grid min-w-0 grid-cols-[5.75rem_minmax(0,1fr)] items-start gap-3">
       <p className={labelClassName}>{label}</p>
-      <div className={`${valueClassName} min-w-0`}>{value}</div>
+      <div className={valueClassName}>{value}</div>
     </div>
   );
 }
@@ -396,10 +393,7 @@ function InternalTextLink({ href, value }: { href?: string | null; value: string
   if (!href || value === "-") return <span>{value}</span>;
 
   return (
-    <Link
-      href={href}
-      className="underline decoration-gray-300 underline-offset-4 transition hover:text-brand-500 hover:decoration-brand-500"
-    >
+    <Link href={href} className="staff-data-link">
       {value}
     </Link>
   );
@@ -411,12 +405,7 @@ function ExternalTextLink({ value }: { value: string }) {
   const href = /^https?:\/\//i.test(value) ? value : `https://${value}`;
 
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noreferrer"
-      className="underline decoration-gray-300 underline-offset-4 transition hover:text-brand-500 hover:decoration-brand-500"
-    >
+    <a href={href} target="_blank" rel="noreferrer" className="staff-data-link">
       {value}
     </a>
   );
@@ -424,32 +413,26 @@ function ExternalTextLink({ value }: { value: string }) {
 
 function EventSummaryCard({ detail }: { detail: HospitalEventRealModelDBDetail }) {
   const thumbnailUrl = resolveHospitalEventRealModelDBMediaUrl(detail.eventThumbnailImage, "thumb");
-  const content = (
-    <>
-      <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-gray-200 bg-gray-50 text-[11px] font-semibold text-gray-400">
-        {thumbnailUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- runtime storage URL
-          <img src={thumbnailUrl} alt={detail.eventName} className="h-full w-full object-cover" />
-        ) : (
-          "이벤트"
-        )}
-      </div>
-      <div className="flex min-h-20 min-w-0 flex-1 items-center">
-        <p className="truncate text-sm font-semibold text-gray-800">{detail.eventName}</p>
-      </div>
-    </>
-  );
-  const className =
-    "flex min-w-0 items-start gap-3 rounded-lg border border-gray-200 bg-white p-3 transition hover:border-brand-200 hover:bg-brand-50/40";
-
-  if (!detail.eventId) {
-    return <div className={className}>{content}</div>;
-  }
-
   return (
-    <Link href={`/ads-manage/events/${detail.eventId}`} className={className}>
-      {content}
-    </Link>
+    <div className="flex min-w-0 items-center gap-3 rounded-lg border border-gray-200 bg-gray-50/50 p-3">
+      {thumbnailUrl ? (
+        <div className="size-16 shrink-0 overflow-hidden rounded-lg border border-gray-200 bg-gray-50">
+          {/* eslint-disable-next-line @next/next/no-img-element -- runtime storage URL */}
+          <img src={thumbnailUrl} alt={detail.eventName} className="h-full w-full object-cover" />
+        </div>
+      ) : (
+        <EmptyImagePlaceholder className="size-16 shrink-0" label="이벤트 이미지 없음" compact />
+      )}
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <p className="text-xs leading-5 break-words text-gray-500">{detail.hospitalName}</p>
+        <p className="text-sm leading-6 break-words">
+          <InternalTextLink
+            href={detail.eventId ? `/ads-manage/events/${detail.eventId}` : null}
+            value={detail.eventName}
+          />
+        </p>
+      </div>
+    </div>
   );
 }
 
@@ -475,12 +458,14 @@ function MemberImagesCard({
     return items;
   }, []);
 
+  const imageSlots = Array.from({ length: Math.max(4, images.length) }, (_, index) => images[index] ?? null);
+
   return (
     <Card className={infoCardClassName}>
       <h3 className={`mb-5 ${cardTitleClassName}`}>회원이미지</h3>
-      {images.length > 0 ? (
-        <div className="grid auto-cols-[calc((100%_-_1rem)/2)] grid-flow-col gap-4 overflow-x-auto pb-2 md:auto-cols-[calc((100%_-_3rem)/4)]">
-          {images.map((image, index) => (
+      <div className="grid grid-cols-2 gap-4 min-[1280px]:grid-cols-4">
+        {imageSlots.map((image, index) =>
+          image ? (
             <RealModelImageTile
               key={String(image.id ?? `real-model-${index}`)}
               image={image}
@@ -489,13 +474,17 @@ function MemberImagesCard({
               previewIndex={previewIndexByImageIndex.get(index) ?? null}
               onPreview={onPreview}
             />
-          ))}
-        </div>
-      ) : (
-        <div className="rounded-2xl border border-dashed border-gray-300 bg-gray-50 px-4 py-10 text-center text-sm text-gray-500">
-          등록된 회원 이미지가 없습니다.
-        </div>
-      )}
+          ) : (
+            <div key={`empty-${index}`} className="relative min-w-0">
+              <EmptyImagePlaceholder
+                className="aspect-[76/49] min-h-28 w-full pt-6"
+                label={`${realModelImageTitle(index)} 없음`}
+              />
+              <ImageSlotLabel>{realModelImageTitle(index)}</ImageSlotLabel>
+            </div>
+          ),
+        )}
+      </div>
     </Card>
   );
 }
@@ -519,6 +508,15 @@ function RealModelImageTile({
   const badgeText = realModelImageTitle(index);
   const canPreview = Boolean(originalUrl && isImage && previewIndex !== null);
 
+  if (!mediaUrl) {
+    return (
+      <div className="relative min-w-0">
+        <EmptyImagePlaceholder className="aspect-[76/49] min-h-28 w-full pt-6" label={`${badgeText} 이미지 없음`} />
+        <ImageSlotLabel>{badgeText}</ImageSlotLabel>
+      </div>
+    );
+  }
+
   const handlePreview = () => {
     if (!originalUrl || !isImage || previewIndex === null) return;
     const item = previewItems[previewIndex];
@@ -536,12 +534,10 @@ function RealModelImageTile({
       type="button"
       onClick={handlePreview}
       disabled={!canPreview}
-      className="relative flex aspect-[76/49] min-w-0 items-center justify-center overflow-hidden rounded-2xl border border-gray-200 bg-gray-50 text-left disabled:cursor-default"
+      className="relative flex aspect-[76/49] min-h-28 w-full min-w-0 items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-gray-50 text-left disabled:cursor-default"
       aria-label={canPreview ? `${badgeText} 원본보기` : undefined}
     >
-      <span className="absolute top-2 left-2 z-10 rounded bg-gray-700 px-2 py-0.5 text-[10px] font-semibold text-white">
-        {badgeText}
-      </span>
+      <ImageSlotLabel>{badgeText}</ImageSlotLabel>
       {mediaUrl && isImage ? (
         <div className="flex h-full w-full items-center justify-center bg-gray-50 p-2">
           {/* eslint-disable-next-line @next/next/no-img-element -- runtime storage URL */}
@@ -583,22 +579,20 @@ function SpecialNotesBlock({ notes }: { notes: HospitalEventRealModelDBDetail["s
   const selectedCodes = new Set(notes.map((note) => note.code));
 
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col items-start gap-3">
       {SPECIAL_NOTE_OPTIONS.map((option) => {
         const selected = selectedCodes.has(option.code);
 
         return (
-          <div key={option.code} className="flex items-center gap-2 text-sm text-gray-700">
-            <span
-              className={[
-                "flex size-4 shrink-0 items-center justify-center rounded border",
-                selected ? "border-brand-500 bg-brand-500" : "border-gray-300 bg-white",
-              ].join(" ")}
-            >
-              {selected ? <span className="size-1.5 rounded-full bg-white" /> : null}
-            </span>
-            <span className={selected ? "font-medium text-gray-800" : "text-gray-500"}>{option.label}</span>
-          </div>
+          <FormCheckbox
+            key={option.code}
+            size="sm"
+            checked={selected}
+            readOnly
+            onChange={() => undefined}
+            label={option.label}
+            labelClassName={`text-sm leading-6 ${selected ? "font-medium text-gray-800" : "text-gray-500"}`}
+          />
         );
       })}
     </div>
@@ -606,7 +600,5 @@ function SpecialNotesBlock({ notes }: { notes: HospitalEventRealModelDBDetail["s
 }
 
 function TextBlock({ content }: { content: string }) {
-  return (
-    <p className="min-h-[144px] text-sm leading-7 break-words whitespace-pre-wrap text-gray-700">{content || "-"}</p>
-  );
+  return <p className="text-sm leading-6 break-words whitespace-pre-wrap text-gray-700">{content || "-"}</p>;
 }

@@ -1,5 +1,8 @@
 "use client";
 
+import { useImmediateListFilters, isValidFilterRange } from "@/hooks/common/useImmediateListFilters";
+
+import { ListBoard } from "@/components/common/ListBoard";
 import { useSyncCurrentPageQuery } from "@/hooks/common/useSyncCurrentPageQuery";
 
 import React from "react";
@@ -9,6 +12,7 @@ import { hasPermission } from "@beaulab/auth";
 import { isApiSuccess } from "@beaulab/types";
 import {
   Button,
+  SegmentedTabs,
   Modal,
   ModalBody,
   ModalFooter,
@@ -295,7 +299,23 @@ export default function TalksTableClient() {
     return () => document.removeEventListener("mousedown", onOutsideClick);
   }, []);
 
+  const immediateFiltersValid =
+    isValidFilterRange(draftFilters.metricMin, draftFilters.metricMax) &&
+    (activeBoard === "comments" ||
+      draftFilters.metricField !== "" ||
+      (draftFilters.metricMin === "" && draftFilters.metricMax === ""));
+  useImmediateListFilters(
+    draftFilters,
+    appliedFilters,
+    (next) => {
+      setPage(1);
+      setAppliedFilters(next);
+    },
+    immediateFiltersValid,
+  );
+
   const applyFilters = React.useCallback(() => {
+    if (!immediateFiltersValid) return;
     const metricMin = normalizeMetricBound(draftFilters.metricMin);
     const metricMax = normalizeMetricBound(draftFilters.metricMax);
 
@@ -318,7 +338,7 @@ export default function TalksTableClient() {
       startDate: draftFilters.startDate,
       endDate: draftFilters.endDate,
     });
-  }, [activeBoard, draftFilters, searchInput]);
+  }, [activeBoard, draftFilters, searchInput, immediateFiltersValid]);
 
   const resetFilters = React.useCallback(() => {
     setSearchInput("");
@@ -541,103 +561,96 @@ export default function TalksTableClient() {
 
   return (
     <div className="min-w-0 space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          variant={activeBoard === "talks" ? "brand" : "outline"}
-          size="sm"
-          onClick={() => changeBoard("talks")}
-          className="h-10 min-w-[88px] px-5"
-        >
-          토크
-        </Button>
-        <Button
-          type="button"
-          variant={activeBoard === "comments" ? "brand" : "outline"}
-          size="sm"
-          onClick={() => changeBoard("comments")}
-          className="h-10 min-w-[88px] px-5"
-        >
-          댓글
-        </Button>
-      </div>
-
-      <TalksFilterPanel
-        board={activeBoard}
-        searchInput={searchInput}
-        onSearchChange={setSearchInput}
-        draftFilters={draftFilters}
-        draftDateRange={draftDateRange}
-        categoryOptions={categoryOptions}
-        isCategoryDropdownOpen={isCategoryDropdownOpen}
-        isDatePickerOpen={isDatePickerOpen}
-        categoryDropdownRef={categoryDropdownRef}
-        datePickerRef={datePickerRef}
-        onToggleCategoryDropdown={() => {
-          setIsDatePickerOpen(false);
-          setIsCategoryDropdownOpen((prev) => !prev);
-        }}
-        onToggleDatePicker={() => {
-          setIsCategoryDropdownOpen(false);
-          setIsDatePickerOpen((prev) => !prev);
-        }}
-        onToggleCategory={toggleCategory}
-        onToggleAllCategory={toggleAllCategory}
-        onVisibilityChange={changeVisibility}
-        onReportStatusChange={changeReportStatus}
-        onMetricFieldChange={changeMetricField}
-        onMetricMinChange={changeMetricMin}
-        onMetricMaxChange={changeMetricMax}
-        onApplyDateRange={applyDateRange}
-        onApplyDatePreset={applyDatePreset}
-        onApplyFilters={applyFilters}
-        onResetFilters={resetFilters}
+      <SegmentedTabs
+        variant="brand"
+        size="lg"
+        className="w-fit"
+        items={[
+          { value: "talks", label: "토크" },
+          { value: "comments", label: "댓글" },
+        ]}
+        value={activeBoard}
+        onValueChange={(value) => changeBoard(value as typeof activeBoard)}
       />
 
-      {activeBoard === "talks" ? (
-        <TalksDataTable
-          rows={rows}
-          meta={meta}
-          loading={loading}
-          refreshing={refreshing}
-          error={error}
-          sortState={sortState}
-          selectedIds={selectedIds}
-          visibilityUpdatingIds={rowVisibilityUpdatingIds}
-          bulkUpdating={bulkUpdating}
-          excelDownloading={excelDownloading}
-          canUpdateStatus={canUpdateStatus}
-          onToggleSort={handleToggleSort}
-          onToggleRow={handleToggleRow}
-          onToggleAllRows={handleToggleAllRows}
-          onBulkVisibilityChange={requestBulkVisibilityChange}
-          onRowVisibilityChange={handleRowVisibilityChange}
-          onOpenDetail={openTalkDetail}
-          onDownloadExcel={() => void handleDownloadExcel()}
-
-          onGoPage={setPage}
+      <ListBoard>
+        <TalksFilterPanel
+          board={activeBoard}
+          searchInput={searchInput}
+          onSearchChange={setSearchInput}
+          draftFilters={draftFilters}
+          draftDateRange={draftDateRange}
+          categoryOptions={categoryOptions}
+          isCategoryDropdownOpen={isCategoryDropdownOpen}
+          isDatePickerOpen={isDatePickerOpen}
+          categoryDropdownRef={categoryDropdownRef}
+          datePickerRef={datePickerRef}
+          onToggleCategoryDropdown={() => {
+            setIsDatePickerOpen(false);
+            setIsCategoryDropdownOpen((prev) => !prev);
+          }}
+          onToggleDatePicker={() => {
+            setIsCategoryDropdownOpen(false);
+            setIsDatePickerOpen((prev) => !prev);
+          }}
+          onToggleCategory={toggleCategory}
+          onToggleAllCategory={toggleAllCategory}
+          onVisibilityChange={changeVisibility}
+          onReportStatusChange={changeReportStatus}
+          onMetricFieldChange={changeMetricField}
+          onMetricMinChange={changeMetricMin}
+          onMetricMaxChange={changeMetricMax}
+          onApplyDateRange={applyDateRange}
+          onApplyDatePreset={applyDatePreset}
+          onApplyFilters={applyFilters}
+          onResetFilters={resetFilters}
         />
-      ) : (
-        <TalkCommentsDataTable
-          rows={commentRows}
-          meta={meta}
-          loading={loading}
-          refreshing={refreshing}
-          error={error}
-          sortState={commentSortState}
-          selectedIds={selectedIds}
-          visibilityUpdatingIds={rowVisibilityUpdatingIds}
-          bulkUpdating={bulkUpdating}
-          canUpdateStatus={canUpdateStatus}
-          onToggleSort={handleToggleCommentSort}
-          onToggleRow={handleToggleRow}
-          onToggleAllRows={handleToggleAllRows}
-          onBulkVisibilityChange={requestBulkVisibilityChange}
-          onRowVisibilityChange={handleRowVisibilityChange}
 
-          onGoPage={setPage}
-        />
-      )}
+        {activeBoard === "talks" ? (
+          <TalksDataTable
+            rows={rows}
+            meta={meta}
+            loading={loading}
+            refreshing={refreshing}
+            error={error}
+            sortState={sortState}
+            selectedIds={selectedIds}
+            visibilityUpdatingIds={rowVisibilityUpdatingIds}
+            bulkUpdating={bulkUpdating}
+            excelDownloading={excelDownloading}
+            canUpdateStatus={canUpdateStatus}
+            onToggleSort={handleToggleSort}
+            onToggleRow={handleToggleRow}
+            onToggleAllRows={handleToggleAllRows}
+            onBulkVisibilityChange={requestBulkVisibilityChange}
+            onRowVisibilityChange={handleRowVisibilityChange}
+            onOpenDetail={openTalkDetail}
+            onDownloadExcel={() => void handleDownloadExcel()}
+
+            onGoPage={setPage}
+          />
+        ) : (
+          <TalkCommentsDataTable
+            rows={commentRows}
+            meta={meta}
+            loading={loading}
+            refreshing={refreshing}
+            error={error}
+            sortState={commentSortState}
+            selectedIds={selectedIds}
+            visibilityUpdatingIds={rowVisibilityUpdatingIds}
+            bulkUpdating={bulkUpdating}
+            canUpdateStatus={canUpdateStatus}
+            onToggleSort={handleToggleCommentSort}
+            onToggleRow={handleToggleRow}
+            onToggleAllRows={handleToggleAllRows}
+            onBulkVisibilityChange={requestBulkVisibilityChange}
+            onRowVisibilityChange={handleRowVisibilityChange}
+
+            onGoPage={setPage}
+          />
+        )}
+      </ListBoard>
 
       <Modal
         isOpen={isMetricRequiredModalOpen}

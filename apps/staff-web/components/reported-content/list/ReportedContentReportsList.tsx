@@ -1,6 +1,6 @@
 "use client";
 
-import { Pagination, SpinnerBlock } from "@beaulab/ui-admin";
+import { DataTable, type DataTableColumn } from "@beaulab/ui-admin";
 
 import {
   formatReportedContentDetailDateTime,
@@ -21,6 +21,34 @@ type ReportedContentReportsListProps = {
   disabled?: boolean;
   onPageChange: (page: number) => void;
 };
+
+const columns: DataTableColumn<ReportedContentDetailReportItem>[] = [
+  {
+    key: "reporter",
+    header: "신고자",
+    headerClassName: "w-[26%] px-3 text-left whitespace-nowrap",
+    cellClassName: "px-3 text-left text-xs leading-5 text-gray-600",
+    render: (report) => (
+      <span className="block truncate" title={formatReportedContentReporterName(report)}>
+        {formatReportedContentReporterName(report)}
+      </span>
+    ),
+  },
+  {
+    key: "reason",
+    header: "신고사유",
+    headerClassName: "px-3 text-left",
+    cellClassName: "px-3 text-left text-xs leading-5 break-words text-gray-600",
+    render: formatReportedContentReason,
+  },
+  {
+    key: "reportedAt",
+    header: "신고일",
+    headerClassName: "w-44 px-3 text-left whitespace-nowrap",
+    cellClassName: "px-3 text-left text-xs leading-5 whitespace-nowrap text-gray-600",
+    render: (report) => formatReportedContentDetailDateTime(report.created_at),
+  },
+];
 
 export function reportedContentReportsTotal(
   meta: ReportedContentReportsMeta | null,
@@ -44,50 +72,33 @@ export function ReportedContentReportsList({
   const currentPage = Number(meta?.current_page ?? page);
   const lastPage = Math.max(1, Number(meta?.last_page ?? 1));
 
-  if (loading) {
-    return <SpinnerBlock className="min-h-[14rem]" spinnerClassName="size-10" label={loadingLabel} />;
-  }
-
-  if (error) {
-    return <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>;
-  }
-
-  if (reports.length === 0) {
-    return (
-      <div className="rounded-2xl border border-dashed border-gray-300 bg-gray-50 px-4 py-8 text-center text-sm text-gray-500">
-        {emptyLabel}
-      </div>
-    );
-  }
-
   return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-[8rem_minmax(0,1fr)_8rem] gap-3 border-b border-gray-200 pb-2 text-xs font-semibold text-gray-500">
-        <span>신고자</span>
-        <span>신고사유</span>
-        <span>신고일</span>
-      </div>
-      {reports.map((report) => (
-        <div
-          key={report.id ?? `${report.created_at}-${report.reason}`}
-          className="grid grid-cols-[8rem_minmax(0,1fr)_8rem] gap-3 text-sm text-gray-800"
-        >
-          <span className="min-w-0 truncate">{formatReportedContentReporterName(report)}</span>
-          <span className="min-w-0 break-words">{formatReportedContentReason(report)}</span>
-          <span className="text-xs whitespace-nowrap text-gray-600">
-            {formatReportedContentDetailDateTime(report.created_at)}
-          </span>
-        </div>
-      ))}
-
-      <div className="flex justify-center pt-2">
-        <Pagination
-          currentPage={currentPage}
-          totalPages={lastPage}
-          onPageChange={onPageChange}
-          disabled={loading || disabled}
-        />
-      </div>
+    <div className="min-w-0 border-t border-gray-200">
+      <DataTable
+        variant="embedded"
+        hideFooterSummary
+        tableClassName="w-full table-fixed [&_td]:text-xs [&_td_p]:text-xs"
+        columns={columns}
+        rows={reports}
+        getRowKey={(report) => report.id ?? `${currentPage}-${reports.indexOf(report)}`}
+        loading={loading}
+        loadingVariant="spinner"
+        loadingLabel={loadingLabel}
+        error={error}
+        emptyText={emptyLabel}
+        refreshing={disabled}
+        meta={
+          meta
+            ? {
+                total: Number(meta.total ?? reports.length),
+                current_page: currentPage,
+                last_page: lastPage,
+                per_page: Number(meta.per_page ?? reports.length),
+              }
+            : null
+        }
+        onGoPage={loading || disabled ? undefined : onPageChange}
+      />
     </div>
   );
 }

@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { Button, Card, CircleRemoveButton, ImagePlus, Plus } from "@beaulab/ui-admin";
+import { Button, Card, CircleRemoveButton, ImagePlus } from "@beaulab/ui-admin";
+import { AddCircleIcon } from "./AddCircleButton";
 import type { MediaPreviewState } from "./MediaPreviewModal";
 
 export function ImageUploadPreviewCard({
@@ -134,9 +135,7 @@ export function ImageUploadPreviewCard({
             />
           ) : (
             <div className="flex flex-col items-center justify-center gap-3 text-center">
-              <div className="flex size-12 items-center justify-center rounded-full bg-brand-50 text-brand-500">
-                <Plus className="size-6" />
-              </div>
+              <AddCircleIcon />
               <div className="space-y-1">
                 <p className="text-sm font-semibold text-gray-800">{emptyTitle}</p>
                 <p className="text-xs text-gray-500">{emptyDescription}</p>

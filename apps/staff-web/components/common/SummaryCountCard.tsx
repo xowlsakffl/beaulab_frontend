@@ -4,7 +4,7 @@ import type { HTMLAttributes } from "react";
 
 import { Card, ChartNoAxesColumnIncreasing, type LucideIcon } from "@beaulab/ui-admin";
 
-type SummaryCountCardLayout = "horizontal" | "center";
+type SummaryCountCardLayout = "horizontal" | "center" | "board";
 
 type SummaryCountCardProps = {
   label: string;
@@ -38,6 +38,42 @@ export function SummaryCountCard({
   const displayValue = formatSummaryValue(value);
   const summaryLabelClassName =
     labelClassName ?? (layout === "center" ? "text-sm font-medium text-gray-700" : "text-sm font-medium text-gray-600");
+
+  if (layout === "board") {
+    const content = (
+      <>
+        <span className="flex items-center gap-2 text-[13px] font-medium text-gray-500">
+          <Icon aria-hidden="true" className="size-4 shrink-0 text-brand-500" strokeWidth={1.8} />
+          <span className="min-w-0 break-words">{label}</span>
+        </span>
+        <span className="flex items-baseline gap-1.5 pl-6">
+          {loading ? (
+            <span className="h-6 w-12 animate-pulse rounded bg-gray-100" />
+          ) : (
+            <strong
+              className={`text-[22px] leading-6 font-semibold tabular-nums ${pressed ? "text-brand-600" : "text-gray-900"}`}
+            >
+              {displayValue}
+            </strong>
+          )}
+          {unit ? <span className="text-xs font-normal text-gray-400">{unit}</span> : null}
+        </span>
+      </>
+    );
+    const boardClassName = `flex min-h-24 w-full min-w-0 flex-col justify-center gap-2 px-6 py-4 text-left ${pressed ? "bg-brand-50" : "bg-white"}`;
+    return onClick ? (
+      <button
+        type="button"
+        onClick={onClick}
+        aria-pressed={pressed}
+        className={`${boardClassName} transition-colors ${pressed ? "hover:bg-brand-50" : "hover:bg-gray-50"} focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none focus-visible:ring-inset`}
+      >
+        {content}
+      </button>
+    ) : (
+      <div className={boardClassName}>{content}</div>
+    );
+  }
 
   if (layout === "center") {
     const centerClassName = onClick
@@ -117,6 +153,15 @@ export function SummaryCountCard({
   );
 }
 
-export function SummaryCardsGrid({ className, ...props }: HTMLAttributes<HTMLElement>) {
-  return <section className={`grid min-w-0 gap-3 ${className ?? ""}`} {...props} />;
+export function SummaryCardsGrid({
+  className,
+  variant = "cards",
+  ...props
+}: HTMLAttributes<HTMLElement> & { variant?: "cards" | "board" }) {
+  return (
+    <section
+      className={`grid min-w-0 ${variant === "board" ? "gap-px overflow-hidden rounded-t-lg border-b border-gray-200 bg-gray-200" : "gap-3"} ${className ?? ""}`}
+      {...props}
+    />
+  );
 }

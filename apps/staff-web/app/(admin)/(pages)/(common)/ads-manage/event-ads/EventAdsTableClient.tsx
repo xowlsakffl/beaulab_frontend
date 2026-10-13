@@ -1,5 +1,8 @@
 "use client";
 
+import { useImmediateListFilters } from "@/hooks/common/useImmediateListFilters";
+
+import { ListBoard } from "@/components/common/ListBoard";
 import { useSyncCurrentPageQuery } from "@/hooks/common/useSyncCurrentPageQuery";
 
 import React from "react";
@@ -163,11 +166,23 @@ export default function EventAdsTableClient() {
     setIsAdStatusDropdownOpen(false);
   }, []);
 
+  const immediateFiltersValid = true;
+  useImmediateListFilters(
+    draftFilters,
+    appliedFilters,
+    (next) => {
+      setPage(1);
+      setAppliedFilters(next);
+    },
+    immediateFiltersValid,
+  );
+
   const applyFilters = React.useCallback(() => {
+    if (!immediateFiltersValid) return;
     setPage(1);
     setSearchKeyword(searchInput.trim());
     setAppliedFilters(cloneFilters(draftFilters));
-  }, [draftFilters, searchInput]);
+  }, [draftFilters, searchInput, immediateFiltersValid]);
 
   const resetFilters = React.useCallback(() => {
     const defaultFilters = cloneDefaultFilters();
@@ -285,68 +300,70 @@ export default function EventAdsTableClient() {
 
   return (
     <div className="min-w-0 space-y-4">
-      <EventAdsFilterPanel
-        searchInput={searchInput}
-        draftFilters={draftFilters}
-        draftDateRange={draftDateRange}
-        isDatePickerOpen={isDatePickerOpen}
-        isPlacementDropdownOpen={isPlacementDropdownOpen}
-        isAllowStatusDropdownOpen={isAllowStatusDropdownOpen}
-        isAdStatusDropdownOpen={isAdStatusDropdownOpen}
-        datePickerRef={datePickerRef}
-        placementDropdownRef={placementDropdownRef}
-        allowStatusDropdownRef={allowStatusDropdownRef}
-        adStatusDropdownRef={adStatusDropdownRef}
-        onSearchChange={setSearchInput}
-        onToggleDatePicker={() => {
-          setIsPlacementDropdownOpen(false);
-          setIsAllowStatusDropdownOpen(false);
-          setIsAdStatusDropdownOpen(false);
-          setIsDatePickerOpen((prev) => !prev);
-        }}
-        onTogglePlacementDropdown={() => {
-          setIsDatePickerOpen(false);
-          setIsAllowStatusDropdownOpen(false);
-          setIsAdStatusDropdownOpen(false);
-          setIsPlacementDropdownOpen((prev) => !prev);
-        }}
-        onToggleAllowStatusDropdown={() => {
-          setIsDatePickerOpen(false);
-          setIsPlacementDropdownOpen(false);
-          setIsAdStatusDropdownOpen(false);
-          setIsAllowStatusDropdownOpen((prev) => !prev);
-        }}
-        onToggleAdStatusDropdown={() => {
-          setIsDatePickerOpen(false);
-          setIsPlacementDropdownOpen(false);
-          setIsAllowStatusDropdownOpen(false);
-          setIsAdStatusDropdownOpen((prev) => !prev);
-        }}
-        onToggleDateType={toggleDateType}
-        onTogglePlacement={togglePlacement}
-        onToggleAllPlacement={toggleAllPlacement}
-        onToggleAllowStatus={toggleAllowStatus}
-        onToggleAllAllowStatus={toggleAllAllowStatus}
-        onToggleAdStatus={toggleAdStatus}
-        onToggleAllAdStatus={toggleAllAdStatus}
-        onApplyDateRange={applyDateRange}
-        onApplyDatePreset={applyDatePreset}
-        onApplyFilters={applyFilters}
-        onResetFilters={resetFilters}
-      />
+      <ListBoard>
+        <EventAdsFilterPanel
+          searchInput={searchInput}
+          draftFilters={draftFilters}
+          draftDateRange={draftDateRange}
+          isDatePickerOpen={isDatePickerOpen}
+          isPlacementDropdownOpen={isPlacementDropdownOpen}
+          isAllowStatusDropdownOpen={isAllowStatusDropdownOpen}
+          isAdStatusDropdownOpen={isAdStatusDropdownOpen}
+          datePickerRef={datePickerRef}
+          placementDropdownRef={placementDropdownRef}
+          allowStatusDropdownRef={allowStatusDropdownRef}
+          adStatusDropdownRef={adStatusDropdownRef}
+          onSearchChange={setSearchInput}
+          onToggleDatePicker={() => {
+            setIsPlacementDropdownOpen(false);
+            setIsAllowStatusDropdownOpen(false);
+            setIsAdStatusDropdownOpen(false);
+            setIsDatePickerOpen((prev) => !prev);
+          }}
+          onTogglePlacementDropdown={() => {
+            setIsDatePickerOpen(false);
+            setIsAllowStatusDropdownOpen(false);
+            setIsAdStatusDropdownOpen(false);
+            setIsPlacementDropdownOpen((prev) => !prev);
+          }}
+          onToggleAllowStatusDropdown={() => {
+            setIsDatePickerOpen(false);
+            setIsPlacementDropdownOpen(false);
+            setIsAdStatusDropdownOpen(false);
+            setIsAllowStatusDropdownOpen((prev) => !prev);
+          }}
+          onToggleAdStatusDropdown={() => {
+            setIsDatePickerOpen(false);
+            setIsPlacementDropdownOpen(false);
+            setIsAllowStatusDropdownOpen(false);
+            setIsAdStatusDropdownOpen((prev) => !prev);
+          }}
+          onToggleDateType={toggleDateType}
+          onTogglePlacement={togglePlacement}
+          onToggleAllPlacement={toggleAllPlacement}
+          onToggleAllowStatus={toggleAllowStatus}
+          onToggleAllAllowStatus={toggleAllAllowStatus}
+          onToggleAdStatus={toggleAdStatus}
+          onToggleAllAdStatus={toggleAllAdStatus}
+          onApplyDateRange={applyDateRange}
+          onApplyDatePreset={applyDatePreset}
+          onApplyFilters={applyFilters}
+          onResetFilters={resetFilters}
+        />
 
-      <EventAdsDataTable
-        rows={rows}
-        meta={meta}
-        loading={loading}
-        refreshing={refreshing}
-        error={error}
-        sortState={sortState}
-        onToggleSort={handleToggleSort}
+        <EventAdsDataTable
+          rows={rows}
+          meta={meta}
+          loading={loading}
+          refreshing={refreshing}
+          error={error}
+          sortState={sortState}
+          onToggleSort={handleToggleSort}
 
-        onGoPage={handleGoPage}
-        onOpenDetail={openEventAdDetailPage}
-      />
+          onGoPage={handleGoPage}
+          onOpenDetail={openEventAdDetailPage}
+        />
+      </ListBoard>
     </div>
   );
 }

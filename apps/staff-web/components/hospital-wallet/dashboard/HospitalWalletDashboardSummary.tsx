@@ -1,5 +1,6 @@
 import { formatWalletDashboardPoints, type WalletDashboardOverview } from "@/lib/hospital-wallet/dashboard";
-import { DashboardSummary } from "@/components/common/DashboardSummary";
+import { ArrowDownToLine, ArrowUpFromLine, RotateCcw, Wallet } from "@beaulab/ui-admin";
+import { SummaryCardsGrid, SummaryCountCard } from "@/components/common/SummaryCountCard";
 
 type HospitalWalletDashboardSummaryProps = {
   overview: WalletDashboardOverview | null;
@@ -7,61 +8,59 @@ type HospitalWalletDashboardSummaryProps = {
 };
 
 export function HospitalWalletDashboardSummary({ overview, loading = false }: HospitalWalletDashboardSummaryProps) {
-  if (!overview) {
-    return (
-      <DashboardSummary
-        label="충전금 현황 요약"
-        loading={loading}
-        items={[
-          `${new Date().getFullYear()}년도 입금액`,
-          `${new Date().getFullYear()}년도 사용액`,
-          `${new Date().getFullYear()}년도 환불액`,
-          "총 잔여 포인트",
-        ].map((label, index) => ({
-          label,
-          value: "-",
-          description:
-            index === 3 ? (
-              <div className="flex flex-col gap-1">
-                <span>충전(유상) -</span>
-                <span>서비스(무상) -</span>
-              </div>
-            ) : undefined,
-        }))}
-      />
-    );
-  }
+  const year = overview?.year ?? new Date().getFullYear();
   const summaryItems = [
     {
-      label: `${overview.year}년도 입금액`,
-      value: overview.annual.chargedPoints,
+      key: "charged",
+      label: `${year}년도 입금액`,
+      value: overview?.annual.chargedPoints ?? "-",
+      icon: ArrowDownToLine,
     },
     {
-      label: `${overview.year}년도 사용액`,
-      value: overview.annual.usedPoints,
+      key: "used",
+      label: `${year}년도 사용액`,
+      value: overview?.annual.usedPoints ?? "-",
+      icon: ArrowUpFromLine,
     },
     {
-      label: `${overview.year}년도 환불액`,
-      value: overview.annual.refundedPoints,
+      key: "refunded",
+      label: `${year}년도 환불액`,
+      value: overview?.annual.refundedPoints ?? "-",
+      icon: RotateCcw,
+    },
+    {
+      key: "balance",
+      label: "총 잔여 포인트",
+      value: overview?.balances.totalPoints ?? "-",
+      icon: Wallet,
     },
   ];
 
   return (
-    <DashboardSummary
-      label="충전금 현황 요약"
-      items={[
-        ...summaryItems.map((item) => ({ ...item, value: formatWalletDashboardPoints(item.value) })),
-        {
-          label: "총 잔여 포인트",
-          value: formatWalletDashboardPoints(overview.balances.totalPoints),
-          description: (
-            <div className="flex flex-col items-start gap-1">
-              <span>충전(유상) {formatWalletDashboardPoints(overview.balances.paidPoints)}</span>
-              <span>서비스(무상) {formatWalletDashboardPoints(overview.balances.servicePoints)}</span>
+    <SummaryCardsGrid
+      variant="board"
+      aria-label="충전금 현황 요약"
+      aria-busy={loading}
+      className="grid-cols-1 rounded-lg border border-gray-200 md:grid-cols-2 xl:grid-cols-4"
+    >
+      {summaryItems.map((item) => (
+        <div key={item.key} className="min-w-0 bg-white [&_strong]:min-w-0 [&_strong]:break-all">
+          <SummaryCountCard
+            layout="board"
+            label={item.label}
+            value={item.value}
+            unit="P"
+            icon={item.icon}
+            loading={loading && !overview}
+          />
+          {item.key === "balance" ? (
+            <div className="flex flex-wrap gap-x-3 gap-y-1 px-6 pb-4 pl-12 text-xs text-gray-500">
+              <span>충전(유상) {overview ? formatWalletDashboardPoints(overview.balances.paidPoints) : "-"}</span>
+              <span>서비스(무상) {overview ? formatWalletDashboardPoints(overview.balances.servicePoints) : "-"}</span>
             </div>
-          ),
-        },
-      ]}
-    />
+          ) : null}
+        </div>
+      ))}
+    </SummaryCardsGrid>
   );
 }

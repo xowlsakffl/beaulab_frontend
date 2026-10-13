@@ -28,13 +28,12 @@ export function EventAdPlacementStep({
         </div>
 
         <SegmentedTabs
+          variant="brand"
+          size="lg"
           items={EVENT_AD_PLACEMENT_GROUPS.map((group) => ({ value: group.key, label: group.label }))}
           value={activeGroup}
           onValueChange={onGroupChange}
-          className="w-fit min-w-[27rem] rounded-lg border border-gray-200 p-0.5"
-          tabClassName="h-11 min-w-24 rounded-md px-4 py-2.5 text-sm font-semibold"
-          activeTabClassName="bg-brand-500 text-white shadow-sm"
-          inactiveTabClassName="text-gray-500 hover:text-brand-500"
+          className="w-fit"
         />
 
         <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">

@@ -25,7 +25,7 @@ export type DatePresetOption = {
 type DateRangeFilterDropdownProps = {
   label: string;
   value: string;
-  placeholder: string;
+  placeholder?: string;
   selected?: DateRange;
   minDate?: Date;
   isOpen: boolean;
@@ -51,7 +51,7 @@ const filterTriggerClass =
 export function DateRangeFilterDropdown({
   label,
   value,
-  placeholder,
+  placeholder = `${label} 선택`,
   selected,
   minDate,
   isOpen,

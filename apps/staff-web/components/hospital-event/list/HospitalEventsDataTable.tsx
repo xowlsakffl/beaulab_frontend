@@ -48,13 +48,13 @@ function EventInlineActionButton({
     <Button
       type="button"
       variant="outline"
-      size="sm"
+      size="filter"
       disabled={disabled}
       onClick={(event) => {
         event.stopPropagation();
         onClick?.(event);
       }}
-      className="h-8 min-w-12 border-gray-300 bg-white px-3 text-xs font-medium text-gray-600 transition-colors hover:border-brand-300 hover:bg-brand-50 hover:text-brand-600 focus-visible:border-brand-400 focus-visible:ring-2 focus-visible:ring-brand-500/20 disabled:opacity-60"
+      className="h-6 min-w-10 shrink-0 rounded px-2 text-[11px] leading-4 font-medium disabled:opacity-60"
     >
       {children}
     </Button>
@@ -79,7 +79,7 @@ function buildHospitalEventColumns({
   onOpenConsultations: (row: HospitalEventRow) => void;
 }): DataTableColumn<HospitalEventRow>[] {
   const headerBaseClass = "px-2 py-3 text-left font-semibold text-theme-xs text-gray-600 ";
-  const cellBaseClass = "px-2 py-4 text-start align-top ";
+  const cellBaseClass = "px-2 py-4 text-start align-middle ";
   const nowrapCellClass = `${cellBaseClass} overflow-hidden text-ellipsis whitespace-nowrap`;
 
   return [
@@ -118,10 +118,10 @@ function buildHospitalEventColumns({
     {
       key: "event",
       headerClassName: `${headerBaseClass} lg:w-[210px]`,
-      cellClassName: `${cellBaseClass} lg:w-[210px]`,
+      cellClassName: `${cellBaseClass} relative lg:w-[210px]`,
       header: "이벤트",
       render: (row) => (
-        <div className="flex min-w-0 items-start gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-gray-200 bg-gray-50 text-[11px] font-semibold text-gray-400">
             {row.thumbnailUrl ? (
               // eslint-disable-next-line @next/next/no-img-element -- runtime storage URL
@@ -136,12 +136,12 @@ function buildHospitalEventColumns({
               "썸네일"
             )}
           </div>
-          <div className={`relative min-h-20 min-w-0 flex-1 ${canDuplicate ? "pb-9" : ""}`}>
+          <div className={`min-w-0 flex-1 ${canDuplicate ? "py-6" : ""}`}>
             <span className="line-clamp-2 block font-medium break-words text-gray-800" title={row.name}>
               {row.name}
             </span>
             {canDuplicate ? (
-              <div className="absolute right-0 bottom-0">
+              <div className="absolute right-2 bottom-2">
                 <EventInlineActionButton disabled={false} onClick={() => onDuplicate(row)}>
                   복제
                 </EventInlineActionButton>
@@ -154,13 +154,13 @@ function buildHospitalEventColumns({
     {
       key: "period",
       headerClassName: `${headerBaseClass} lg:w-[150px]`,
-      cellClassName: `${cellBaseClass} lg:w-[150px]`,
+      cellClassName: `${cellBaseClass} relative lg:w-[150px]`,
       header: "기간",
       render: (row) => (
-        <div className={`relative min-h-20 ${canEditPeriod ? "pb-9" : ""}`}>
+        <div className={canEditPeriod ? "py-6" : ""}>
           <span className="block whitespace-pre-line text-gray-700">{row.periodLabel}</span>
           {canEditPeriod ? (
-            <div className="absolute right-0 bottom-0">
+            <div className="absolute right-2 bottom-2">
               <EventInlineActionButton disabled={false} onClick={() => onEditPeriod(row)}>
                 수정
               </EventInlineActionButton>
@@ -191,14 +191,14 @@ function buildHospitalEventColumns({
     {
       key: "consultationCount",
       headerClassName: `${headerBaseClass} lg:w-[92px]`,
-      cellClassName: `${nowrapCellClass} lg:w-[92px]`,
+      cellClassName: `${cellBaseClass} relative whitespace-nowrap lg:w-[92px]`,
       header: "상담신청수",
       render: (row) => (
-        <div className="relative min-h-20 pb-9">
+        <div className="py-6">
           <span>
             {row.confirmedConsultationCount.toLocaleString()}/{row.consultationCount.toLocaleString()}건
           </span>
-          <div className="absolute right-0 bottom-0">
+          <div className="absolute right-2 bottom-2">
             <EventInlineActionButton disabled={false} onClick={() => onOpenConsultations(row)}>
               현황
             </EventInlineActionButton>
@@ -329,12 +329,9 @@ export function HospitalEventsDataTable({
   );
   const getRowClassName = React.useCallback(
     (row: HospitalEventRow) =>
-      [
-        pendingReviewAllowStatusRowClass(row.allowStatus),
-        row.id === highlightedRowId ? "bg-emerald-50/90 transition-colors duration-500" : undefined,
-      ]
-        .filter(Boolean)
-        .join(" ") || undefined,
+      row.id === highlightedRowId
+        ? "bg-emerald-50/90 transition-colors duration-500"
+        : pendingReviewAllowStatusRowClass(row.allowStatus),
     [highlightedRowId],
   );
 
