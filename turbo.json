@@ -11,19 +11,19 @@
     },
     "staff-web#build": {
       "dependsOn": ["^build"],
-      "outputs": [".next/**", "!.next/cache/**"],
+      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"],
       "env": ["API_URL"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"]
     },
     "hospital-web#build": {
       "dependsOn": ["^build"],
-      "outputs": [".next/**", "!.next/cache/**"],
+      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"],
       "env": ["API_URL"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"]
     },
     "user-web#build": {
       "dependsOn": ["^build"],
-      "outputs": [".next/**", "!.next/cache/**"],
+      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"],
       "env": ["API_URL"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"]
     },
