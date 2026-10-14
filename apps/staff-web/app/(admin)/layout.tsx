@@ -45,7 +45,7 @@ function AdminLayoutInner({ children }: AdminLayoutProps) {
   const signingOut = React.useRef(false);
   const router = useRouter();
   const pathname = usePathname();
-  const isDashboardPage = pathname === "/hospital-dashboard/dashboard";
+  const isDashboardPage = pathname === "/hospital-dashboard/dashboard" || pathname === "/hospital-chatbot/dashboard";
   const isFluidPage =
     pathname === "/category-hashtag-manage/categories" ||
     pathname === "/notifications" ||

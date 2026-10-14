@@ -10,6 +10,12 @@ export type AdminPageDefinition = {
 
 export const ADMIN_PAGE_DEFINITIONS: AdminPageDefinition[] = [
   {
+    slug: ["hospital-chatbot", "dashboard"],
+    title: "대시보드",
+    headerTitle: "병의원 챗봇 대시보드",
+    group: "병의원 챗봇",
+  },
+  {
     slug: ["hospital-chatbot", "consultations"],
     title: "병의원 상담",
     headerTitle: "병의원 상담",
@@ -18,7 +24,7 @@ export const ADMIN_PAGE_DEFINITIONS: AdminPageDefinition[] = [
   {
     slug: ["hospital-chatbot", "qnas"],
     title: "Q&A 관리",
-    headerTitle: "병의원 챗봇 Q&A",
+    headerTitle: "Q&A 관리",
     group: "병의원 챗봇",
   },
   {

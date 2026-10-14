@@ -131,6 +131,7 @@ const hospitalDomainMenu: { main: AppNavItem[]; others: AppNavItem[] } = {
       icon: <MessagesSquare className={iconClass} />,
       name: "병의원 챗봇",
       subItems: [
+        routeSubItem({ name: "대시보드", path: "/hospital-chatbot/dashboard" }),
         routeSubItem({ name: "병의원 상담", path: "/hospital-chatbot/consultations" }),
         routeSubItem({ name: "Q&A 관리", path: "/hospital-chatbot/qnas" }),
         routeSubItem({ name: "상담 운영 관리", path: "/hospital-chatbot/operating-hours" }),

@@ -48,6 +48,7 @@ const PAGE_RESOURCES: Record<string, string[]> = {
   "/admin-settings/event-display-positions": ["/event-exposures/board"],
   "/content-manage/reviews": ["/review-exposures/board"],
   "/content-manage/videos": ["/video-exposures/board"],
+  "/hospital-chatbot/dashboard": ["/hospital-chatbot/dashboard"],
   "/hospital-chatbot/consultations": ["/hospital-chatbot/consultations"],
   "/hospital-chatbot/qnas": ["/hospital-chatbot/qnas", "/hospital-chatbot/qnas/tree"],
   "/hospital-chatbot/operating-hours": ["/hospital-chatbot/operating-hours", "/hospital-chatbot/message-settings"],

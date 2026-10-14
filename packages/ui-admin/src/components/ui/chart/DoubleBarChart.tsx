@@ -20,6 +20,7 @@ type DoubleBarChartProps = {
   yAxisMax?: number;
   valueFormatter?: (value: number) => string;
   axisValueFormatter?: (value: number) => string;
+  /** 시리즈를 나란히 두지 않고 한 막대에 쌓는다. */
   stacked?: boolean;
   tooltipLabels?: string[];
   xAxisTickAmount?: number;
@@ -129,12 +130,13 @@ export default function DoubleBarChart({
         enabled: false,
       },
       fontFamily: "inherit",
+      // 누적 막대와 공통 툴팁에는 개별 막대의 전체 높이 hit 영역을 만들지 않는다.
       events: {
         mounted: (chartContext) => {
-          if (!sharedTooltip) requestAnimationFrame(() => installGroupedBarHitAreas(chartContext.el));
+          if (!stacked && !sharedTooltip) requestAnimationFrame(() => installGroupedBarHitAreas(chartContext.el));
         },
         updated: (chartContext) => {
-          if (!sharedTooltip) requestAnimationFrame(() => installGroupedBarHitAreas(chartContext.el));
+          if (!stacked && !sharedTooltip) requestAnimationFrame(() => installGroupedBarHitAreas(chartContext.el));
         },
       },
     },
@@ -250,7 +252,7 @@ export default function DoubleBarChart({
 
   return (
     <div
-      className={`tailadmin-chart-with-static-tooltip ${sharedTooltip ? "" : "tailadmin-chart-with-vertical-bar-hit-areas"} tailadmin-chart-with-hidden-zero-bars max-w-full min-w-0 ${minWidth > 0 ? "custom-scrollbar overflow-x-auto" : "overflow-visible"}`}
+      className={`tailadmin-chart-with-static-tooltip ${stacked || sharedTooltip ? "" : "tailadmin-chart-with-vertical-bar-hit-areas"} tailadmin-chart-with-hidden-zero-bars max-w-full min-w-0 ${minWidth > 0 ? "custom-scrollbar overflow-x-auto" : "overflow-visible"}`}
       style={{ height: typeof height === "string" ? height : undefined }}
     >
       <style>{`
