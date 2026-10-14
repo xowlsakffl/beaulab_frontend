@@ -6,6 +6,7 @@ import {
   Bell,
   Database,
   Hospital,
+  LayoutDashboard,
   Megaphone,
   MessageSquareText,
   MessagesSquare,
@@ -55,6 +56,12 @@ function routeSubItem(item: { name: string; path: StaticAdminRoutePath }): AppNa
 
 const hospitalDomainMenu: { main: AppNavItem[]; others: AppNavItem[] } = {
   main: [
+    {
+      icon: <LayoutDashboard className={iconClass} />,
+      name: "대시보드",
+      path: "/hospital-dashboard/dashboard",
+      requiredPermissions: getStaticRoutePermissions("/hospital-dashboard/dashboard"),
+    },
     {
       icon: <Hospital className={iconClass} />,
       name: "병의원",
@@ -174,7 +181,6 @@ const hospitalDomainMenu: { main: AppNavItem[]; others: AppNavItem[] } = {
       name: "정책 설정",
       subItems: [
         routeSubItem({ name: "카테고리", path: "/category-hashtag-manage/categories" }),
-        routeSubItem({ name: "상단타이틀", path: "/content-manage/top-titles" }),
         routeSubItem({ name: "금지어 설정", path: "/admin-settings/harmful-words" }),
         routeSubItem({ name: "자동 닉네임 설정", path: "/admin-settings/nicknames" }),
       ],
@@ -238,6 +244,18 @@ const beautyDomainMenu: { main: AppNavItem[]; others: AppNavItem[] } = {
   ],
   others: [],
 };
+
+export function getStaffPermissionMenus() {
+  return [hospitalDomainMenu, beautyDomainMenu].flatMap((domain) =>
+    [...domain.main, ...domain.others].map((group) => ({
+      name: group.name,
+      items: (group.subItems ?? []).map((item) => ({
+        name: item.name,
+        permissions: item.requiredPermissions ?? [],
+      })),
+    })),
+  );
+}
 
 function hasAnyPermission(requiredPermissions: string[] | undefined, permissions: string[]) {
   if (!requiredPermissions || requiredPermissions.length === 0) return true;

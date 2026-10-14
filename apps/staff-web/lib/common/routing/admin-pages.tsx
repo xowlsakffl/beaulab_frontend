@@ -204,11 +204,6 @@ export const ADMIN_PAGE_DEFINITIONS: AdminPageDefinition[] = [
     group: "공지사항",
   },
   {
-    slug: ["notice-manage", "faqs"],
-    title: "자주하는 질문",
-    group: "공지사항",
-  },
-  {
     slug: ["notice-manage", "inquiries"],
     title: "1:1문의",
     group: "공지사항",
@@ -350,11 +345,6 @@ export const ADMIN_PAGE_DEFINITIONS: AdminPageDefinition[] = [
   {
     slug: ["beauty-notice-manage", "notices"],
     title: "공지사항",
-    group: "공지사항",
-  },
-  {
-    slug: ["beauty-notice-manage", "faqs"],
-    title: "자주하는 질문",
     group: "공지사항",
   },
   {

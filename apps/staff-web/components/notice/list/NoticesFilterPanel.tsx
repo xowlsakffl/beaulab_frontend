@@ -77,8 +77,8 @@ export function NoticesFilterPanel({
   return (
     <ListFilterPanel>
       <div className="staff-list-filter-layout">
-        <div role="group" aria-label="목록 필터" className="staff-list-filter-fields">
-          <div className="staff-filter-wide staff-filter-row w-[300px] max-w-full">
+        <div role="group" aria-label="목록 필터" className="staff-list-filter-fields staff-list-filter-fields-compact">
+          <div className="staff-filter-row">
             <span className={inlineLabelClass}>기간</span>
             <DateRangeFilterDropdown
               label="등록일"

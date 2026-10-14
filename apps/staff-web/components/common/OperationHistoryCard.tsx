@@ -36,6 +36,7 @@ type OperationHistoryCardProps = {
   cardClassName?: string;
   title?: string;
   variant?: "card" | "content";
+  compactColumns?: boolean;
   formatDateTime: (value?: string | null) => string;
   actionLabelOverride?: (history: OperationHistoryLike, label: string) => string | null | undefined;
   statusLabel?: (status: string, fallbackLabel?: string) => string;
@@ -53,6 +54,7 @@ export function OperationHistoryCard({
   cardClassName = "rounded-xl border border-gray-200 bg-white p-5",
   title = "히스토리",
   variant = "card",
+  compactColumns = false,
   formatDateTime,
   actionLabelOverride,
   statusLabel,
@@ -75,14 +77,14 @@ export function OperationHistoryCard({
     {
       key: "created_at",
       header: "일시",
-      headerClassName: "w-44 px-3 text-left whitespace-nowrap",
+      headerClassName: `${compactColumns ? "w-32" : "w-44"} px-3 text-left whitespace-nowrap`,
       cellClassName: "px-3 text-xs leading-5 whitespace-nowrap text-gray-600",
       render: (history) => formatDateTime(history.created_at),
     },
     {
       key: "actor",
       header: "담당자",
-      headerClassName: "w-28 px-3 text-left",
+      headerClassName: `${compactColumns ? "w-24" : "w-28"} px-3 text-left`,
       cellClassName: "px-3 text-xs leading-5 break-words text-gray-600",
       render: (history) => history.actor_label || "-",
     },
@@ -134,12 +136,12 @@ export function OperationHistoryCard({
         </p>
       ) : null}
       <div
-        className={`max-h-64 overflow-y-auto border-t border-gray-200 ${loading && hasHistories ? "pointer-events-none opacity-60" : ""}`}
+        className={`max-h-64 overflow-y-auto ${hasHistories ? "border-t border-gray-200" : ""} ${loading && hasHistories ? "pointer-events-none opacity-60" : ""}`}
         aria-busy={loading}
       >
         <DataTable
           variant="embedded"
-          tableClassName="w-full min-w-[540px]! table-fixed [&_td]:text-xs [&_td_p]:text-xs"
+          tableClassName={`w-full table-fixed [&_td]:text-xs [&_td_p]:text-xs ${compactColumns ? "min-w-0! [overflow-wrap:anywhere]" : hasHistories ? "min-w-[540px]!" : ""}`}
           columns={columns}
           rows={histories}
           getRowKey={(history) => history.id}
@@ -147,6 +149,8 @@ export function OperationHistoryCard({
           skeletonRows={2}
           error={!hasHistories ? error : null}
           emptyText="등록된 히스토리가 없습니다."
+          emptyTextClassName="text-xs"
+          hideHeaderWhenEmpty
           renderExpandedRow={(history) =>
             history.action === "UPDATED" && history.changes?.length && expandedHistoryIds.has(history.id) ? (
               <div className="space-y-3">
@@ -173,7 +177,7 @@ export function OperationHistoryCard({
           }
         />
       </div>
-      {meta ? (
+      {meta && hasHistories ? (
         <div className="flex justify-center pt-3">
           <Pagination
             currentPage={meta.current_page}

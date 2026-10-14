@@ -41,7 +41,7 @@ export function HospitalWalletTopHospitals() {
       <HorizontalGroupedBarChart
         categories={rows.map((row) => `${row.rank}. ${row.hospitalName}`)}
         series={[{ name: "소진 포인트", data: rows.map((row) => row.usedPoints) }]}
-        colors={[WALLET_DASHBOARD_CHART_COLORS[3]]}
+        colors={[WALLET_DASHBOARD_CHART_COLORS[2]]}
         height={320}
         minWidth={0}
         barHeight="28%"
@@ -75,14 +75,11 @@ export function HospitalWalletTopHospitals() {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <SegmentedTabs
-            variant="segmented"
+            variant="brand"
             items={WALLET_DASHBOARD_BALANCE_TYPES}
             value={balanceType}
             onValueChange={setBalanceType}
-            className="h-8 w-[196px] rounded-md border border-gray-200 p-0.5 max-sm:w-full"
-            tabClassName="h-full min-h-0 rounded px-3 py-0 text-[13px]"
-            activeTabClassName="bg-brand-500 text-white shadow-sm"
-            inactiveTabClassName="text-gray-500 hover:text-brand-500"
+            className="w-[196px] max-sm:w-full"
           />
           <div className="w-[250px] max-sm:w-full">
             <DateRangeFilterDropdown

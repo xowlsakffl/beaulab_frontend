@@ -75,7 +75,7 @@ export const DOCTOR_CATEGORY_SECTIONS: CategorySelectorSection[] = [
   {
     key: "doctor-specialty",
     label: "진료분야",
-    domain: CATEGORY_DOMAINS.HOSPITAL_MEDICAL,
+    domain: CATEGORY_DOMAINS.DOCTOR_SUBJECT,
     usage: CATEGORY_USAGES.DOCTOR_SUBJECT,
     searchPlaceholder: "진료분야명을 입력해주세요. (ex. 눈, 피부)",
   },

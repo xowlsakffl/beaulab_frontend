@@ -41,8 +41,8 @@ export type Filters = {
 export type HashtagsQuery = {
   q?: string;
   status?: string;
-  sort: SortField;
-  direction: SortDirection;
+  sort?: SortField;
+  direction?: SortDirection;
   per_page: number;
   page: number;
 };
@@ -61,7 +61,7 @@ export const DEFAULT_FILTERS: Filters = {
 export const DEFAULT_SORT: SortState = {
   field: "id",
   direction: "desc",
-  enabled: true,
+  enabled: false,
 };
 
 export const DEFAULT_PER_PAGE = 50;
@@ -197,8 +197,8 @@ export function buildHashtagsQuery({
   page: number;
 }): HashtagsQuery {
   const query: HashtagsQuery = {
-    sort: sortState.enabled ? sortState.field : DEFAULT_SORT.field,
-    direction: sortState.enabled ? sortState.direction : DEFAULT_SORT.direction,
+    sort: sortState.enabled ? sortState.field : undefined,
+    direction: sortState.enabled ? sortState.direction : undefined,
     per_page: perPage,
     page,
   };
@@ -215,8 +215,8 @@ export function buildHashtagsQueryString(query: HashtagsQuery) {
 
   if (query.q) params.set("q", query.q);
   if (query.status) params.set("status", query.status);
-  if (query.sort !== DEFAULT_SORT.field) params.set("sort", query.sort);
-  if (query.direction !== DEFAULT_SORT.direction) params.set("direction", query.direction);
+  if (query.sort) params.set("sort", query.sort);
+  if (query.sort && query.direction) params.set("direction", query.direction);
   if (query.per_page !== DEFAULT_PER_PAGE) params.set("per_page", String(query.per_page));
   if (query.page !== 1) params.set("page", String(query.page));
 

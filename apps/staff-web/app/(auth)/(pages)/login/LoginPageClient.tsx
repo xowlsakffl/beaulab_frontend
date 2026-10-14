@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { SignInForm, type SignInFormValues } from "@beaulab/ui-admin/components/auth";
 import { login } from "@/lib/common/auth/session";
+import { ADMIN_ROUTE_PERMISSION_RULES, canAccessRoute, resolveRoutePermissionRule } from "@/lib/common/routing/route-permissions";
 
 type LoginPageClientProps = {
   nextPath: string;
@@ -16,8 +17,13 @@ export default function LoginPageClient({ nextPath }: LoginPageClientProps) {
       throw new Error("아이디와 비밀번호를 입력해주세요.");
     }
 
-    await login({ nickname: identifier, password });
-    router.replace(nextPath);
+    const session = await login({ nickname: identifier, password });
+    const rule = resolveRoutePermissionRule(
+      new URL(nextPath, window.location.origin).pathname,
+      ADMIN_ROUTE_PERMISSION_RULES,
+    );
+    const canEnter = canAccessRoute(session.auth?.permissions ?? [], rule);
+    router.replace(canEnter ? nextPath : "/admin-settings/profile");
     router.refresh();
   };
 

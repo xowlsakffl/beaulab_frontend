@@ -64,11 +64,16 @@ export function StaffFilters({
   const change = (patch: Partial<StaffQuery>) => onChange({ ...value, ...patch });
   return (
     <ListFilterPanel>
-      <div className="staff-list-filter-layout">
-        <div role="group" aria-label="목록 필터" className="staff-list-filter-fields">
-          <div className="staff-filter-wide staff-filter-row w-[300px] max-w-full">
+      <div className="staff-list-filter-layout" style={{ "--list-search-width": "520px" } as React.CSSProperties}>
+        <div
+          role="group"
+          aria-label="목록 필터"
+          className="staff-list-filter-fields"
+          style={{ display: "flex", flexWrap: "wrap" }}
+        >
+          <div className="staff-filter-row" style={{ flex: "0 0 374px" }}>
             <span className="staff-filter-inline-label">기간</span>
-            <div className="grid min-w-0 flex-1 grid-cols-[120px_minmax(0,1fr)] gap-2">
+            <div className="grid min-w-0 flex-1 grid-cols-[104px_minmax(0,1fr)] gap-2">
               <Select
                 value={value.date_field}
                 options={[
@@ -99,7 +104,7 @@ export function StaffFilters({
               />
             </div>
           </div>
-          <div className="staff-filter-row w-[200px] max-w-full">
+          <div className="staff-filter-row" style={{ flex: "0 0 140px" }}>
             <span className="staff-filter-inline-label">역할</span>
             <div className="min-w-0 flex-1">
               <MultiFilter
@@ -110,7 +115,7 @@ export function StaffFilters({
               />
             </div>
           </div>
-          <div className="staff-filter-row w-[200px] max-w-full">
+          <div className="staff-filter-row" style={{ flex: "0 0 164px" }}>
             <span className="staff-filter-inline-label">계정상태</span>
             <div className="min-w-0 flex-1">
               <MultiFilter

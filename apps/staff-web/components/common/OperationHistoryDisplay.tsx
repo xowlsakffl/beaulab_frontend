@@ -98,7 +98,10 @@ export function OperationHistoryReason({
 
 function HistoryReasonNote({ reason }: { reason: string }) {
   return (
-    <span className="block max-w-full text-xs leading-5 break-words whitespace-pre-wrap text-gray-600">{reason}</span>
+    <span className="inline-flex max-w-full items-start gap-1 text-xs leading-5 text-gray-600">
+      <span className="shrink-0 font-medium">사유:</span>
+      <span className="min-w-0 break-words whitespace-pre-wrap">{reason}</span>
+    </span>
   );
 }
 

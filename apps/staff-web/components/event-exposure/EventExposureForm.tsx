@@ -168,11 +168,11 @@ export function EventExposureForm({
         </div>
       </ModalBody>
       <ModalFooter className="shrink-0">
-        <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
+        <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onClose}>
           {readOnly ? "닫기" : "취소"}
         </Button>
         {!readOnly ? (
-          <Button type="submit" variant="brand" disabled={busy}>
+          <Button type="submit" size="sm" variant="brand" disabled={busy}>
             {busy ? "저장 중..." : detail ? "저장" : "등록"}
           </Button>
         ) : null}

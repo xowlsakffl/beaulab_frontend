@@ -137,8 +137,8 @@ export type VideosQuery = {
   like_count_max?: string;
   start_date?: string;
   end_date?: string;
-  sort: VideoSortField;
-  direction: VideoSortDirection;
+  sort?: VideoSortField;
+  direction?: VideoSortDirection;
   per_page: number;
   page: number;
 };
@@ -162,7 +162,7 @@ export const VIDEO_LIST_PER_PAGE = 15;
 export const DEFAULT_SORT: VideoSortState = {
   field: "id",
   direction: "desc",
-  enabled: true,
+  enabled: false,
 };
 
 export const DEFAULT_FILTERS: Filters = {
@@ -480,8 +480,8 @@ export function buildVideosQuery({
   page: number;
 }): VideosQuery {
   const query: VideosQuery = {
-    sort: sortState.enabled ? sortState.field : DEFAULT_SORT.field,
-    direction: sortState.enabled ? sortState.direction : DEFAULT_SORT.direction,
+    sort: sortState.enabled ? sortState.field : undefined,
+    direction: sortState.enabled ? sortState.direction : undefined,
     per_page: VIDEO_LIST_PER_PAGE,
     page,
   };
@@ -525,8 +525,8 @@ export function buildVideosQueryString(query: VideosQuery) {
   if (query.like_count_max) params.set("like_count_max", query.like_count_max);
   if (query.start_date) params.set("start_date", query.start_date);
   if (query.end_date) params.set("end_date", query.end_date);
-  if (query.sort !== DEFAULT_SORT.field || !DEFAULT_SORT.enabled) params.set("sort", query.sort);
-  if (query.direction !== DEFAULT_SORT.direction) params.set("direction", query.direction);
+  if (query.sort) params.set("sort", query.sort);
+  if (query.sort && query.direction) params.set("direction", query.direction);
   if (query.page > 1) params.set("page", String(query.page));
 
   return params.toString();

@@ -18,6 +18,7 @@ import {
   StatusValueBadge,
 } from "@beaulab/ui-admin";
 
+import { ALLOW_STATUS_BUTTON_CLASS_NAME } from "@/components/common/AllowStatusControls";
 import { useReportedContentDetailPanel } from "@/hooks/reported-content/useReportedContentDetailPanel";
 import {
   reportStatusBadgeColor,
@@ -143,10 +144,7 @@ export function ReportedContentDetailPanel({
                           variant={reportStatus === "ADMIN_HIDDEN" ? "brand" : "outline"}
                           disabled={isAdminHiddenButtonDisabled}
                           onClick={() => openStatusModal("ADMIN_HIDDEN")}
-                          className={[
-                            "h-9 min-w-16 px-3 text-xs",
-                            reportStatus === "ADMIN_HIDDEN" ? "" : "text-gray-500",
-                          ].join(" ")}
+                          className={ALLOW_STATUS_BUTTON_CLASS_NAME}
                         >
                           {updatingStatus === "ADMIN_HIDDEN" ? "처리 중" : "노출중지"}
                         </Button>
@@ -155,10 +153,7 @@ export function ReportedContentDetailPanel({
                           variant={reportStatus === "NORMAL_VISIBLE" ? "brand" : "outline"}
                           disabled={isNormalVisibleButtonDisabled}
                           onClick={() => openStatusModal("NORMAL_VISIBLE")}
-                          className={[
-                            "h-9 min-w-16 px-3 text-xs",
-                            reportStatus === "NORMAL_VISIBLE" ? "" : "text-gray-500",
-                          ].join(" ")}
+                          className={ALLOW_STATUS_BUTTON_CLASS_NAME}
                         >
                           {updatingStatus === "NORMAL_VISIBLE" ? "처리 중" : "정상노출"}
                         </Button>
@@ -183,10 +178,7 @@ export function ReportedContentDetailPanel({
                           disabled={isWarningButtonDisabled}
                           title={warningDisabledTitle}
                           onClick={() => openWarningModal("WARNED")}
-                          className={[
-                            "h-9 min-w-16 px-3 text-xs",
-                            warningStatus === "WARNED" ? "" : "text-gray-500",
-                          ].join(" ")}
+                          className={ALLOW_STATUS_BUTTON_CLASS_NAME}
                         >
                           {updatingWarningStatus === "WARNED" ? "처리 중" : "경고"}
                         </Button>
@@ -196,10 +188,7 @@ export function ReportedContentDetailPanel({
                           disabled={isIgnoreButtonDisabled}
                           title={ignoreDisabledTitle}
                           onClick={() => openWarningModal("IGNORED")}
-                          className={[
-                            "h-9 min-w-16 px-3 text-xs",
-                            warningStatus === "IGNORED" ? "" : "text-gray-500",
-                          ].join(" ")}
+                          className={ALLOW_STATUS_BUTTON_CLASS_NAME}
                         >
                           {updatingWarningStatus === "IGNORED" ? "처리 중" : "무시"}
                         </Button>

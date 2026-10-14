@@ -15,6 +15,7 @@ import {
   CONDITION_LABELS,
   TIMING_LABELS,
   money,
+  consultationApprovalStatusColor,
   type ConsultationDetail,
   type ConsultationImage,
 } from "@/lib/remote-consultation/types";
@@ -45,15 +46,7 @@ export function ApprovalBadge({ status }: { status: ConsultationDetail["approval
   return (
     <StatusValueBadge
       label={{ PENDING: "신청", REVIEWING: "검수", APPROVED: "승인", REJECTED: "반려" }[status]}
-      color={
-        status === "APPROVED"
-          ? "success"
-          : status === "REJECTED"
-            ? "error"
-            : status === "REVIEWING"
-              ? "warning"
-              : "info"
-      }
+      color={consultationApprovalStatusColor(status)}
     />
   );
 }

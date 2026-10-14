@@ -28,7 +28,7 @@ export function useReviewCategoryFilters(
       if (!root) {
         // Older list URLs contain only the selected leaf ID, not its ancestors.
         const levels = await Promise.all(
-          [1, 2, 3, 4].map((depth) => fetchCategorySelectorItems({ domain: CATEGORY_DOMAINS.HOSPITAL_MEDICAL, depth })),
+          [1, 2, 3, 4].map((depth) => fetchCategorySelectorItems({ domain: CATEGORY_DOMAINS.HOSPITAL_REVIEW, depth })),
         );
         const byId = new Map(levels.flat().map((item) => [String(item.id), item]));
         let item = byId.get(selectedId);
@@ -114,7 +114,7 @@ function useCategoryItems(usage: string | null, parentId: string | null) {
   React.useEffect(() => {
     let active = true;
     if (!usage && !parentId) return;
-    void fetchCategorySelectorItems({ domain: CATEGORY_DOMAINS.HOSPITAL_MEDICAL, usage, parentId, perPage: 100 })
+    void fetchCategorySelectorItems({ domain: CATEGORY_DOMAINS.HOSPITAL_REVIEW, usage, parentId, perPage: 100 })
       .then((items) => {
         if (active) setState({ key, items });
       })

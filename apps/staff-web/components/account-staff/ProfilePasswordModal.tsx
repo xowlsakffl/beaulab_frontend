@@ -131,7 +131,7 @@ export function ProfilePasswordModal({ onClose }: { onClose: () => void }) {
                       value={draft[key]}
                       disabled={saving}
                       maxLength={key === "current_password" ? 255 : 72}
-                      className="pr-12"
+                      className="pr-11"
                       error={Boolean(errors[key])}
                       hint={errors[key] ?? (key === "password" ? "영문·숫자를 포함한 12~72자" : undefined)}
                       onChange={(event) => setDraft((value) => ({ ...value, [key]: event.target.value }))}
@@ -142,26 +142,26 @@ export function ProfilePasswordModal({ onClose }: { onClose: () => void }) {
                       title={`${label} ${visible[key] ? "숨기기" : "보기"}`}
                       aria-pressed={Boolean(visible[key])}
                       disabled={saving}
-                      className="absolute top-1 right-1 flex size-9 items-center justify-center rounded-md text-gray-500 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-brand-500"
+                      className="absolute top-0 right-2 z-10 flex size-8 cursor-pointer items-center justify-center text-gray-400 hover:text-gray-600 disabled:cursor-not-allowed"
                       onClick={() => setVisible((value) => ({ ...value, [key]: !value[key] }))}
                     >
-                      {visible[key] ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                      {visible[key] ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
                     </button>
                   </div>
                 </div>
               ))}
             </div>
-            <p className="mt-5 text-xs text-gray-500">변경 후 모든 기기에서 다시 로그인해야 합니다.</p>
+            <p className="text-xs text-gray-500">변경 후 모든 기기에서 다시 로그인해야 합니다.</p>
             {error && (
               <p role="alert" tabIndex={-1} className="mt-3 text-sm text-error-500">
                 {error}
               </p>
             )}
             <ModalFooter>
-              <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
+              <Button type="button" variant="outline" size="sm" disabled={saving} onClick={onClose}>
                 취소
               </Button>
-              <Button type="submit" variant="brand" disabled={saving}>
+              <Button type="submit" variant="brand" size="sm" disabled={saving}>
                 {saving ? "변경 중" : "변경"}
               </Button>
             </ModalFooter>

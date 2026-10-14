@@ -86,8 +86,8 @@ export function PromotionSettingsSection({
     ? `${formatLocalDate(selectedPeriod.from)} ~ ${selectedPeriod.to ? formatLocalDate(selectedPeriod.to) : ""}`
     : "";
   return (
-    <Card as="section" className="min-w-0 space-y-5 rounded-xl p-5">
-      <h2 className="border-b border-gray-200 pb-3 text-sm font-bold text-gray-900">기본정보</h2>
+    <Card as="section" className="min-w-0 space-y-4 p-5">
+      <h2 className="mb-5 text-sm font-bold text-gray-900">기본정보</h2>
       <PromotionFormField label="프로모션명" htmlFor="promotion-title" required error={errors.title}>
         <InputField
           id="promotion-title"
@@ -103,7 +103,7 @@ export function PromotionSettingsSection({
           aria-invalid={Boolean(errors.title)}
         />
       </PromotionFormField>
-      <fieldset disabled={disabled || scheduleLocked} className="min-w-0 space-y-5 disabled:opacity-60">
+      <fieldset disabled={disabled || scheduleLocked} className="min-w-0 space-y-4 disabled:opacity-60">
         <PromotionFormField label="게시위치" htmlFor="promotion-position" required error={errors.side || errors.slot}>
           <Select
             id="promotion-position"
@@ -173,7 +173,7 @@ export function PromotionSettingsSection({
       {isEditing ? (
         <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-3">
           <span className="text-xs font-semibold text-gray-600">진행상태</span>
-          <div className="flex h-11 items-center" aria-live="polite">
+          <div className="flex h-8 items-center" aria-live="polite">
             {progress ? (
               <StatusValueBadge label={labelPromotionProgress(progress)} color={promotionProgressColor(progress)} />
             ) : (
@@ -199,7 +199,7 @@ export function PromotionSettingsSection({
             onChange={(value) => onFieldChange("status", value)}
           />
         ) : (
-          <div className="flex h-11 items-center">
+          <div className="flex h-8 items-center">
             <StatusValueBadge label={labelPromotionStatus(form.status)} color={promotionStatusColor(form.status)} />
           </div>
         )}

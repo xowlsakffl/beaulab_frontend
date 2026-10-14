@@ -20,6 +20,7 @@ import { HospitalChatbotQnaModal } from "@/components/hospital-chatbot/qna/Hospi
 import { HospitalChatbotQnaTable } from "@/components/hospital-chatbot/qna/HospitalChatbotQnaTable";
 import { HospitalChatbotQnaRootFilter } from "@/components/hospital-chatbot/qna/HospitalChatbotQnaRootFilter";
 import { useListData } from "@/hooks/common/useListData";
+import { useHospitalChatbotPermissions } from "@/hooks/hospital-chatbot/useHospitalChatbotPermissions";
 import { useSyncCurrentPageQuery } from "@/hooks/common/useSyncCurrentPageQuery";
 import { api } from "@/lib/common/api";
 import type { QnaMove } from "@/lib/hospital-chatbot/qna-drag";
@@ -43,6 +44,7 @@ import {
 } from "@/lib/hospital-chatbot/qna";
 
 export default function HospitalChatbotQnasPageClient() {
+  const { canCreateQna, canUpdateQna, canDeleteQna } = useHospitalChatbotPermissions();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { showAlert } = useGlobalAlert();
@@ -173,11 +175,12 @@ export default function HospitalChatbotQnasPageClient() {
   }, []);
 
   const openCreate = React.useCallback(() => {
+    if (!canCreateQna) return;
     setSelectedRow(null);
     setForm(DEFAULT_HOSPITAL_CHATBOT_QNA_FORM);
     setMutationError(null);
     setMode("create");
-  }, []);
+  }, [canCreateQna]);
 
   const openEdit = React.useCallback((row: HospitalChatbotQnaRow) => {
     setSelectedRow(row);
@@ -194,6 +197,7 @@ export default function HospitalChatbotQnasPageClient() {
   }, [deleting, submitting]);
 
   const submit = React.useCallback(async () => {
+    if (mode === null || (mode === "create" ? !canCreateQna : !canUpdateQna)) return;
     const localError = validateHospitalChatbotQnaForm(form);
     if (localError) {
       setMutationError(localError);
@@ -232,10 +236,10 @@ export default function HospitalChatbotQnasPageClient() {
     } finally {
       setSubmitting(false);
     }
-  }, [fetchList, form, mode, selectedRow, showAlert, loadTree]);
+  }, [canCreateQna, canUpdateQna, fetchList, form, mode, selectedRow, showAlert, loadTree]);
 
   const deleteSelected = React.useCallback(async () => {
-    if (!deleteRow || deleting) return;
+    if (!canDeleteQna || !deleteRow || deleting) return;
     setDeleting(true);
     setDeleteError(null);
 
@@ -256,11 +260,11 @@ export default function HospitalChatbotQnasPageClient() {
     } finally {
       setDeleting(false);
     }
-  }, [fetchList, deleteRow, deleting, showAlert, loadTree]);
+  }, [canDeleteQna, fetchList, deleteRow, deleting, showAlert, loadTree]);
 
   const moveQna = React.useCallback(
     async (id: number, move: QnaMove) => {
-      if (moveLock.current) return;
+      if (!canUpdateQna || moveLock.current) return;
       moveLock.current = true;
       setMoving(true);
       try {
@@ -283,7 +287,7 @@ export default function HospitalChatbotQnasPageClient() {
         setMoving(false);
       }
     },
-    [fetchList, loadTree, showAlert],
+    [canUpdateQna, fetchList, loadTree, showAlert],
   );
 
   return (
@@ -300,7 +304,7 @@ export default function HospitalChatbotQnasPageClient() {
             }}
             onApply={applyFilters}
             onReset={resetFilters}
-            onCreate={openCreate}
+            onCreate={canCreateQna ? openCreate : undefined}
           />
           <HospitalChatbotQnaTable
             toolbar={
@@ -316,7 +320,10 @@ export default function HospitalChatbotQnasPageClient() {
               />
             }
             treeItems={parentOptions}
+            canMove={canUpdateQna}
+            canDelete={canDeleteQna}
             moveDisabled={
+              !canUpdateQna ||
               moving ||
               loading ||
               refreshing ||
@@ -360,6 +367,7 @@ export default function HospitalChatbotQnasPageClient() {
         onReloadTree={() => void loadTree()}
         isOpen={mode !== null}
         mode={mode ?? "create"}
+        readOnly={mode === "create" ? !canCreateQna : !canUpdateQna}
         form={form}
         submitting={submitting}
         error={mutationError}
@@ -371,7 +379,7 @@ export default function HospitalChatbotQnasPageClient() {
         onSubmit={() => void submit()}
       />
       <Modal
-        isOpen={deleteRow !== null}
+        isOpen={canDeleteQna && deleteRow !== null}
         aria-label="Q&A 삭제"
         onClose={() => {
           if (!deleting) setDeleteRow(null);

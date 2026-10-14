@@ -163,7 +163,7 @@ export default function VideosTableClient() {
   const fetchCategoryItems = React.useCallback(
     async (params: Record<string, string | number>): Promise<CategoryApiItem[]> => {
       return fetchCategorySelectorItems({
-        domain: CATEGORY_DOMAINS.HOSPITAL_MEDICAL,
+        domain: CATEGORY_DOMAINS.HOSPITAL_VIDEO,
         usage: typeof params.usage === "string" ? params.usage : null,
         parentId: params.parent_id ?? null,
         perPage: 100,

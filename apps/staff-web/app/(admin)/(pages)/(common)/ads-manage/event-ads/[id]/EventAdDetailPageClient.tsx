@@ -284,6 +284,7 @@ export default function EventAdDetailPageClient() {
             className={cardClassName}
           />
           <OperationHistoryCard
+            compactColumns
             histories={histories}
             meta={historyMeta}
             loading={historiesLoading}

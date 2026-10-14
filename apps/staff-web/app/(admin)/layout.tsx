@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Guard } from "@/components/common/guard";
 import { NAVIGATION_BADGE_REFRESH_EVENT } from "@/lib/common/api";
 import { subscribeHospitalChatbotQueue } from "@/lib/hospital-chatbot/queue-subscription";
+import { CHATBOT_PERMISSIONS } from "@/lib/hospital-chatbot/permissions";
 import { getSession, logout, subscribeStaffSession } from "@/lib/common/auth/session";
 import {
   fetchNavigationBadges,
@@ -20,7 +21,7 @@ import {
   STAFF_SIDEBAR_DOMAIN_OPTIONS,
   type StaffSidebarDomain,
 } from "@/components/common/sidebar-menu";
-import { AppHeader, AppSidebar, useGlobalAlert } from "@beaulab/ui-admin";
+import { AppHeader, AppSidebar, Switch, UserRound, useGlobalAlert } from "@beaulab/ui-admin";
 import { WebSessionMonitor } from "@/components/common/WebSessionMonitor";
 import { resolveAdminPageByPath } from "@/lib/common/routing/admin-pages";
 import { PageHeaderExtraProvider } from "@/lib/common/routing/page-header-extra";
@@ -44,6 +45,11 @@ function AdminLayoutInner({ children }: AdminLayoutProps) {
   const signingOut = React.useRef(false);
   const router = useRouter();
   const pathname = usePathname();
+  const isDashboardPage = pathname === "/hospital-dashboard/dashboard";
+  const isFluidPage =
+    pathname === "/category-hashtag-manage/categories" ||
+    pathname === "/notifications" ||
+    pathname === "/access-denied";
   const session = React.useSyncExternalStore(subscribeStaffSession, getSession, () => null);
   const permissions = React.useMemo(() => session?.auth?.permissions ?? [], [session]);
   const sidebarMenus = React.useMemo(() => buildStaffSidebarMenus(permissions), [permissions]);
@@ -69,8 +75,8 @@ function AdminLayoutInner({ children }: AdminLayoutProps) {
   );
   const profile = session?.profile;
   const displayName = profile?.name || profile?.nickname || "뷰랩 관리자";
-  const subtitle = profile?.nickname ? `아이디 ${profile.nickname}` : "스태프 관리자";
-  const description = profile?.email ?? "권한 기반으로 접근이 제어됩니다.";
+  const subtitle = profile?.nickname || "스태프 관리자";
+  const description = profile?.email ?? undefined;
   const headerTitle = resolveHeaderPageTitle(pathname, activeDomain, menuByActor);
   const [pageHeaderExtra, setPageHeaderExtra] = React.useState<ReactNode | null>(null);
 
@@ -134,9 +140,17 @@ function AdminLayoutInner({ children }: AdminLayoutProps) {
           />
           <div className="ml-[290px] flex h-dvh min-w-0 flex-col overflow-hidden">
             <div className="flex h-full min-w-0 flex-col overflow-x-auto overflow-y-hidden">
-              <div className="flex h-full min-w-[1370px] flex-col">
+              <div
+                className={`flex h-full flex-col ${isDashboardPage ? "w-full min-w-[640px]" : isFluidPage ? "w-full min-w-0" : "min-w-[1370px]"}`}
+              >
                 <AppHeader
-                  pageTitle={pathname === "/notifications" ? "전체 알림" : headerTitle}
+                  pageTitle={
+                    pathname === "/access-denied"
+                      ? "접근 권한 안내"
+                      : pathname === "/notifications"
+                        ? "전체 알림"
+                        : headerTitle
+                  }
                   headerActions={
                     <>
                       {pageHeaderExtra}
@@ -149,7 +163,7 @@ function AdminLayoutInner({ children }: AdminLayoutProps) {
                     name: displayName,
                     subtitle,
                     description,
-                    actionItems: [{ label: "내 프로필", href: "/admin-settings/profile" }],
+                    actionItems: [{ label: "내 프로필", href: "/admin-settings/profile", icon: <UserRound /> }],
                     signOutItem: { label: "로그아웃", onClick: handleSignOut },
                   }}
                 />
@@ -182,6 +196,7 @@ const AdminSidebarNavigation = React.memo(function AdminSidebarNavigation({
   brandHref,
   onDomainChange,
 }: AdminSidebarNavigationProps) {
+  const canViewChatbot = permissions.includes(CHATBOT_PERMISSIONS.consultationShow);
   const [navigationBadges, setNavigationBadges] = React.useState<NavigationBadgeMap>(() =>
     getCachedNavigationBadges(staffId),
   );
@@ -231,10 +246,12 @@ const AdminSidebarNavigation = React.memo(function AdminSidebarNavigation({
 
     const intervalId = window.setInterval(handleRefresh, 30_000);
     let queueTimer: ReturnType<typeof setTimeout> | undefined;
-    const stopQueue = subscribeHospitalChatbotQueue(() => {
-      clearTimeout(queueTimer);
-      queueTimer = setTimeout(handleRefresh, 250);
-    });
+    const stopQueue = canViewChatbot
+      ? subscribeHospitalChatbotQueue(() => {
+          clearTimeout(queueTimer);
+          queueTimer = setTimeout(handleRefresh, 250);
+        })
+      : () => {};
     window.addEventListener("focus", handleRefresh);
     window.addEventListener(NAVIGATION_BADGE_REFRESH_EVENT, handleRefresh);
 
@@ -246,42 +263,32 @@ const AdminSidebarNavigation = React.memo(function AdminSidebarNavigation({
       window.removeEventListener("focus", handleRefresh);
       window.removeEventListener(NAVIGATION_BADGE_REFRESH_EVENT, handleRefresh);
     };
-  }, [staffId]);
+  }, [staffId, canViewChatbot]);
 
-  const sidebarTopContent =
+  const sidebarBrandActions =
     availableDomains.length > 1 ? (
-      <div className="rounded-xl bg-white/10 p-1">
-        <div className="grid grid-cols-2 gap-1">
-          {availableDomains.map((domain) => {
-            const isActive = domain.key === activeDomain;
-
-            return (
-              <button
-                key={domain.key}
-                type="button"
-                onClick={() => onDomainChange(domain.key)}
-                className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
-                  isActive ? "bg-white text-[#302E3F] shadow-sm" : "text-white/65 hover:text-white"
-                }`}
-              >
-                {domain.label}
-              </button>
-            );
-          })}
-        </div>
+      <div className="flex translate-y-3.5 flex-col items-end gap-1">
+        <Switch
+          ariaLabel="뷰티 메뉴"
+          checked={activeDomain === "beauty"}
+          onChange={(checked) => onDomainChange(checked ? "beauty" : "hospital")}
+        />
+        <span className="text-xs leading-4 whitespace-nowrap text-white/65">
+          {activeDomain === "hospital" ? "뷰티 전환" : "병의원 전환"}
+        </span>
       </div>
     ) : null;
 
   return (
     <AppSidebar
       menu={menu}
-      topContent={sidebarTopContent}
       sectionLabels={{
         main: activeDomain === "hospital" ? "병의원메뉴" : "뷰티메뉴",
         others: "",
       }}
       brand={{
         href: brandHref,
+        actions: sidebarBrandActions,
         expandedLogo: (
           <div className="flex items-center">
             <Image

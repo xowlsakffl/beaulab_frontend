@@ -10,6 +10,7 @@ export interface LabelProps {
 export const Label: FC<LabelProps> = ({ htmlFor, children, className }) => {
   return (
     <label
+      data-slot="form-label"
       htmlFor={htmlFor}
       className={twMerge(
         // Default classes that apply by default

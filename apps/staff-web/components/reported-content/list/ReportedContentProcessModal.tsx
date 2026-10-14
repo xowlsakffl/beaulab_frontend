@@ -12,6 +12,7 @@ import {
   ModalTitle,
 } from "@beaulab/ui-admin";
 
+import { ALLOW_STATUS_BUTTON_CLASS_NAME } from "@/components/common/AllowStatusControls";
 import { useReportedContentProcessModal } from "@/hooks/reported-content/useReportedContentProcessModal";
 import type { ReportedContentRow } from "@/lib/reported-content/list";
 
@@ -20,10 +21,6 @@ type ReportedContentProcessModalProps = {
   onClose: () => void;
   onProcessed: () => void;
 };
-
-function actionButtonClassName(active: boolean) {
-  return ["h-11 min-w-24 px-6 text-sm font-semibold", active ? "" : "text-gray-500"].join(" ");
-}
 
 export function ReportedContentProcessModal({ row, onClose, onProcessed }: ReportedContentProcessModalProps) {
   const {
@@ -63,7 +60,7 @@ export function ReportedContentProcessModal({ row, onClose, onProcessed }: Repor
                   variant={reportStatus === "ADMIN_HIDDEN" ? "brand" : "outline"}
                   disabled={adminHiddenDisabled}
                   onClick={() => selectReportStatus("ADMIN_HIDDEN")}
-                  className={actionButtonClassName(reportStatus === "ADMIN_HIDDEN")}
+                  className={ALLOW_STATUS_BUTTON_CLASS_NAME}
                 >
                   노출중지
                 </Button>
@@ -72,7 +69,7 @@ export function ReportedContentProcessModal({ row, onClose, onProcessed }: Repor
                   variant={reportStatus === "NORMAL_VISIBLE" ? "brand" : "outline"}
                   disabled={normalVisibleDisabled}
                   onClick={() => selectReportStatus("NORMAL_VISIBLE")}
-                  className={actionButtonClassName(reportStatus === "NORMAL_VISIBLE")}
+                  className={ALLOW_STATUS_BUTTON_CLASS_NAME}
                 >
                   정상노출
                 </Button>
@@ -104,7 +101,7 @@ export function ReportedContentProcessModal({ row, onClose, onProcessed }: Repor
                 variant={warningStatus === "WARNED" ? "brand" : "outline"}
                 disabled={warningDisabled}
                 onClick={() => selectWarningStatus("WARNED")}
-                className={actionButtonClassName(warningStatus === "WARNED")}
+                className={ALLOW_STATUS_BUTTON_CLASS_NAME}
               >
                 경고
               </Button>
@@ -113,7 +110,7 @@ export function ReportedContentProcessModal({ row, onClose, onProcessed }: Repor
                 variant={warningStatus === "IGNORED" ? "brand" : "outline"}
                 disabled={ignoredDisabled}
                 onClick={() => selectWarningStatus("IGNORED")}
-                className={actionButtonClassName(warningStatus === "IGNORED")}
+                className={ALLOW_STATUS_BUTTON_CLASS_NAME}
               >
                 무시
               </Button>

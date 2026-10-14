@@ -129,7 +129,13 @@ export function createHospitalChatbotConfig(): HospitalChatbotConfig {
 
       return response.data;
     },
-    subscribeConsultation: ({ consultationId, onMessage, onConsultationChanged, onConnectionChange }) => {
+    subscribeConsultation: ({
+      consultationId,
+      onMessage,
+      onConsultationChanged,
+      onConnectionChange,
+      onInvalidated,
+    }) => {
       const echo = realtime();
       // Reverb가 없는 환경에서는 폴링만으로 동작한다.
       if (!echo) return () => {};
@@ -150,11 +156,13 @@ export function createHospitalChatbotConfig(): HospitalChatbotConfig {
 
       channel.listen(".hospital-chatbot.message.created", (payload: { message?: HospitalChatbotMessage }) => {
         if (payload.message) onMessage(payload.message);
+        else onInvalidated?.();
       });
       channel.listen(
         ".hospital-chatbot.consultation.changed",
         (payload: { consultation?: HospitalChatbotConsultation }) => {
           if (payload.consultation) onConsultationChanged(payload.consultation);
+          else onInvalidated?.();
         },
       );
 

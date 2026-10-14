@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useHospitalChatbotPermissions } from "@/hooks/hospital-chatbot/useHospitalChatbotPermissions";
 import { Clock3, MessageSquare, Hash } from "@beaulab/ui-admin";
 import { isApiSuccess } from "@beaulab/types";
 import { Button, SpinnerBlock, useGlobalAlert } from "@beaulab/ui-admin";
@@ -29,6 +30,7 @@ import {
 } from "@/lib/hospital-chatbot/operating-hours";
 
 export default function HospitalChatbotOperatingHoursPageClient() {
+  const { canUpdateOperation } = useHospitalChatbotPermissions();
   const [section, setSection] = React.useState<"hours" | "messages" | "macros">("hours");
   const { showAlert } = useGlobalAlert();
   const [form, setForm] = React.useState<HospitalChatbotOperatingHoursForm>(emptyHospitalChatbotOperatingHoursForm);
@@ -106,7 +108,7 @@ export default function HospitalChatbotOperatingHoursPageClient() {
   }, []);
 
   const submit = React.useCallback(async () => {
-    if (saving) return;
+    if (!canUpdateOperation || saving) return;
     const localError = validateHospitalChatbotOperatingHoursForm(form);
     if (localError) {
       setSaveError(localError);
@@ -140,7 +142,7 @@ export default function HospitalChatbotOperatingHoursPageClient() {
     } finally {
       setSaving(false);
     }
-  }, [form, saving, showAlert]);
+  }, [canUpdateOperation, form, saving, showAlert]);
 
   if (loading) return <SpinnerBlock className="min-h-[320px]" label="운영시간 설정 불러오는 중" />;
   if (loadError) {
@@ -193,22 +195,24 @@ export default function HospitalChatbotOperatingHoursPageClient() {
                 {!configured && <span className="text-xs text-gray-400">미설정</span>}
                 {isDirty && <span className="text-xs text-brand-500">저장되지 않은 변경사항</span>}
               </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="brand"
-                  disabled={saving || (configured && !isDirty)}
-                  onClick={() => void submit()}
-                >
-                  {saving ? "저장 중..." : "저장"}
-                </Button>
-              </div>
+              {canUpdateOperation && (
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="brand"
+                    disabled={!canUpdateOperation || saving || (configured && !isDirty)}
+                    onClick={() => void submit()}
+                  >
+                    {saving ? "저장 중..." : "저장"}
+                  </Button>
+                </div>
+              )}
             </div>
             <div className="px-5 md:px-9 sm:px-6">
               <HospitalChatbotForceCloseCard
                 isForceClosed={form.isForceClosed}
                 forceClosedReason={form.forceClosedReason}
-                disabled={saving}
+                disabled={!canUpdateOperation || saving}
                 onToggle={changeForceClosed}
                 onReasonChange={changeForceClosedReason}
               />
@@ -224,7 +228,7 @@ export default function HospitalChatbotOperatingHoursPageClient() {
                 <h2 className="mb-6 text-lg font-semibold text-gray-900">운영시간</h2>
                 <HospitalChatbotWeeklyScheduleCard
                   weeklySchedule={form.weeklySchedule}
-                  disabled={saving}
+                  disabled={!canUpdateOperation || saving}
                   onChange={changeDay}
                 />
                 <div className="mt-6">
@@ -232,7 +236,7 @@ export default function HospitalChatbotOperatingHoursPageClient() {
                   <HospitalChatbotLunchTime
                     startsAt={form.breakStartsAt ?? ""}
                     endsAt={form.breakEndsAt ?? ""}
-                    disabled={saving}
+                    disabled={!canUpdateOperation || saving}
                     onChange={(breakStartsAt, breakEndsAt) => {
                       setSaveError(null);
                       setForm((current) => ({ ...current, breakStartsAt, breakEndsAt }));
@@ -244,7 +248,7 @@ export default function HospitalChatbotOperatingHoursPageClient() {
                 <h2 className="mb-6 text-lg font-semibold text-gray-900">휴무일</h2>
                 <HospitalChatbotPublicHolidays
                   value={form.publicHolidayCodes ?? []}
-                  disabled={saving}
+                  disabled={!canUpdateOperation || saving}
                   onChange={(publicHolidayCodes) => {
                     setSaveError(null);
                     setForm((current) => ({ ...current, publicHolidayCodes }));
@@ -253,7 +257,7 @@ export default function HospitalChatbotOperatingHoursPageClient() {
                 <div className="mt-6 min-w-0">
                   <HospitalChatbotClosureDatesCard
                     closureDates={form.closureDates}
-                    disabled={saving}
+                    disabled={!canUpdateOperation || saving}
                     onChange={changeClosureDates}
                   />
                 </div>

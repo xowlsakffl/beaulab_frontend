@@ -78,8 +78,8 @@ export type TalkCommentsQuery = {
   metric_max?: string;
   start_date?: string;
   end_date?: string;
-  sort: TalkCommentSortField;
-  direction: SortDirection;
+  sort?: TalkCommentSortField;
+  direction?: SortDirection;
   per_page: number;
   page: number;
 };
@@ -87,7 +87,7 @@ export type TalkCommentsQuery = {
 export const DEFAULT_TALK_COMMENT_SORT: TalkCommentSortState = {
   field: "id",
   direction: "desc",
-  enabled: true,
+  enabled: false,
 };
 
 const TALK_COMMENT_SORT_FIELDS = new Set<TalkCommentSortField>(["id", "status", "like_count", "created_at"]);
@@ -162,8 +162,8 @@ export function buildTalkCommentsQuery({
   page: number;
 }): TalkCommentsQuery {
   const query: TalkCommentsQuery = {
-    sort: sortState.enabled ? sortState.field : DEFAULT_TALK_COMMENT_SORT.field,
-    direction: sortState.enabled ? sortState.direction : DEFAULT_TALK_COMMENT_SORT.direction,
+    sort: sortState.enabled ? sortState.field : undefined,
+    direction: sortState.enabled ? sortState.direction : undefined,
     per_page: TALKS_PER_PAGE,
     page,
   };
@@ -208,8 +208,8 @@ export function buildTalkCommentsQueryString(query: TalkCommentsQuery) {
   if (query.metric_max) params.set("metric_max", query.metric_max);
   if (query.start_date) params.set("start_date", query.start_date);
   if (query.end_date) params.set("end_date", query.end_date);
-  if (query.sort !== DEFAULT_TALK_COMMENT_SORT.field) params.set("sort", query.sort);
-  if (query.direction !== DEFAULT_TALK_COMMENT_SORT.direction) params.set("direction", query.direction);
+  if (query.sort) params.set("sort", query.sort);
+  if (query.sort && query.direction) params.set("direction", query.direction);
   if (query.page !== 1) params.set("page", String(query.page));
 
   return params.toString();

@@ -154,7 +154,7 @@ export function HarmfulWordModal({ row, onClose }: { row: WordRow | null; onClos
             )}
             <div>
               <div className="mb-2 flex items-center gap-1.5">
-                <span id={`${id}-mode-label`} className="text-sm font-medium text-gray-700">
+                <span id={`${id}-mode-label`} data-slot="form-label">
                   차단 기준
                 </span>
                 <HelpPopover label="차단 기준 안내">

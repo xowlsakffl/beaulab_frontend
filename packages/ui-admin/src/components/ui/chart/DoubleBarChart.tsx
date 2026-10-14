@@ -14,11 +14,19 @@ type DoubleBarChartProps = {
   categories: string[];
   series: BarChartSeries[];
   colors?: string[];
-  height?: number;
+  height?: number | string;
   minWidth?: number;
   yAxisStepSize?: number;
+  yAxisMax?: number;
   valueFormatter?: (value: number) => string;
   axisValueFormatter?: (value: number) => string;
+  stacked?: boolean;
+  tooltipLabels?: string[];
+  xAxisTickAmount?: number;
+  columnWidth?: string;
+  borderRadius?: number;
+  hideZeroBarsWhenGrouped?: boolean;
+  sharedTooltip?: boolean;
 };
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
@@ -89,13 +97,29 @@ export default function DoubleBarChart({
   height = 300,
   minWidth = 760,
   yAxisStepSize,
+  yAxisMax,
   valueFormatter = (value) => `${value}`,
   axisValueFormatter = (value) => `${value}`,
+  stacked = false,
+  tooltipLabels,
+  xAxisTickAmount,
+  columnWidth,
+  borderRadius = 4,
+  hideZeroBarsWhenGrouped = false,
+  sharedTooltip = stacked,
 }: DoubleBarChartProps) {
+  const labelCount = Math.min(categories.length, Math.max(2, xAxisTickAmount ?? categories.length));
+  const visibleLabels = new Set(
+    Array.from(
+      { length: labelCount },
+      (_, index) => categories[Math.round((index * (categories.length - 1)) / Math.max(1, labelCount - 1))],
+    ),
+  );
   const options: ApexOptions = {
     colors,
     chart: {
       type: "bar",
+      stacked,
       height,
       parentHeightOffset: 0,
       toolbar: {
@@ -104,22 +128,23 @@ export default function DoubleBarChart({
       animations: {
         enabled: false,
       },
-      fontFamily: "Outfit, sans-serif",
+      fontFamily: "inherit",
       events: {
         mounted: (chartContext) => {
-          requestAnimationFrame(() => installGroupedBarHitAreas(chartContext.el));
+          if (!sharedTooltip) requestAnimationFrame(() => installGroupedBarHitAreas(chartContext.el));
         },
         updated: (chartContext) => {
-          requestAnimationFrame(() => installGroupedBarHitAreas(chartContext.el));
+          if (!sharedTooltip) requestAnimationFrame(() => installGroupedBarHitAreas(chartContext.el));
         },
       },
     },
     plotOptions: {
       bar: {
         horizontal: false,
-        columnWidth: "32%",
-        borderRadius: 4,
+        columnWidth: columnWidth ?? (stacked ? "60%" : "32%"),
+        borderRadius,
         borderRadiusApplication: "end",
+        hideZeroBarsWhenGrouped,
       },
     },
     dataLabels: {
@@ -131,6 +156,7 @@ export default function DoubleBarChart({
     },
     xaxis: {
       categories,
+      tickAmount: xAxisTickAmount !== undefined ? categories.length : undefined,
       crosshairs: {
         show: false,
       },
@@ -144,6 +170,13 @@ export default function DoubleBarChart({
         show: false,
       },
       labels: {
+        ...(xAxisTickAmount !== undefined
+          ? {
+              rotate: 0,
+              hideOverlappingLabels: false,
+              formatter: (value: string) => (visibleLabels.has(value) ? value : ""),
+            }
+          : {}),
         style: {
           fontSize: "12px",
           colors: "#373D3F",
@@ -152,6 +185,7 @@ export default function DoubleBarChart({
     },
     yaxis: {
       min: 0,
+      max: yAxisMax,
       stepSize: yAxisStepSize,
       forceNiceScale: yAxisStepSize === undefined,
       labels: {
@@ -166,18 +200,29 @@ export default function DoubleBarChart({
       opacity: 1,
     },
     tooltip: {
-      shared: false,
-      intersect: true,
+      shared: sharedTooltip,
+      intersect: !sharedTooltip,
       followCursor: true,
       onDatasetHover: {
         highlightDataSeries: false,
       },
       custom: ({ series: chartSeries, seriesIndex, dataPointIndex, w }) => {
+        if (sharedTooltip) {
+          return series
+            .map((item, index) =>
+              buildChartTooltip({
+                color: String(w.globals.colors[index] ?? colors[index] ?? "#F580AB"),
+                label: `${tooltipLabels?.[dataPointIndex] ? `${tooltipLabels[dataPointIndex]} · ` : ""}${item.name}`,
+                value: valueFormatter(Number(chartSeries[index]?.[dataPointIndex] ?? 0)),
+              }),
+            )
+            .join("");
+        }
         const value = Number(chartSeries[seriesIndex]?.[dataPointIndex] ?? 0);
 
         return buildChartTooltip({
           color: String(w.globals.colors[seriesIndex] ?? colors[seriesIndex] ?? "#F580AB"),
-          label: String(w.globals.seriesNames[seriesIndex] ?? ""),
+          label: `${tooltipLabels?.[dataPointIndex] ? `${tooltipLabels[dataPointIndex]} · ` : ""}${String(w.globals.seriesNames[seriesIndex] ?? "")}`,
           value: valueFormatter(value),
         });
       },
@@ -205,7 +250,8 @@ export default function DoubleBarChart({
 
   return (
     <div
-      className={`tailadmin-chart-with-static-tooltip tailadmin-chart-with-vertical-bar-hit-areas tailadmin-chart-with-hidden-zero-bars max-w-full min-w-0 ${minWidth > 0 ? "custom-scrollbar overflow-x-auto" : "overflow-visible"}`}
+      className={`tailadmin-chart-with-static-tooltip ${sharedTooltip ? "" : "tailadmin-chart-with-vertical-bar-hit-areas"} tailadmin-chart-with-hidden-zero-bars max-w-full min-w-0 ${minWidth > 0 ? "custom-scrollbar overflow-x-auto" : "overflow-visible"}`}
+      style={{ height: typeof height === "string" ? height : undefined }}
     >
       <style>{`
         ${CHART_TOOLTIP_STYLES}
@@ -224,7 +270,10 @@ export default function DoubleBarChart({
           opacity: 0 !important;
         }
       `}</style>
-      <div className={minWidth > 0 ? "-ml-1" : "w-full min-w-0"} style={{ minWidth }}>
+      <div
+        className={minWidth > 0 ? "-ml-1" : "w-full min-w-0"}
+        style={{ minWidth, height: typeof height === "string" ? height : undefined }}
+      >
         <ReactApexChart options={options} series={series} type="bar" height={height} width="100%" />
       </div>
     </div>

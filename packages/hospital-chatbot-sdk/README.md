@@ -31,6 +31,8 @@ chatbot.mount();
 
 ## 상담 연동
 
+- `subscribeConsultation` 어댑터는 식별자만 전달되는 변경 이벤트를 받으면 `onInvalidated()`를 호출합니다. SDK는 상담과 메시지를 API로 다시 조회합니다. 본문을 직접 방송하지 않아 구독 이후 권한이 회수돼도 새 본문이 전달되지 않습니다. 기존 본문 payload의 `onMessage/onConsultationChanged`도 호환합니다. 백엔드 발행 형식을 변경하기 전에 이 어댑터와 SDK를 먼저 배포해야 합니다.
+
 - `loadMessages`는 `afterSequence` 뒤의 새 메시지 또는 `beforeSequence` 앞의 이전 메시지를 조회합니다. 커서가 없으면 최신 구간입니다.
 - 조회 크기는 현재 API 계약인 200개입니다. `afterSequence` 조회가 200개를 반환하면 마지막 순번부터 다음 페이지를 이어서 조회합니다. 어댑터는 서버 기본 조회 크기를 줄이지 않아야 합니다. 최초 최신 구간 조회와 이전 대화 조회는 자동 연속 조회하지 않습니다.
 - 반환값은 `{ items, lastSequence, hasOlder }`입니다. 서버의 `meta.has_older`를 `hasOlder`로 전달해야 이전 대화 버튼이 표시됩니다.

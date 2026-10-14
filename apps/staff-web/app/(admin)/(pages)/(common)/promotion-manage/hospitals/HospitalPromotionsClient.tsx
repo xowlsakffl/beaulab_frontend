@@ -4,7 +4,7 @@ import { useImmediateListFilters } from "@/hooks/common/useImmediateListFilters"
 import React from "react";
 import { hasPermission } from "@beaulab/auth";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Button, SpinnerBlock } from "@beaulab/ui-admin";
+import { Button, SegmentedTabs, SpinnerBlock } from "@beaulab/ui-admin";
 import { PromotionFilterPanel } from "@/components/hospital-promotion/list/PromotionFilterPanel";
 import { ListBoard } from "@/components/common/ListBoard";
 import { PromotionDataTable, promotionRows } from "@/components/hospital-promotion/list/PromotionDataTable";
@@ -64,23 +64,14 @@ export default function HospitalPromotionsClient() {
 
   return (
     <div className="min-w-0 space-y-4">
-      <div className="flex flex-wrap items-center gap-2" aria-label="프로모션 진행상태">
-        {TABS.map((tab) => (
-          <Button
-            key={tab.value}
-            type="button"
-            variant={query.tab === tab.value ? "brand" : "outline"}
-            size="sm"
-            className="h-10 min-w-[88px] px-5"
-            aria-pressed={query.tab === tab.value}
-            onClick={() =>
-              setQuery((previous) => ({ ...previous, tab: tab.value, left_page: 1, right_page: 1, page: 1 }))
-            }
-          >
-            {tab.label}
-          </Button>
-        ))}
-      </div>
+      <SegmentedTabs
+        variant="brand"
+        size="lg"
+        className="w-fit"
+        items={TABS}
+        value={query.tab}
+        onValueChange={(tab) => setQuery((previous) => ({ ...previous, tab, left_page: 1, right_page: 1, page: 1 }))}
+      />
       <ListBoard>
         <PromotionFilterPanel
           filters={filters}

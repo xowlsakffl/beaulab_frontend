@@ -1,12 +1,22 @@
 "use client";
 
-import { ReactNode, useEffect, useMemo, useState } from "react";
+import { Fragment, ReactNode, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { hasPermission, hasAnyPermission } from "@beaulab/auth";
-import { ensureSession, getSession, subscribeStaffSession } from "@/lib/common/auth/session";
+import { ensureSession, getSession, refreshStaffSession, subscribeStaffSession } from "@/lib/common/auth/session";
+import {
+  ACCESS_DENIED_PATH,
+  STAFF_ACCESS_DENIED_EVENT,
+  isPageAccessDenied,
+  type StaffAccessDenied,
+} from "@/lib/common/auth/access-denied";
 import { usePathname, useRouter } from "next/navigation";
 import { StaffSession } from "@beaulab/types";
 import { SpinnerBlock } from "@beaulab/ui-admin";
-import { ADMIN_ROUTE_PERMISSION_RULES, resolveRoutePermissionRule } from "@/lib/common/routing/route-permissions";
+import {
+  ADMIN_ROUTE_PERMISSION_RULES,
+  canAccessRoute,
+  resolveRoutePermissionRule,
+} from "@/lib/common/routing/route-permissions";
 import { LoadErrorState } from "@/components/common/LoadErrorState";
 
 type GuardProps = {
@@ -18,6 +28,7 @@ type GuardProps = {
 export function Guard(props: GuardProps) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryAttempt, setRetryAttempt] = useState(0);
+  const [deniedPath, setDeniedPath] = useState<string | null>(null);
   const [{ session, isChecking }, setGuardState] = useState<{
     session: StaffSession | null;
     isChecking: boolean;
@@ -28,6 +39,7 @@ export function Guard(props: GuardProps) {
 
   const router = useRouter();
   const pathname = usePathname();
+  if (deniedPath !== null && deniedPath !== pathname) setDeniedPath(null);
 
   useEffect(
     () =>
@@ -50,8 +62,11 @@ export function Guard(props: GuardProps) {
   const canAccess = Boolean(
     session &&
     requiredPermissions &&
-    requiredPermissions.length > 0 &&
-    hasAnyPermission(session.auth, requiredPermissions),
+    canAccessRoute(session.auth?.permissions ?? [], {
+      path: pathname,
+      requiredPermissions,
+      allPermissions: routePermissionRule?.allPermissions,
+    }),
   );
 
   useEffect(() => {
@@ -69,14 +84,20 @@ export function Guard(props: GuardProps) {
         return;
       }
 
-      if (!requiredPermissions || requiredPermissions.length === 0) {
+      if (!requiredPermissions) {
         router.replace(props.unauthorizedRedirectPath ?? "/error-404");
         setGuardState({ session: resolvedSession, isChecking: false });
         return;
       }
 
-      if (!hasAnyPermission(resolvedSession.auth, requiredPermissions)) {
-        router.replace(props.unauthorizedRedirectPath ?? "/error-404");
+      if (
+        !canAccessRoute(resolvedSession.auth?.permissions ?? [], {
+          path: pathname,
+          requiredPermissions,
+          allPermissions: routePermissionRule?.allPermissions,
+        })
+      ) {
+        router.replace(props.unauthorizedRedirectPath ?? ACCESS_DENIED_PATH);
         setGuardState({ session: resolvedSession, isChecking: false });
         return;
       }
@@ -93,7 +114,45 @@ export function Guard(props: GuardProps) {
     return () => {
       isMounted = false;
     };
-  }, [isChecking, next, props.unauthorizedRedirectPath, requiredPermissions, retryAttempt, router, session]);
+  }, [
+    isChecking,
+    next,
+    pathname,
+    props.unauthorizedRedirectPath,
+    requiredPermissions,
+    routePermissionRule,
+    retryAttempt,
+    router,
+    session,
+  ]);
+
+  useEffect(() => {
+    let active = true;
+    const onDenied = (event: Event) => {
+      const detail = (event as CustomEvent<StaffAccessDenied>).detail;
+      if (detail.pagePath !== pathname) return;
+      const pageDenied = isPageAccessDenied(detail);
+      if (pageDenied) setDeniedPath(pathname);
+      void refreshStaffSession(true)
+        .catch(() => null)
+        .finally(() => {
+          if (active && pageDenied) router.replace(ACCESS_DENIED_PATH);
+        });
+    };
+    const refreshPermissions = () => {
+      if (document.visibilityState === "visible") void refreshStaffSession().catch(() => undefined);
+    };
+    refreshPermissions();
+    window.addEventListener(STAFF_ACCESS_DENIED_EVENT, onDenied);
+    window.addEventListener("focus", refreshPermissions);
+    const timer = window.setInterval(refreshPermissions, 60_000);
+    return () => {
+      active = false;
+      window.removeEventListener(STAFF_ACCESS_DENIED_EVENT, onDenied);
+      window.removeEventListener("focus", refreshPermissions);
+      window.clearInterval(timer);
+    };
+  }, [pathname, router]);
 
   if (loadError)
     return (
@@ -111,18 +170,23 @@ export function Guard(props: GuardProps) {
   }
   if (!session) return null;
   if (!canAccess) return null;
+  if (deniedPath === pathname) return null;
 
-  return props.children;
+  return (
+    <Fragment key={`${session.profile.id}:${[...(session.auth?.permissions ?? [])].sort().join("|")}`}>
+      {props.children}
+    </Fragment>
+  );
 }
 
 export function Can(props: { permission: string; children: ReactNode }) {
-  const session = getSession();
+  const session = useSyncExternalStore(subscribeStaffSession, getSession, () => null);
   if (!session?.auth) return null;
   return hasPermission(session.auth, props.permission) ? props.children : null;
 }
 
 export function CanAny(props: { permissions: string[]; children: ReactNode }) {
-  const session = getSession();
+  const session = useSyncExternalStore(subscribeStaffSession, getSession, () => null);
   if (!session?.auth) return null;
   return hasAnyPermission(session.auth, props.permissions) ? props.children : null;
 }

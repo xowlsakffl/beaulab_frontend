@@ -47,6 +47,8 @@ export type HospitalEventMedia = {
 };
 
 export type HospitalEventApiItem = {
+  topic_ids?: number[];
+  topics?: { id: number; code: string; name: string }[];
   id: number;
   hospital?: {
     id?: number | null;

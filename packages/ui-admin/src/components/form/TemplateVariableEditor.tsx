@@ -28,6 +28,7 @@ type TemplateVariableEditorProps = {
   value: TemplateMessagePart[];
   variables: TemplateVariableOption[];
   placeholder?: string;
+  ariaLabel?: string;
   disabled?: boolean;
   error?: boolean;
   hint?: string;
@@ -78,6 +79,7 @@ export function TemplateVariableEditor({
   value,
   variables,
   placeholder = "내용을 입력해 주세요.",
+  ariaLabel,
   disabled = false,
   error = false,
   hint,
@@ -103,6 +105,9 @@ export function TemplateVariableEditor({
     editorProps: {
       attributes: {
         id: id ?? "",
+        role: "textbox",
+        "aria-multiline": "true",
+        "aria-label": ariaLabel ?? placeholder,
         class: cn(
           "min-h-52 w-full px-4 py-3 text-sm leading-6 text-gray-800 focus:outline-none",
           "[&_p]:min-h-6 [&_p]:whitespace-pre-wrap",

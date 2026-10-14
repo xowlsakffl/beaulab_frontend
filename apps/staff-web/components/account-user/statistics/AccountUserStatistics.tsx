@@ -2,8 +2,18 @@
 
 import { useEffect, useState } from "react";
 import { SignupChannelLabel } from "../SignupChannelLabel";
-import { ArrowDownRight, ArrowUpRight, LineChartOne, SegmentedTabs, SpinnerBlock } from "@beaulab/ui-admin";
-import { DashboardSummary } from "@/components/common/DashboardSummary";
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  CalendarDays,
+  ChartNoAxesColumnIncreasing,
+  UserPlus,
+  Users,
+  LineChartOne,
+  SegmentedTabs,
+  SpinnerBlock,
+} from "@beaulab/ui-admin";
+import { SummaryCardsGrid, SummaryCountCard } from "@/components/common/SummaryCountCard";
 import { DashboardCard } from "@/components/common/DashboardCard";
 import { isApiSuccess } from "@beaulab/types";
 import { api } from "@/lib/common/api";
@@ -78,52 +88,59 @@ export default function AccountUserStatistics() {
   const cards = [
     {
       label: `오늘 방문자${date ? ` (${date})` : ""}`,
+      icon: ChartNoAxesColumnIncreasing,
       value: summary.data?.today_visits.value,
       percent: summary.data?.today_visits.change_percent,
       comparison: "어제 같은 시각 대비",
-      empty: summary.data && !summary.data.has_visits,
     },
     {
       label: "이번달 방문자",
+      icon: CalendarDays,
       value: summary.data?.month_visits.value,
       percent: summary.data?.month_visits.change_percent,
       comparison: "지난달 같은 기간 대비",
-      empty: summary.data && !summary.data.has_visits,
     },
     {
       label: "총 가입자 수",
+      icon: Users,
       value: summary.data?.total_members.value,
       increase: summary.data?.total_members.increase,
-      empty: summary.data && !summary.data.has_members,
     },
     {
       label: "오늘 신규 가입",
+      icon: UserPlus,
       value: summary.data?.today_signups.value,
       percent: summary.data?.today_signups.change_percent,
       comparison: "어제 같은 시각 대비",
-      empty: summary.data && !summary.data.has_members,
     },
   ];
   const channelItems = orderStatisticsChannels(channels.data?.items ?? []);
   const maxChannel = Math.max(1, ...channelItems.map((item) => item.count));
   return (
     <div className="min-w-0 space-y-4">
-      <DashboardSummary
-        label="회원 현황 요약"
-        loading={summary.loading}
-        items={cards.map((card) => ({
-          label: card.label,
-          value: card.empty ? "-" : (card.value?.toLocaleString("ko-KR") ?? "-"),
-          description: (
-            <div className="min-h-5">
+      <SummaryCardsGrid
+        variant="board"
+        aria-label="회원 현황 요약"
+        aria-busy={summary.loading}
+        className="grid-cols-4 rounded-lg border border-gray-200"
+      >
+        {cards.map((card) => (
+          <div key={card.label} className="min-w-0 bg-white">
+            <SummaryCountCard
+              layout="board"
+              label={card.label}
+              value={card.value ?? "-"}
+              icon={card.icon}
+              unit="명"
+              loading={summary.loading && !summary.data}
+            />
+            <div className="min-h-9 px-6 pb-4 pl-12">
               {summary.error ? (
                 <p role="alert" className="text-xs text-red-600">
                   조회하지 못했습니다.
                 </p>
               ) : summary.loading ? (
                 <span className="text-xs text-gray-400">불러오는 중</span>
-              ) : card.empty ? (
-                <p className="text-xs text-gray-500">데이터가 아직 없어요</p>
               ) : card.increase !== undefined ? (
                 <p
                   className={`flex items-center gap-1 text-xs ${card.increase > 0 ? "text-emerald-600" : "text-gray-500"}`}
@@ -135,9 +152,9 @@ export default function AccountUserStatistics() {
                 <Change value={card.percent ?? null} label={card.comparison ?? ""} />
               )}
             </div>
-          ),
-        }))}
-      />
+          </div>
+        ))}
+      </SummaryCardsGrid>
       <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)]">
         <DashboardCard
           title="방문자 추이"
@@ -151,8 +168,9 @@ export default function AccountUserStatistics() {
               ]}
               value={period}
               onValueChange={setPeriod}
-              className="w-[132px]"
-              tabClassName="h-9 px-3 py-1.5"
+              variant="brand"
+              size="sm"
+              className="w-28"
             />
           }
         >
@@ -230,7 +248,7 @@ export default function AccountUserStatistics() {
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-gray-100" aria-hidden="true">
                     <div
-                      className="h-full rounded-full bg-brand-600"
+                      className="h-full rounded-full bg-brand-500"
                       style={{ width: `${(item.count / maxChannel) * 100}%` }}
                     />
                   </div>

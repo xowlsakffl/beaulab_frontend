@@ -3,17 +3,10 @@
 import React from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { DateRange } from "react-day-picker";
-import {
-  InputField,
-  SlidersHorizontal,
-  RefreshCw,
-  Search,
-  CategoryBadgeList,
-  FormCheckbox,
-  MessagesSquare,
-} from "@beaulab/ui-admin";
+import { InputField, SlidersHorizontal, RefreshCw, Search, FormCheckbox, MessagesSquare } from "@beaulab/ui-admin";
 
 import { HospitalChatbotConsultationFilters } from "@/components/hospital-chatbot/consultations/HospitalChatbotConsultationFilters";
+import { FilterTabs } from "@/components/common/FilterTabs";
 import { HospitalChatbotConsultationList } from "@/components/hospital-chatbot/consultations/HospitalChatbotConsultationList";
 import { HospitalChatbotConversationPanel } from "@/components/hospital-chatbot/consultations/HospitalChatbotConversationPanel";
 import { useHospitalChatbotFeed } from "@/hooks/hospital-chatbot/useHospitalChatbotFeed";
@@ -190,24 +183,18 @@ export default function HospitalChatbotConsultationsPageClient() {
             />
           ) : null}
         </div>
-        <div className="flex flex-none flex-wrap items-center gap-1.5 px-4 pt-3 pb-1">
-          {MANAGE_TABS.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              aria-pressed={item.key === tab}
-              className="rounded-full outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-brand-300"
-              onClick={() => changeTab(item.key)}
-            >
-              <CategoryBadgeList
-                values={[`${item.label} ${error ? "-" : (meta?.status_counts?.[item.key] ?? "-")}`]}
-                primaryValues={
-                  item.key === tab ? [`${item.label} ${error ? "-" : (meta?.status_counts?.[item.key] ?? "-")}`] : []
-                }
-              />
-            </button>
-          ))}
-        </div>
+        <FilterTabs
+          ariaLabel="상담 상태"
+          busy={loading}
+          className="shrink-0 px-3 pt-2"
+          items={MANAGE_TABS.map((item) => ({
+            value: item.key,
+            label: item.label,
+            count: error ? "-" : (meta?.status_counts?.[item.key] ?? "-"),
+          }))}
+          value={tab}
+          onValueChange={changeTab}
+        />
         <div
           className="flex flex-none items-center gap-3 border-b border-gray-200 px-4 py-3"
           role="group"

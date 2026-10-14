@@ -6,7 +6,17 @@ import React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { hasPermission } from "@beaulab/auth";
 import { isApiSuccess } from "@beaulab/types";
-import { Button, Modal, ModalBody, ModalFooter, ModalHeader, ModalPanel, ModalTitle, Spinner } from "@beaulab/ui-admin";
+import {
+  Button,
+  Modal,
+  ModalBody,
+  ModalFooter,
+  ModalHeader,
+  ModalPanel,
+  ModalTitle,
+  Spinner,
+  SegmentedTabs,
+} from "@beaulab/ui-admin";
 import { ActionErrorBanner } from "@/components/common/ActionErrorBanner";
 import { getSession } from "@/lib/common/auth/session";
 import { api } from "@/lib/common/api";
@@ -168,72 +178,37 @@ function Board({
   };
   return (
     <div className="min-w-0 space-y-4">
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {GROUPS.map((tab) => (
-            <Button
-              key={tab.value}
-              type="button"
-              variant={group === tab.value ? "brand" : "outline"}
-              size="sm"
-              className="h-10 min-w-[100px] px-5"
-              aria-pressed={group === tab.value}
-              disabled={busy}
-              onClick={() => navigate({ group: tab.value, category_id: "", page: "1" })}
-            >
-              {tab.label}
-            </Button>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {SLOTS.map((value) => (
-            <Button
-              key={value}
-              type="button"
-              variant={slot === value ? "brand" : "outline"}
-              size="sm"
-              className="h-10 px-5"
-              aria-pressed={slot === value}
-              disabled={busy}
-              onClick={() => navigate({ slot: value, category_id: "", page: "1" })}
-            >
-              {slotLabel(group, value)}
-            </Button>
-          ))}
-        </div>
+      <div className="space-y-2">
+        <SegmentedTabs
+          variant="brand"
+          size="lg"
+          className="w-fit"
+          items={GROUPS.map((tab) => ({ ...tab, disabled: busy }))}
+          value={group}
+          onValueChange={(group) => navigate({ group, category_id: "", page: "1" })}
+        />
+        <SegmentedTabs
+          variant="brand"
+          size="lg"
+          className="w-fit"
+          items={SLOTS.map((value) => ({ value, label: slotLabel(group, value), disabled: busy }))}
+          value={slot}
+          onValueChange={(slot) => navigate({ slot, category_id: "", page: "1" })}
+        />
         {slot === "CATEGORY_BANNER" ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant={!invalidCategory && categoryId === undefined ? "brand" : "outline"}
-              size="sm"
-              className="h-10 w-[112px] px-1"
-              aria-pressed={!invalidCategory && categoryId === undefined}
-              disabled={busy || categories.loading}
-              onClick={() => navigate({ category_id: "", page: "1" })}
-            >
-              전체
-            </Button>
-            {categories.loading ? (
-              <Spinner className="size-5 text-brand-500" />
-            ) : roots.length ? (
-              roots.map((category) => (
-                <Button
-                  key={category.id}
-                  type="button"
-                  variant={categoryId === category.id ? "brand" : "outline"}
-                  size="sm"
-                  className="h-10 w-[112px] px-1"
-                  aria-pressed={categoryId === category.id}
-                  disabled={busy}
-                  onClick={() => navigate({ category_id: String(category.id), page: "1" })}
-                >
-                  {category.name}
-                </Button>
-              ))
-            ) : (
-              <p className="text-sm text-gray-500">등록된 대분류가 없습니다.</p>
-            )}
+          <div className="flex min-w-0 items-center gap-3">
+            <SegmentedTabs
+              variant="brand"
+              size="lg"
+              className="w-fit max-w-full"
+              items={[
+                { value: "", label: "전체", disabled: busy || categories.loading },
+                ...roots.map((category) => ({ value: String(category.id), label: category.name, disabled: busy })),
+              ]}
+              value={invalidCategory ? undefined : categoryId === undefined ? "" : String(categoryId)}
+              onValueChange={(category_id) => navigate({ category_id, page: "1" })}
+            />
+            {categories.loading ? <Spinner className="size-5 text-brand-500" /> : null}
           </div>
         ) : null}
       </div>

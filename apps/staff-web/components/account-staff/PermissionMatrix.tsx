@@ -1,7 +1,8 @@
 "use client";
 import React from "react";
-import { FormCheckbox } from "@beaulab/ui-admin";
+import { DataTable, FormCheckbox, type DataTableColumn } from "@beaulab/ui-admin";
 import type { PermissionItem } from "@/lib/account-staff/types";
+import { buildStaffPermissionCatalog } from "./permission-catalog";
 
 function GroupCheck({
   names,
@@ -19,6 +20,7 @@ function GroupCheck({
   const count = names.filter((name) => selected.has(name)).length;
   return (
     <FormCheckbox
+      size="sm"
       label={label}
       ariaLabel={label}
       labelClassName="text-xs font-medium text-gray-600"
@@ -31,7 +33,7 @@ function GroupCheck({
 }
 
 export function PermissionMatrix({
-  catalog,
+  catalog: sourceCatalog,
   value,
   onChange,
   disabled = false,
@@ -41,6 +43,7 @@ export function PermissionMatrix({
   onChange: (value: string[]) => void;
   disabled?: boolean;
 }) {
+  const catalog = React.useMemo(() => buildStaffPermissionCatalog(sourceCatalog), [sourceCatalog]);
   const groups = [...new Set(catalog.map((item) => item.group))];
   const [active, setActive] = React.useState(groups[0] ?? "");
   const group = groups.includes(active) ? active : groups[0];
@@ -53,9 +56,46 @@ export function PermissionMatrix({
     names.forEach((name) => (checked ? next.add(name) : next.delete(name)));
     onChange([...next]);
   };
+  const columns: DataTableColumn<string>[] = [
+    {
+      key: "menu",
+      header: "메뉴",
+      headerClassName: "min-w-32 px-3 py-3 text-left text-xs font-semibold text-gray-600",
+      cellClassName: "px-3 py-4 text-left align-middle text-xs font-medium text-gray-800",
+      render: (menu) => menu,
+    },
+    ...actions.map((action) => ({
+      key: action,
+      header: action,
+      headerClassName: "min-w-20 px-3 py-3 text-center text-xs font-semibold text-gray-600",
+      cellClassName: "px-3 py-4 text-center align-middle",
+      render: (menu: string) => {
+        const cells = items.filter((item) => item.menu === menu && item.action === action);
+        return cells.length ? (
+          <div className="flex items-center justify-center gap-2">
+            {cells.map((item) => (
+              <FormCheckbox
+                size="sm"
+                key={item.name}
+                ariaLabel={`${menu} ${action}`}
+                checked={selected.has(item.name)}
+                disabled={disabled}
+                onChange={(checked) => toggle([item.name], checked)}
+              />
+            ))}
+          </div>
+        ) : (
+          <span className="text-xs text-gray-300">-</span>
+        );
+      },
+    })),
+  ];
   return (
-    <div className="grid min-w-0 gap-4 md:grid-cols-[180px_minmax(0,1fr)]">
-      <nav aria-label="권한 메뉴 그룹" className="flex gap-1 overflow-x-auto md:flex-col md:overflow-visible">
+    <div className="grid min-w-0 grid-cols-[180px_minmax(0,1fr)] overflow-hidden rounded-b-xl border-t border-gray-200">
+      <nav aria-label="권한 메뉴 그룹" className="min-w-0 border-r border-gray-200 bg-gray-50/60">
+        <div className="flex min-h-10 items-center border-b border-gray-200 px-4 text-xs font-semibold text-gray-500">
+          업무
+        </div>
         {groups.map((name) => {
           const permissions = catalog.filter((item) => item.group === name);
           return (
@@ -64,10 +104,10 @@ export function PermissionMatrix({
               type="button"
               aria-current={group === name ? "page" : undefined}
               onClick={() => setActive(name)}
-              className={`flex shrink-0 items-center justify-between gap-3 rounded-md px-3 py-3 text-left text-sm ${group === name ? "bg-brand-50 font-semibold text-brand-600" : "text-gray-600 hover:bg-gray-50"}`}
+              className={`flex min-h-10 w-full items-center justify-between gap-3 border-b border-gray-200/70 px-4 py-3 text-left text-xs focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-inset ${group === name ? "bg-brand-50 font-semibold text-brand-600" : "text-gray-600 hover:bg-gray-100"}`}
             >
-              <span>{name}</span>
-              <span className="text-xs tabular-nums">
+              <span className="min-w-0 break-words">{name}</span>
+              <span className="shrink-0 text-[11px] tabular-nums">
                 {permissions.filter((item) => selected.has(item.name)).length}/{permissions.length}
               </span>
             </button>
@@ -75,7 +115,13 @@ export function PermissionMatrix({
         })}
       </nav>
       <div className="min-w-0">
-        <div className="mb-3 flex flex-wrap gap-x-5 gap-y-3 border-b border-gray-200 pb-4">
+        <div className="flex min-h-10 flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-4 py-2">
+          <h3 className="text-xs font-semibold text-gray-800">{group ?? "권한"}</h3>
+          <span className="text-[11px] text-gray-500 tabular-nums">
+            {items.filter((item) => selected.has(item.name)).length} / {items.length}
+          </span>
+        </div>
+        <div className="flex flex-wrap gap-x-5 gap-y-3 border-b border-gray-200 px-4 py-3">
           {actions.map((action) => (
             <GroupCheck
               key={action}
@@ -87,47 +133,16 @@ export function PermissionMatrix({
             />
           ))}
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-gray-100 text-theme-xs text-gray-600">
-                <th className="min-w-32 px-2 py-3 text-left font-semibold">메뉴</th>
-                {actions.map((action) => (
-                  <th key={action} className="min-w-20 px-2 py-3 text-center font-semibold">
-                    {action}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {menus.map((menu) => (
-                <tr key={menu} className="border-b border-gray-100">
-                  <th className="px-2 py-4 text-left text-theme-sm font-medium text-gray-800">{menu}</th>
-                  {actions.map((action) => {
-                    const cells = items.filter((item) => item.menu === menu && item.action === action);
-                    return (
-                      <td key={action} className="px-2 py-4 text-center">
-                        {cells.length ? (
-                          cells.map((item) => (
-                            <FormCheckbox
-                              key={item.name}
-                              ariaLabel={`${menu} ${action}`}
-                              checked={selected.has(item.name)}
-                              disabled={disabled}
-                              onChange={(checked) => toggle([item.name], checked)}
-                            />
-                          ))
-                        ) : (
-                          <span className="text-gray-300">-</span>
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          variant="embedded"
+          columns={columns}
+          rows={menus}
+          getRowKey={(menu) => menu}
+          getRowClassName={() => "last:border-b last:border-gray-200"}
+          tableClassName="w-full"
+          emptyText="설정할 권한이 없습니다."
+          emptyTextClassName="text-xs"
+        />
       </div>
     </div>
   );

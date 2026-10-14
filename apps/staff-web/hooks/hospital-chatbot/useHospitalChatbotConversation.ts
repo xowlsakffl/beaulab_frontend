@@ -6,6 +6,7 @@ import { isApiSuccess } from "@beaulab/types";
 import { useGlobalAlert } from "@beaulab/ui-admin";
 import { api, isApiRequestCanceledError } from "@/lib/common/api";
 import { getSession } from "@/lib/common/auth/session";
+import { useHospitalChatbotPermissions } from "./useHospitalChatbotPermissions";
 import { realtime } from "@/lib/common/realtime";
 import {
   lastSequenceOf,
@@ -48,6 +49,7 @@ export function useHospitalChatbotConversation({
   onLoaded,
 }: HospitalChatbotConversationPanelProps) {
   const { showAlert } = useGlobalAlert();
+  const { canProcess } = useHospitalChatbotPermissions();
 
   const [consultation, setConsultation] = React.useState<HospitalChatbotConsultationRow | null>(null);
   const [histories, setHistories] = React.useState<StatusHistoryApiItem[]>([]);
@@ -91,7 +93,7 @@ export function useHospitalChatbotConversation({
   }, []);
 
   const isAssigned = consultation !== null && consultation.assignedStaffId === currentStaffId;
-  const canSend = consultation?.status === "CONNECTED" && isAssigned;
+  const canSend = canProcess && consultation?.status === "CONNECTED" && isAssigned;
 
   const loadConsultation = React.useCallback(
     async (initial = false) => {
@@ -230,16 +232,8 @@ export function useHospitalChatbotConversation({
       setRealtimeReady(ready);
     });
 
-    channel.listen(".hospital-chatbot.message.created", (payload: { message?: HospitalChatbotMessageApiItem }) => {
-      if (!payload.message) return;
-
-      // 순번이 건너뛰면 중간이 빈 것이다. 붙이지 않고 서버에서 다시 맞춘다.
-      if (payload.message.sequence > lastSequenceRef.current + 1) {
-        void loadMessages().catch(ignoreRefreshFailure);
-        return;
-      }
-
-      acceptMessages([normalizeHospitalChatbotMessage(payload.message)]);
+    channel.listen(".hospital-chatbot.message.created", () => {
+      void loadMessages().catch(ignoreRefreshFailure);
     });
 
     channel.listen(".hospital-chatbot.consultation.changed", () => {
@@ -399,6 +393,7 @@ export function useHospitalChatbotConversation({
 
   const runAction = React.useCallback(
     async (action: "claim" | "end") => {
+      if (!canProcess || pending) return;
       setPending(true);
 
       try {
@@ -428,7 +423,7 @@ export function useHospitalChatbotConversation({
         onChanged?.();
       }
     },
-    [consultationId, loadConsultation, loadMessages, onChanged, showAlert],
+    [canProcess, pending, consultationId, loadConsultation, loadMessages, onChanged, showAlert],
   );
 
   return {
@@ -443,6 +438,7 @@ export function useHospitalChatbotConversation({
     pending,
     logRef,
     isAssigned,
+    canProcess,
     canSend,
     load,
     send,

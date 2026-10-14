@@ -1,8 +1,8 @@
 "use client";
 
 import React from "react";
-import { Button, CircleRemoveButton, ImagePlus, Label } from "@beaulab/ui-admin";
-import { AddCircleButton, AddCircleIcon } from "@/components/common/AddCircleButton";
+import { Button, CircleRemoveButton, ImagePlus, Label, UploadCloud } from "@beaulab/ui-admin";
+import { AddCircleButton } from "@/components/common/AddCircleButton";
 import type { MediaPreviewState } from "@/components/common/MediaPreviewModal";
 import { useObjectUrl } from "@beaulab/ui-admin/hooks";
 import {
@@ -162,7 +162,7 @@ function PhotoSlot({
           // eslint-disable-next-line @next/next/no-img-element -- shared local and persisted image preview
           <img src={url} alt={title} className={`h-full w-full ${onChange ? "object-contain" : "object-cover"}`} />
         ) : onChange ? (
-          <AddCircleIcon />
+          <UploadCloud className="size-7 text-gray-400" strokeWidth={1.5} aria-hidden />
         ) : null}
       </button>
       {labelVariant === "overlay" || onChange ? (

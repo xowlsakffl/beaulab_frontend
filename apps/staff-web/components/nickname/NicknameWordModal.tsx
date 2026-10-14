@@ -3,7 +3,6 @@
 import React from "react";
 import {
   Button,
-  FormTextArea,
   InputField,
   Label,
   Modal,
@@ -107,35 +106,22 @@ export function NicknameWordModal({ type, row, onClose, onSaved }: Props) {
         </ModalHeader>
         <ModalBody>
           <Label htmlFor={inputId}>단어</Label>
-          {row ? (
-            <InputField
-              id={inputId}
-              value={text}
-              onChange={(event) => changeText(event.target.value)}
-              maxLength={20}
-              disabled={saving}
-              error={!!error}
-              autoFocus
-            />
-          ) : (
-            <FormTextArea
-              id={inputId}
-              value={text}
-              onChange={changeText}
-              rows={5}
-              maxLength={10000}
-              disabled={saving}
-              error={!!error}
-              placeholder={type === "ADJECTIVE" ? "빛나는, 따뜻한, 맑은" : "하늘, 봄, 햇살"}
-              autoFocus
-            />
-          )}
+          <InputField
+            id={inputId}
+            value={text}
+            onChange={(event) => changeText(event.target.value)}
+            maxLength={row ? 20 : 10000}
+            disabled={saving}
+            error={!!error}
+            placeholder={type === "ADJECTIVE" ? "빛나는, 따뜻한, 맑은" : "하늘, 봄, 햇살"}
+            autoFocus
+          />
           {error && (
             <p role="alert" className="mt-2 text-sm text-error-500">
               {error}
             </p>
           )}
-          {!row && (
+          {!row && (checking || current) && (
             <div aria-live="polite" className="mt-4 min-h-6 text-xs text-gray-500">
               {checking ? (
                 "단어 확인 중..."
@@ -166,10 +152,10 @@ export function NicknameWordModal({ type, row, onClose, onSaved }: Props) {
           )}
         </ModalBody>
         <ModalFooter>
-          <Button variant="outline" disabled={saving} onClick={onClose}>
+          <Button size="sm" variant="outline" disabled={saving} onClick={onClose}>
             취소
           </Button>
-          <Button variant="brand" disabled={!canSave || saving || checking} onClick={() => void save()}>
+          <Button size="sm" variant="brand" disabled={!canSave || saving || checking} onClick={() => void save()}>
             {saving ? "저장 중..." : row ? "저장" : "등록"}
           </Button>
         </ModalFooter>

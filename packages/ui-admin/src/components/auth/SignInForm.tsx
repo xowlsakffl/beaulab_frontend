@@ -155,10 +155,12 @@ export function SignInForm({
                 type="button"
                 aria-label={showPassword ? "비밀번호 숨기기" : "비밀번호 보기"}
                 title={showPassword ? "비밀번호 숨기기" : "비밀번호 보기"}
+                aria-pressed={showPassword}
+                disabled={isSubmitting}
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute top-1/2 right-4 z-30 -translate-y-1/2 cursor-pointer"
+                className="absolute top-1/2 right-2 z-10 flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center text-gray-400 hover:text-gray-600 disabled:cursor-not-allowed"
               >
-                {showPassword ? <Eye className="" /> : <EyeOff className="" />}
+                {showPassword ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
               </button>
             </div>
             {finalErrorMessage ? (

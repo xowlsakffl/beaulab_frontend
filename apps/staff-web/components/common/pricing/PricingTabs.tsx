@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@beaulab/ui-admin";
+import { SegmentedTabs } from "@beaulab/ui-admin";
 
 export function PricingTabs<T extends string | number>({
   items,
@@ -14,20 +14,18 @@ export function PricingTabs<T extends string | number>({
   disabled: boolean;
 }) {
   return (
-    <div className="flex flex-wrap gap-2">
-      {items.map((item) => (
-        <Button
-          key={item.value}
-          size="sm"
-          variant={value === item.value ? "brand" : "outline"}
-          aria-pressed={value === item.value}
-          className="h-10 min-w-[100px] px-5"
-          disabled={disabled}
-          onClick={() => onChange(item.value)}
-        >
-          {item.label}
-        </Button>
-      ))}
+    <div className="min-w-0 overflow-x-auto">
+      <SegmentedTabs
+        variant="brand"
+        size="lg"
+        className="w-max"
+        items={items.map((item) => ({ ...item, value: String(item.value), disabled }))}
+        value={String(value)}
+        onValueChange={(next) => {
+          const item = items.find((item) => String(item.value) === next);
+          if (item) onChange(item.value);
+        }}
+      />
     </div>
   );
 }

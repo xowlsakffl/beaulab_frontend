@@ -14,6 +14,7 @@ import {
 
 import { useDoctorHospitalOptions } from "@/hooks/doctor/useDoctorHospitalOptions";
 import type { HospitalEventCachedCategoryItem } from "@/hooks/hospital-event/useHospitalEventCategorySelection";
+import { EventTopicPicker } from "./EventTopicPicker";
 import type { DoctorHospitalOption } from "@/lib/doctor/form";
 import { HOSPITAL_EVENT_CATEGORY_SECTIONS, type HospitalEventFormValues } from "@/lib/hospital-event/form";
 import type { VideoDoctorOption } from "@/lib/video/form";
@@ -125,6 +126,9 @@ export function HospitalPickerCard({
 }
 
 export function CategoryDoctorPickerCard({
+  topicIds,
+  topicError,
+  onTopicIdsChange,
   selectedIds,
   selectedItems,
   primaryCategoryId,
@@ -144,6 +148,9 @@ export function CategoryDoctorPickerCard({
   assignments,
   onSelectDoctor,
 }: {
+  topicIds: number[];
+  topicError?: string;
+  onTopicIdsChange: (ids: number[]) => void;
   selectedIds: number[];
   selectedItems: HospitalEventCachedCategoryItem[];
   primaryCategoryId: number | null;
@@ -232,6 +239,11 @@ export function CategoryDoctorPickerCard({
         }}
       />
 
+      {activeSectionKey === "promotion" && (
+        <div className="mt-5">
+          <EventTopicPicker value={topicIds} onChange={onTopicIdsChange} validationError={topicError} />
+        </div>
+      )}
       <div className="mt-6 border-t border-gray-200 pt-5">
         <h3 className="text-sm font-bold text-gray-900">의료진 선택</h3>
       </div>

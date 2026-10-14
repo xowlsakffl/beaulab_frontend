@@ -14,6 +14,11 @@ export const OTHER_PLACEMENTS = [
 ] as const;
 export const PLACEMENTS = [...MAIN_PLACEMENTS, ...OTHER_PLACEMENTS];
 export type Placement = (typeof PLACEMENTS)[number]["value"];
+export function bannerExposurePermission(placement: Placement, action: "show" | "create" | "update" | "delete") {
+  const scope = OTHER_PLACEMENTS.some((item) => item.value === placement) ? "other_exposure" : "banner_exposure";
+  return `beaulab.${scope}.${action}`;
+}
+
 export function placementOf(value: string | null): Placement {
   return PLACEMENTS.find((item) => item.value === value)?.value ?? "MAIN_POPUP";
 }

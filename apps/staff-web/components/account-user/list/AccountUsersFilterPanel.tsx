@@ -68,11 +68,11 @@ export function AccountUsersFilterPanel({
 
   return (
     <ListFilterPanel>
-      <form onSubmit={handleSubmit} className="staff-list-filter-layout">
-        <div role="group" aria-label="목록 필터" className="staff-list-filter-fields">
-          <div className="staff-filter-wide staff-filter-row w-[300px] max-w-full">
+      <form onSubmit={handleSubmit} className="staff-list-filter-layout staff-list-filter-layout-users">
+        <div role="group" aria-label="목록 필터" className="staff-list-filter-fields staff-list-filter-fields-users">
+          <div className="staff-filter-row">
             <span className={filterLabelClassName}>기간</span>
-            <div className="grid min-w-0 flex-1 grid-cols-[120px_minmax(0,1fr)] gap-2">
+            <div className="grid min-w-0 flex-1 grid-cols-[100px_minmax(0,1fr)] gap-2">
               <Select
                 aria-label="기간 기준"
                 value={draftFilters.dateType}
@@ -123,7 +123,7 @@ export function AccountUsersFilterPanel({
               />
             </div>
           </div>
-          <div className="staff-filter-wide staff-filter-row w-[360px] max-w-full">
+          <div className="staff-filter-row">
             <span className={filterLabelClassName}>경고횟수</span>
             <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
               <InputField

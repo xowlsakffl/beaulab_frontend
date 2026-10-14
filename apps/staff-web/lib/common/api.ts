@@ -1,5 +1,7 @@
 import { createClient, type ApiUnauthorizedContext } from "@beaulab/api-client/web";
 import { sessionStorage } from "@beaulab/auth";
+import type { ApiResponse } from "@beaulab/types";
+import { STAFF_ACCESS_DENIED_EVENT, type StaffAccessDenied } from "@/lib/common/auth/access-denied";
 import { invalidateListDataCache } from "@/lib/common/list-data-cache";
 import { invalidateRequestCaches } from "@/lib/common/request-cache";
 import { getMutationEffects } from "@/lib/common/mutation-effects";
@@ -57,12 +59,46 @@ const staffApi = createClient({
   onUnauthorized: redirectToLoginAfterUnauthorized,
 });
 
+function wrapAccessCheck<
+  Args extends [string, ...unknown[]],
+  Result extends ApiResponse<unknown> | { payload: ApiResponse<unknown> },
+>(request: (...args: Args) => Promise<Result>, method: string | ((args: Args) => string)) {
+  return async (...args: Args): Promise<Result> => {
+    const pagePath = typeof window === "undefined" ? null : window.location.pathname;
+    const session = sessionStorage.get("staff");
+    const result = await request(...args);
+    const payload: ApiResponse<unknown> = "success" in result ? result : result.payload;
+    if (
+      pagePath &&
+      session &&
+      session === sessionStorage.get("staff") &&
+      window.location.pathname === pagePath &&
+      !args[0].startsWith("/auth/") &&
+      args[0] !== "/profile" &&
+      !payload.success &&
+      payload.error.code === "FORBIDDEN"
+    ) {
+      window.dispatchEvent(
+        new CustomEvent<StaffAccessDenied>(STAFF_ACCESS_DENIED_EVENT, {
+          detail: { pagePath, apiPath: args[0], method: typeof method === "string" ? method : method(args) },
+        }),
+      );
+    }
+    return result;
+  };
+}
+
 export const api: typeof staffApi = {
   ...staffApi,
-  post: wrapMutation(staffApi.post) as typeof staffApi.post,
-  put: wrapMutation(staffApi.put) as typeof staffApi.put,
-  patch: wrapMutation(staffApi.patch) as typeof staffApi.patch,
-  delete: wrapMutation(staffApi.delete) as typeof staffApi.delete,
+  get: wrapAccessCheck(staffApi.get, "GET") as typeof staffApi.get,
+  post: wrapAccessCheck(wrapMutation(staffApi.post), "POST") as typeof staffApi.post,
+  put: wrapAccessCheck(wrapMutation(staffApi.put), "PUT") as typeof staffApi.put,
+  patch: wrapAccessCheck(wrapMutation(staffApi.patch), "PATCH") as typeof staffApi.patch,
+  delete: wrapAccessCheck(wrapMutation(staffApi.delete), "DELETE") as typeof staffApi.delete,
+  raw: wrapAccessCheck(staffApi.raw, (args) => (args[1]?.method ?? "GET").toUpperCase()) as typeof staffApi.raw,
+  rawWithResponse: wrapAccessCheck(staffApi.rawWithResponse, (args) =>
+    (args[1]?.method ?? "GET").toUpperCase(),
+  ) as typeof staffApi.rawWithResponse,
 };
 
 function parseContentDispositionFileName(headerValue: string | null): string | null {

@@ -88,6 +88,7 @@ export function HospitalChatbotConversationPanel({
     pending,
     logRef,
     isAssigned,
+    canProcess,
     canSend,
     load,
     send,
@@ -104,7 +105,12 @@ export function HospitalChatbotConversationPanel({
   } = useHospitalChatbotConversation({ consultationId, onChanged, onLoaded });
 
   const [repliesOpen, setRepliesOpen] = React.useState(false);
-  const { macros, loading: macrosLoading, error: macrosError, reload: reloadMacros } = useHospitalChatbotMacros();
+  const {
+    macros,
+    loading: macrosLoading,
+    error: macrosError,
+    reload: reloadMacros,
+  } = useHospitalChatbotMacros(canProcess);
   const [caret, setCaret] = React.useState(0);
   const [dismissedToken, setDismissedToken] = React.useState<string | null>(null);
   const [activeMacro, setActiveMacro] = React.useState(0);
@@ -193,7 +199,7 @@ export function HospitalChatbotConversationPanel({
           >
             <History className="size-5" />
           </button>
-          {consultation.status === "CONNECTED" && isAssigned ? (
+          {canProcess && consultation.status === "CONNECTED" && isAssigned ? (
             <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => void runAction("end")}>
               {pending ? "종료 중..." : "상담 종료"}
             </Button>
@@ -246,7 +252,7 @@ export function HospitalChatbotConversationPanel({
         ) : null}
         {messages.length === 0 ? (
           <div className="m-auto flex flex-col items-center gap-4 py-6">
-            {consultation.status === "WAITING" ? (
+            {canProcess && consultation.status === "WAITING" ? (
               <>
                 <Button
                   type="button"
@@ -368,133 +374,137 @@ export function HospitalChatbotConversationPanel({
         </ModalPanel>
       </Modal>
 
-      <div className="relative flex flex-none items-end gap-2 border-t border-gray-200 bg-white px-4 py-3">
-        <button
-          type="button"
-          aria-label="자주 쓰는 답변"
-          title="자주 쓰는 답변"
-          aria-expanded={showMacros}
-          disabled={!canSend || sending}
-          onClick={() => {
-            setRepliesOpen(!showMacros);
-            setDismissedToken(tokenKey);
-            setActiveMacro(0);
-          }}
-          className="flex size-11 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 disabled:opacity-40"
-        >
-          <MessageSquareText className="size-5" />
-        </button>
-        {showMacros ? (
-          <div
-            role="dialog"
+      {canProcess && (
+        <div className="relative flex flex-none items-end gap-2 border-t border-gray-200 bg-white px-4 py-3">
+          <button
+            type="button"
             aria-label="자주 쓰는 답변"
-            className="absolute right-4 bottom-full left-4 z-10 mb-2 max-h-64 overflow-y-auto rounded-lg border border-gray-200 bg-white p-2 shadow-lg"
+            title="자주 쓰는 답변"
+            aria-expanded={showMacros}
+            disabled={!canSend || sending}
+            onClick={() => {
+              setRepliesOpen(!showMacros);
+              setDismissedToken(tokenKey);
+              setActiveMacro(0);
+            }}
+            className="flex size-11 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 disabled:opacity-40"
+          >
+            <MessageSquareText className="size-5" />
+          </button>
+          {showMacros ? (
+            <div
+              role="dialog"
+              aria-label="자주 쓰는 답변"
+              className="absolute right-4 bottom-full left-4 z-10 mb-2 max-h-64 overflow-y-auto rounded-lg border border-gray-200 bg-white p-2 shadow-lg"
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  setRepliesOpen(false);
+                  setDismissedToken(tokenKey);
+                  composerRef.current?.focus();
+                }
+              }}
+            >
+              {macrosLoading ? (
+                <SpinnerBlock className="min-h-16" label="매크로 불러오는 중" />
+              ) : macrosError ? (
+                <div className="p-3 text-sm text-error-600">
+                  {macrosError}
+                  <button type="button" className="ml-2 underline" onClick={reloadMacros}>
+                    다시 시도
+                  </button>
+                </div>
+              ) : visibleMacros.length === 0 ? (
+                <p className="p-3 text-sm text-gray-400">등록된 매크로가 없습니다.</p>
+              ) : (
+                visibleMacros.map((reply, index) => (
+                  <button
+                    key={reply.shortcut}
+                    type="button"
+                    disabled={
+                      insertMacro(draft, reply.content, shortcutOpen ? token : null).length > MAX_MESSAGE_LENGTH
+                    }
+                    className={`block w-full rounded px-3 py-2 text-left hover:bg-gray-50 disabled:opacity-40 ${index === activeMacro ? "bg-gray-50" : ""}`}
+                    onClick={() => chooseMacro(reply)}
+                  >
+                    <span className="block text-sm font-medium text-gray-800">#{reply.shortcut}</span>
+                    <span className="mt-1 block text-xs leading-5 text-gray-500">{reply.content}</span>
+                  </button>
+                ))
+              )}
+            </div>
+          ) : null}
+          <textarea
+            ref={composerRef}
+            rows={1}
+            id="hospital-chatbot-message"
+            autoComplete="off"
+            value={draft}
+            maxLength={MAX_MESSAGE_LENGTH}
+            disabled={!canSend || sending}
+            placeholder={
+              consultation.status !== "CONNECTED"
+                ? "연결 중인 상담에서만 메시지를 보낼 수 있습니다."
+                : isAssigned
+                  ? "메시지를 입력하세요."
+                  : "담당 상담원만 메시지를 보낼 수 있습니다."
+            }
+            aria-label="상담 메시지 입력"
+            className="h-11 max-h-36 min-w-0 flex-1 resize-none rounded-lg border-0 bg-transparent px-2 py-3 text-sm placeholder:text-gray-400 focus:ring-2 focus:ring-brand-100 focus:outline-none disabled:text-gray-400"
+            onChange={(event) => {
+              setDraft(event.target.value);
+              setCaret(event.target.selectionStart);
+              setActiveMacro(0);
+              setDismissedToken(null);
+            }}
+            onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
             onKeyDown={(event) => {
-              if (event.key === "Escape") {
+              if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+              if (showMacros && event.key === "Escape") {
+                event.preventDefault();
                 setRepliesOpen(false);
                 setDismissedToken(tokenKey);
-                composerRef.current?.focus();
+                return;
               }
+              if (showMacros && !macrosLoading && !macrosError && visibleMacros.length > 0 && !event.shiftKey) {
+                if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                  event.preventDefault();
+                  setActiveMacro(
+                    (current) =>
+                      (current + (event.key === "ArrowDown" ? 1 : -1) + visibleMacros.length) % visibleMacros.length,
+                  );
+                  return;
+                }
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  chooseMacro(visibleMacros[Math.min(activeMacro, visibleMacros.length - 1)]);
+                  return;
+                }
+              }
+              if (showMacros && event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
+                return;
+              }
+              if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+              event.preventDefault();
+              void send();
             }}
+          />
+          <button
+            type="button"
+            title="전송"
+            aria-label="전송"
+            className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-white transition-colors hover:bg-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-40"
+            disabled={!canSend || sending || draft.trim() === ""}
+            onClick={() => void send()}
           >
-            {macrosLoading ? (
-              <SpinnerBlock className="min-h-16" label="매크로 불러오는 중" />
-            ) : macrosError ? (
-              <div className="p-3 text-sm text-error-600">
-                {macrosError}
-                <button type="button" className="ml-2 underline" onClick={reloadMacros}>
-                  다시 시도
-                </button>
-              </div>
-            ) : visibleMacros.length === 0 ? (
-              <p className="p-3 text-sm text-gray-400">등록된 매크로가 없습니다.</p>
+            {sending ? (
+              <Spinner className="text-white" label="전송 중" />
             ) : (
-              visibleMacros.map((reply, index) => (
-                <button
-                  key={reply.shortcut}
-                  type="button"
-                  disabled={insertMacro(draft, reply.content, shortcutOpen ? token : null).length > MAX_MESSAGE_LENGTH}
-                  className={`block w-full rounded px-3 py-2 text-left hover:bg-gray-50 disabled:opacity-40 ${index === activeMacro ? "bg-gray-50" : ""}`}
-                  onClick={() => chooseMacro(reply)}
-                >
-                  <span className="block text-sm font-medium text-gray-800">#{reply.shortcut}</span>
-                  <span className="mt-1 block text-xs leading-5 text-gray-500">{reply.content}</span>
-                </button>
-              ))
+              <Send aria-hidden="true" className="size-5" />
             )}
-          </div>
-        ) : null}
-        <textarea
-          ref={composerRef}
-          rows={1}
-          id="hospital-chatbot-message"
-          autoComplete="off"
-          value={draft}
-          maxLength={MAX_MESSAGE_LENGTH}
-          disabled={!canSend || sending}
-          placeholder={
-            consultation.status !== "CONNECTED"
-              ? "연결 중인 상담에서만 메시지를 보낼 수 있습니다."
-              : isAssigned
-                ? "메시지를 입력하세요."
-                : "담당 상담원만 메시지를 보낼 수 있습니다."
-          }
-          aria-label="상담 메시지 입력"
-          className="h-11 max-h-36 min-w-0 flex-1 resize-none rounded-lg border-0 bg-transparent px-2 py-3 text-sm placeholder:text-gray-400 focus:ring-2 focus:ring-brand-100 focus:outline-none disabled:text-gray-400"
-          onChange={(event) => {
-            setDraft(event.target.value);
-            setCaret(event.target.selectionStart);
-            setActiveMacro(0);
-            setDismissedToken(null);
-          }}
-          onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
-          onKeyDown={(event) => {
-            if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
-            if (showMacros && event.key === "Escape") {
-              event.preventDefault();
-              setRepliesOpen(false);
-              setDismissedToken(tokenKey);
-              return;
-            }
-            if (showMacros && !macrosLoading && !macrosError && visibleMacros.length > 0 && !event.shiftKey) {
-              if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-                event.preventDefault();
-                setActiveMacro(
-                  (current) =>
-                    (current + (event.key === "ArrowDown" ? 1 : -1) + visibleMacros.length) % visibleMacros.length,
-                );
-                return;
-              }
-              if (event.key === "Enter") {
-                event.preventDefault();
-                chooseMacro(visibleMacros[Math.min(activeMacro, visibleMacros.length - 1)]);
-                return;
-              }
-            }
-            if (showMacros && event.key === "Enter" && !event.shiftKey) {
-              event.preventDefault();
-              return;
-            }
-            if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
-            event.preventDefault();
-            void send();
-          }}
-        />
-        <button
-          type="button"
-          title="전송"
-          aria-label="전송"
-          className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-white transition-colors hover:bg-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-40"
-          disabled={!canSend || sending || draft.trim() === ""}
-          onClick={() => void send()}
-        >
-          {sending ? (
-            <Spinner className="text-white" label="전송 중" />
-          ) : (
-            <Send aria-hidden="true" className="size-5" />
-          )}
-        </button>
-      </div>
+          </button>
+        </div>
+      )}
     </div>
   );
 }

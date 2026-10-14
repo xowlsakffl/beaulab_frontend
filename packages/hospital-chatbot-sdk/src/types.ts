@@ -171,6 +171,7 @@ export type HospitalChatbotConfig = {
   subscribeConsultation?: (context: {
     consultationId: number;
     onMessage: (message: HospitalChatbotMessage) => void;
+    onInvalidated?: () => void;
     onConnectionChange?: (ready: boolean) => void;
     onConsultationChanged: (consultation: HospitalChatbotConsultation) => void;
   }) => () => void;

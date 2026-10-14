@@ -1,5 +1,6 @@
 "use client";
 import { useImmediateListFilters } from "@/hooks/common/useImmediateListFilters";
+import { cycleTableSort } from "@/lib/common/sort";
 import { ListBoard } from "@/components/common/ListBoard";
 import React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -10,6 +11,7 @@ import {
   DataTable,
   DataTableSortHeader,
   StatusValueBadge,
+  SegmentedTabs,
   Modal,
   ModalPanel,
   ModalHeader,
@@ -91,12 +93,15 @@ export function StaffList() {
   });
   const returnTo = `${STAFF_BASE}?${queryString}`;
   const sort = (field: string) =>
-    setQuery((current) => ({
-      ...current,
-      page: 1,
-      sort: field,
-      direction: current.sort === field && current.direction === "asc" ? "desc" : "asc",
-    }));
+    setQuery((current) => {
+      const fallback = { field: "created_at", direction: "desc" as const, enabled: false };
+      const next = cycleTableSort(
+        { field: current.sort ?? fallback.field, direction: current.direction, enabled: Boolean(current.sort) },
+        field,
+        fallback,
+      );
+      return { ...current, page: 1, sort: next.enabled ? next.field : undefined, direction: next.direction };
+    });
   const columns: DataTableColumn<StaffRow>[] = [
     ...(
       [
@@ -114,8 +119,8 @@ export function StaffList() {
       ] as const
     ).map(([key, label]) => ({
       key,
-      headerClassName: "px-2 py-3 text-left text-theme-xs font-semibold text-gray-600 whitespace-nowrap",
-      cellClassName: "px-2 py-4 text-start align-top",
+      headerClassName: "px-3 py-3 text-left text-theme-xs font-semibold text-gray-600 whitespace-nowrap",
+      cellClassName: "px-3 py-4 text-start align-middle",
       header: ["id", "name", "created_at", "updated_at"].includes(key) ? (
         <DataTableSortHeader
           label={label}
@@ -143,8 +148,8 @@ export function StaffList() {
     {
       key: "manage",
       header: "관리",
-      headerClassName: "px-2 py-3 text-left text-theme-xs font-semibold text-gray-600",
-      cellClassName: "px-2 py-4 text-start align-top",
+      headerClassName: "px-3 py-3 text-left text-theme-xs font-semibold text-gray-600",
+      cellClassName: "px-3 py-4 text-start align-middle",
       render: (row) =>
         canDelete && (
           <DeleteIconButton
@@ -181,24 +186,17 @@ export function StaffList() {
   }
   return (
     <div className="min-w-0 space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        {[
+      <SegmentedTabs
+        variant="brand"
+        size="lg"
+        className="w-[360px] max-w-full"
+        value={tab}
+        onValueChange={setTab}
+        items={[
           { value: "list", label: "직원 목록" },
           { value: "roles", label: "역할별 기본권한 설정" },
-        ].map((item) => (
-          <Button
-            key={item.value}
-            type="button"
-            variant={tab === item.value ? "brand" : "outline"}
-            size="sm"
-            className="h-10 min-w-[100px] px-5"
-            aria-pressed={tab === item.value}
-            onClick={() => setTab(item.value)}
-          >
-            {item.label}
-          </Button>
-        ))}
-      </div>
+        ]}
+      />
       {tab === "roles" ? (
         <StaffTemplates />
       ) : (
@@ -256,10 +254,10 @@ export function StaffList() {
             )}
           </ModalBody>
           <ModalFooter>
-            <Button variant="outline" disabled={busy} onClick={() => setDeleting(null)}>
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => setDeleting(null)}>
               취소
             </Button>
-            <Button variant="brand" disabled={busy} onClick={() => void remove()}>
+            <Button size="sm" variant="brand" disabled={busy} onClick={() => void remove()}>
               삭제
             </Button>
           </ModalFooter>

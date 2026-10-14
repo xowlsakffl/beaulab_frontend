@@ -186,7 +186,7 @@ export const CATEGORY_SECTIONS: CategorySelectorSection[] = [
   {
     key: "medical-subject",
     label: "진료과목",
-    domain: CATEGORY_DOMAINS.HOSPITAL_MEDICAL,
+    domain: CATEGORY_DOMAINS.HOSPITAL_SUBJECT,
     usage: CATEGORY_USAGES.HOSPITAL_SUBJECT,
     searchPlaceholder: "진료과목명을 입력해주세요. (ex. 눈, 피부)",
   },

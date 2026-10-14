@@ -77,16 +77,18 @@ export function SummaryCountCard({
 
   if (layout === "center") {
     const centerClassName = onClick
-      ? `rounded-lg border px-4 py-3 text-center transition-colors ${
-          pressed ? "border-brand-300 bg-brand-50" : "border-gray-300 hover:border-brand-300 hover:bg-brand-50"
+      ? `w-full min-w-0 rounded-lg border px-2 py-3 text-center transition-colors focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none ${
+          pressed
+            ? "border-brand-300 bg-brand-50"
+            : "border-gray-200 bg-gray-50/50 hover:border-brand-300 hover:bg-brand-50"
         }`
-      : "rounded-lg border border-gray-300 px-4 py-3 text-center";
+      : "w-full min-w-0 rounded-lg border border-gray-200 bg-gray-50/50 px-2 py-3 text-center";
 
     if (onClick) {
       return (
         <button type="button" onClick={onClick} aria-pressed={pressed} className={centerClassName}>
           <p className={summaryLabelClassName}>{label}</p>
-          <p className="mt-1 text-base font-semibold text-gray-900">
+          <p className="mt-2 text-base font-semibold break-words text-gray-900 tabular-nums">
             {displayValue}
             {unit}
           </p>
@@ -97,7 +99,7 @@ export function SummaryCountCard({
     return (
       <div className={centerClassName}>
         <p className={summaryLabelClassName}>{label}</p>
-        <p className="mt-1 text-base font-semibold text-gray-900">
+        <p className="mt-2 text-base font-semibold break-words text-gray-900 tabular-nums">
           {displayValue}
           {unit}
         </p>

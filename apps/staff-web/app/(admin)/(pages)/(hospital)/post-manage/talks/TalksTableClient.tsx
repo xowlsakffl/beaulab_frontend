@@ -232,7 +232,7 @@ export default function TalksTableClient() {
       void (activeBoard === "comments" ? refreshComments : refreshTalks)(true);
     },
   });
-  const error = actionError || (activeBoard === "comments" ? commentError : talkError);
+  const error = activeBoard === "comments" ? commentError : talkError;
 
   React.useEffect(() => {
     let cancelled = false;
@@ -703,6 +703,7 @@ export default function TalksTableClient() {
           isOpen={Boolean(pendingVisibilityChange)}
           status={pendingVisibilityChange?.status}
           message={pendingVisibilityMessage}
+          error={actionError}
           hiddenReasonValue={pendingVisibilityChange?.hiddenReason ?? ""}
           updating={pendingVisibilityUpdating}
           reasonInputId="visibility-hidden-reason"

@@ -3,19 +3,28 @@
 import { ApexChart as ReactApexChart } from "./ApexChart";
 import type { ApexOptions } from "apexcharts";
 
+type LineChartOneProps = {
+  categories: string[];
+  tooltipLabels?: string[];
+  height?: number;
+  colors?: string[];
+  valueFormatter?: (value: number) => string;
+} & (
+  | { values: number[]; name: string; series?: never }
+  | { series: { name: string; data: number[] }[]; values?: never; name?: never }
+);
+
 export function LineChartOne({
   categories,
   tooltipLabels,
   values,
   name,
+  series,
   height = 310,
-}: {
-  categories: string[];
-  tooltipLabels?: string[];
-  values: number[];
-  name: string;
-  height?: number;
-}) {
+  colors = ["#F580AB"],
+  valueFormatter = (value) => `${value.toLocaleString("ko-KR")}명`,
+}: LineChartOneProps) {
+  const chartSeries = series !== undefined ? series : [{ name, data: values }];
   const options: ApexOptions = {
     chart: {
       type: "line",
@@ -26,11 +35,11 @@ export function LineChartOne({
       animations: { enabled: false },
       fontFamily: "inherit",
     },
-    colors: ["#F580AB"],
+    colors,
     dataLabels: { enabled: false },
     stroke: { curve: "straight", width: 2 },
     fill: { type: "gradient", gradient: { opacityFrom: 0.55, opacityTo: 0 } },
-    markers: { size: 0, strokeColors: "#fff", strokeWidth: 2, hover: { size: 6 } },
+    markers: { size: categories.length === 1 ? 4 : 0, strokeColors: "#fff", strokeWidth: 2, hover: { size: 6 } },
     grid: { xaxis: { lines: { show: false } }, yaxis: { lines: { show: true } } },
     xaxis: {
       type: "category",
@@ -54,13 +63,13 @@ export function LineChartOne({
       x: {
         formatter: (_, context) => tooltipLabels?.[context.dataPointIndex] ?? categories[context.dataPointIndex] ?? "",
       },
-      y: { formatter: (value) => `${value.toLocaleString("ko-KR")}명` },
+      y: { formatter: valueFormatter },
     },
     legend: { show: false, position: "top", horizontalAlign: "left" },
   };
   return (
     <div className="min-w-0" style={{ height }}>
-      <ReactApexChart options={options} series={[{ name, data: values }]} type="area" height={height} width="100%" />
+      <ReactApexChart options={options} series={chartSeries} type="area" height={height} width="100%" />
     </div>
   );
 }

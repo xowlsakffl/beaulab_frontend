@@ -1,4 +1,5 @@
-import { CategoryBadgeList, Spinner } from "@beaulab/ui-admin";
+import { Spinner } from "@beaulab/ui-admin";
+import { FilterTabs } from "@/components/common/FilterTabs";
 
 import type { HospitalChatbotQnaTreeItem } from "@/lib/hospital-chatbot/qna";
 
@@ -12,25 +13,19 @@ type Props = {
 };
 
 export function HospitalChatbotQnaRootFilter({ items, selectedId, loading, error, onSelect, onRetry }: Props) {
-  const options = [{ id: null, question: "전체" }, ...items.filter((item) => item.parent_id == null)];
+  const options = [
+    { value: "all", label: "전체" },
+    ...items.filter((item) => item.parent_id == null).map((item) => ({ value: String(item.id), label: item.question })),
+  ];
   return (
-    <div
-      role="group"
-      aria-label="Q&A 대분류"
-      aria-busy={loading}
-      className="flex min-w-0 flex-wrap items-center gap-1.5"
-    >
-      {options.map((item) => (
-        <button
-          key={item.id ?? "all"}
-          type="button"
-          aria-pressed={selectedId === item.id}
-          className="max-w-full rounded-full outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-brand-300"
-          onClick={() => onSelect(item.id)}
-        >
-          <CategoryBadgeList values={[item.question]} primaryValues={selectedId === item.id ? [item.question] : []} />
-        </button>
-      ))}
+    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+      <FilterTabs
+        ariaLabel="Q&A 대분류"
+        busy={loading}
+        items={options}
+        value={selectedId === null ? "all" : String(selectedId)}
+        onValueChange={(value) => onSelect(value === "all" ? null : Number(value))}
+      />
       {loading && <Spinner className="size-4 text-brand-500" label="대분류 불러오는 중" />}
       {error && (
         <span role="alert" className="text-sm text-error-600">

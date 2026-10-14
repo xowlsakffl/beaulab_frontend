@@ -5,11 +5,10 @@ import React from "react";
 import { ListBoard } from "@/components/common/ListBoard";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
-  ArrowLeft,
-  ArrowRight,
+  StatusValueBadge,
   Button,
   DataTable,
-  RefreshCw,
+  Pagination,
   SegmentedTabs,
   Settings,
   type DataTableColumn,
@@ -68,46 +67,51 @@ export function NotificationsPage() {
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SegmentedTabs
+          variant="brand"
+          size="lg"
           items={NOTIFICATION_TABS}
           value={query.status}
           onValueChange={(status) => apply({ ...query, status })}
-          className="w-56"
+          className="w-max"
         />
-        <div className="flex items-center gap-2">
-          <NotificationReadAllButton />
-          <Button
-            variant="outline"
-            size="icon"
-            title="알림 수신 설정"
-            aria-label="알림 수신 설정"
-            onClick={() => {
-              reloadPreferences();
-              setSettingsOpen(true);
-            }}
-          >
-            <Settings />
-          </Button>
-        </div>
       </div>
       <ListBoard>
-        <NotificationFilters
-          draft={draft}
-          types={inbox?.types ?? []}
-          onChange={setDraft}
-          onReset={() => apply({ ...EMPTY_NOTIFICATION_QUERY, status: query.status })}
-        />
         <NotificationResults
-          key={queryString}
-          query={query}
-          canGoBack={previousCursors.length > 0}
-          onNext={(cursor) => {
-            setPreviousCursors((current) => [...current, query.cursor]);
-            setQuery((current) => ({ ...current, cursor }));
+          filters={{
+            draft,
+            types: inbox?.types ?? [],
+            onChange: setDraft,
+            onReset: () => apply({ ...EMPTY_NOTIFICATION_QUERY, status: query.status }),
+            actions: (
+              <>
+                <NotificationReadAllButton />
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="size-8 rounded-md p-0"
+                  title="알림 수신 설정"
+                  aria-label="알림 수신 설정"
+                  onClick={() => {
+                    void reloadPreferences();
+                    setSettingsOpen(true);
+                  }}
+                >
+                  <Settings className="size-4" />
+                </Button>
+              </>
+            ),
           }}
-          onPrevious={() => {
-            const cursor = previousCursors.at(-1);
+          query={query}
+          currentPage={previousCursors.length + 1}
+          onPageChange={(page, nextCursor) => {
+            if (page === previousCursors.length + 2 && nextCursor) {
+              setPreviousCursors((current) => [...current, query.cursor]);
+              setQuery((current) => ({ ...current, cursor: nextCursor }));
+              return;
+            }
+            const cursor = previousCursors[page - 1];
             if (cursor === undefined) return;
-            setPreviousCursors((current) => current.slice(0, -1));
+            setPreviousCursors((current) => current.slice(0, page - 1));
             setQuery((current) => ({ ...current, cursor }));
           }}
           onFirst={() => {
@@ -133,29 +137,29 @@ function NotificationQuerySync({
   return null;
 }
 
-const cellClassName = "px-4 py-4 align-middle text-sm text-gray-700";
+const cellClassName = "px-3 py-3 align-middle text-theme-sm text-gray-700";
+const headerClassName = "px-3 py-3 text-left text-theme-xs font-semibold text-gray-600";
 const columns: DataTableColumn<StaffNotification>[] = [
   {
     key: "read",
     header: "상태",
-    headerClassName: "w-24 px-4 py-3 text-left text-xs font-semibold text-gray-600",
+    headerClassName: `${headerClassName} w-28`,
     cellClassName,
     render: (row) => (
-      <span className={row.readAt ? "text-gray-400" : "font-medium text-brand-600"}>
-        {row.readAt ? "읽음" : "안읽음"}
-      </span>
+      <StatusValueBadge size="sm" color={row.readAt ? "gray" : "primary"} label={row.readAt ? "읽음" : "안읽음"} />
     ),
   },
   {
     key: "type",
     header: "유형",
-    headerClassName: "w-44 px-4 py-3 text-left text-xs font-semibold text-gray-600",
+    headerClassName: `${headerClassName} w-44`,
     cellClassName,
     render: (row) => <span className="break-words">{row.typeLabel}</span>,
   },
   {
     key: "content",
     header: "알림",
+    headerClassName,
     cellClassName,
     render: (row) => (
       <div className="min-w-0 space-y-1">
@@ -171,10 +175,10 @@ const columns: DataTableColumn<StaffNotification>[] = [
   {
     key: "date",
     header: "최근 수신일",
-    headerClassName: "w-48 px-4 py-3 text-left text-xs font-semibold text-gray-600",
+    headerClassName: `${headerClassName} w-44`,
     cellClassName,
     render: (row) => (
-      <time dateTime={row.lastReceivedAt} className="text-xs text-gray-500">
+      <time dateTime={row.lastReceivedAt} className="whitespace-nowrap text-gray-500">
         {formatNotificationDate(row.lastReceivedAt)}
       </time>
     ),
@@ -182,80 +186,56 @@ const columns: DataTableColumn<StaffNotification>[] = [
 ];
 
 function NotificationResults({
+  filters,
   query,
-  canGoBack,
-  onNext,
-  onPrevious,
+  currentPage,
+  onPageChange,
   onFirst,
 }: {
+  filters: React.ComponentProps<typeof NotificationFilters>;
   query: NotificationQuery;
-  canGoBack: boolean;
-  onNext: (cursor: string) => void;
-  onPrevious: () => void;
+  currentPage: number;
+  onPageChange: (page: number, nextCursor: string | null) => void;
   onFirst: () => void;
 }) {
   const { staffId, busy, openNotification } = useStaffNotifications();
-  const { rows, meta, loading, refreshing, error, fetchList } = useListData({
+  const { rows, meta, loading, refreshing, error } = useListData({
     cacheNamespace: `notifications:${staffId}:page`,
     query,
     fetchRows: notificationApi.getList,
     errorMessage: "알림 목록을 불러오지 못했습니다.",
   });
   const disabled = loading || refreshing || busy;
+  // 전체 건수 대신 이미 조회한 페이지와 서버가 확인한 다음 페이지까지만 이동한다.
+  const availablePages = currentPage + (!error && meta?.nextCursor ? 1 : 0);
   React.useEffect(() => {
     if (query.cursor && error === NOTIFICATION_CURSOR_EXPIRED_MESSAGE) onFirst();
   }, [error, query.cursor, onFirst]);
   return (
-    <DataTable
-      rows={rows}
-      columns={columns}
-      getRowKey={(row) => row.id}
-      tableClassName="w-full table-fixed"
-      loading={loading}
-      refreshing={refreshing}
-      error={error}
-      emptyText="조건에 맞는 알림이 없습니다."
-      title="알림 목록"
-      rightActions={
-        <Button
-          variant="ghost"
-          size="icon"
-          title="알림 새로고침"
-          aria-label="알림 새로고침"
-          disabled={disabled}
-          onClick={() => void fetchList(true)}
-        >
-          <RefreshCw className={refreshing ? "animate-spin" : ""} />
-        </Button>
-      }
-      onRowClick={(row) => void openNotification(row)}
-      isRowClickable={() => !disabled}
-      getRowClassName={(row) => (row.readAt ? undefined : "bg-brand-50/30")}
-      footerLeft={
-        query.cursor ? (
-          <Button variant="ghost" size="sm" disabled={disabled} onClick={onFirst}>
-            처음으로
-          </Button>
-        ) : null
-      }
-      footerCenter={
-        <div className="flex items-center gap-2">
-          <Button variant="outline" disabled={disabled || !canGoBack} onClick={onPrevious}>
-            <ArrowLeft />
-            이전
-          </Button>
-          <Button
-            variant="outline"
-            disabled={disabled || !!error || !meta?.nextCursor}
-            onClick={() => {
-              if (meta?.nextCursor) onNext(meta.nextCursor);
-            }}
-          >
-            다음
-            <ArrowRight />
-          </Button>
-        </div>
-      }
-    />
+    <>
+      <NotificationFilters {...filters} />
+      <DataTable
+        rows={rows}
+        columns={columns}
+        getRowKey={(row) => row.id}
+        tableClassName="w-full table-fixed"
+        loading={loading}
+        loadingVariant="spinner"
+        refreshing={refreshing}
+        error={error}
+        emptyText="조건에 맞는 알림이 없습니다."
+        onRowClick={(row) => void openNotification(row)}
+        isRowClickable={() => !disabled}
+        getRowClassName={(row) => (row.readAt ? undefined : "bg-brand-50/30")}
+        footerCenter={
+          <Pagination
+            currentPage={currentPage}
+            totalPages={availablePages}
+            onPageChange={(page) => onPageChange(page, meta?.nextCursor ?? null)}
+            disabled={disabled}
+          />
+        }
+      />
+    </>
   );
 }

@@ -1,7 +1,10 @@
+import type { BadgeColor } from "@beaulab/ui-admin";
+
 export const CONSULTATION_PATH = "/customer-db-manage/consultations";
 export const CONSULTATION_PERMISSIONS = {
   show: "beaulab.remote_consultation.show",
-  approve: "beaulab.remote_consultation.approve",
+  statusUpdate: "beaulab.remote_consultation.approve",
+  assign: "beaulab.remote_consultation.assign",
 } as const;
 export type Category = { id: number; name: string };
 export type ConsultationImage = {
@@ -23,6 +26,13 @@ export type ConsultationRow = {
   answer_count: number;
   assigned_count: number;
 };
+
+export function consultationApprovalStatusColor(status: ConsultationRow["approval_status"]): BadgeColor {
+  if (status === "APPROVED") return "success";
+  if (status === "REJECTED") return "error";
+  if (status === "REVIEWING") return "warning";
+  return "info";
+}
 export type Quote = {
   id: number;
   hospital_id: number;

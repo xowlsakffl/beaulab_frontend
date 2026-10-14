@@ -28,6 +28,7 @@ import {
   type DataTableColumn,
 } from "@beaulab/ui-admin";
 import { useListData } from "@/hooks/common/useListData";
+import { formatKoreaDate } from "@/lib/common/date-time";
 import { errorMessage, fetchWords, mutateWords } from "@/lib/harmful-word/api";
 import { MODES, SCOPES, STATUSES, type WordQuery, type WordRow } from "@/lib/harmful-word/types";
 import { HarmfulWordModal } from "./HarmfulWordModal";
@@ -81,12 +82,6 @@ function MultiFilter({
 const emptyQuery: WordQuery = { q: "", scopes: [], statuses: [], page: 1 };
 const header = "px-3 py-3 text-left text-theme-xs font-semibold text-gray-600";
 const cell = "px-3 py-4 text-start align-middle text-theme-sm text-gray-700";
-const dateFormatter = new Intl.DateTimeFormat("ko-KR", {
-  timeZone: "Asia/Seoul",
-  year: "2-digit",
-  month: "2-digit",
-  day: "2-digit",
-});
 
 export function HarmfulWordsPage() {
   const [query, setQuery] = React.useState<WordQuery>(emptyQuery);
@@ -257,7 +252,7 @@ export function HarmfulWordsPage() {
       header: "최근 수정일",
       headerClassName: `${header} w-32`,
       cellClassName: `${cell} whitespace-nowrap text-gray-500`,
-      render: (row) => dateFormatter.format(new Date(row.updated_at)),
+      render: (row) => formatKoreaDate(row.updated_at),
     },
     ...(canManage
       ? [
@@ -287,7 +282,7 @@ export function HarmfulWordsPage() {
     <section className="min-w-0 space-y-4" aria-label="금지어 설정">
       <ListBoard>
         <ListFilterPanel>
-          <div className="staff-list-filter-layout">
+          <div className="staff-list-filter-layout [--list-search-width:560px]">
             <div className="staff-list-filter-fields">
               <div className="staff-filter-row w-[210px]">
                 <span className="staff-filter-inline-label">적용 영역</span>
@@ -349,6 +344,10 @@ export function HarmfulWordsPage() {
                   금지어 등록
                 </Button>
               )}
+              <Button variant="outline" size="filter" onClick={() => setCheckOpen(true)}>
+                <ScanText className="size-4" />
+                문장 검사
+              </Button>
             </div>
           </div>
         </ListFilterPanel>
@@ -360,47 +359,39 @@ export function HarmfulWordsPage() {
 
         <DataTable
           toolbar={
-            <div className="flex min-h-9 flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-sm text-gray-600">
-                {selected.length > 0 && (
-                  <>
-                    <span className="mr-1 text-sm text-gray-500">{selected.length}개 선택</span>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="h-8 px-3"
-                      disabled={disabled}
-                      onClick={() => void mutate("enable", selected)}
-                    >
-                      사용
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="h-8 px-3"
-                      disabled={disabled}
-                      onClick={() => void mutate("disable", selected)}
-                    >
-                      미사용
-                    </Button>
-                    <DeleteIconButton
-                      type="button"
-                      title="선택한 금지어 삭제"
-                      aria-label="선택한 금지어 삭제"
-                      disabled={disabled}
-                      onClick={() => {
-                        setDeleteError(null);
-                        setDeleting(selected);
-                      }}
-                    />
-                  </>
-                )}
+            selected.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-2 text-sm text-gray-600">
+                <span className="mr-1 text-sm text-gray-500">{selected.length}개 선택</span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8 px-3"
+                  disabled={disabled}
+                  onClick={() => void mutate("enable", selected)}
+                >
+                  사용
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8 px-3"
+                  disabled={disabled}
+                  onClick={() => void mutate("disable", selected)}
+                >
+                  미사용
+                </Button>
+                <DeleteIconButton
+                  type="button"
+                  title="선택한 금지어 삭제"
+                  aria-label="선택한 금지어 삭제"
+                  disabled={disabled}
+                  onClick={() => {
+                    setDeleteError(null);
+                    setDeleting(selected);
+                  }}
+                />
               </div>
-              <Button variant="outline" size="sm" className="h-9 px-3" onClick={() => setCheckOpen(true)}>
-                <ScanText className="size-4" />
-                문장 검사
-              </Button>
-            </div>
+            ) : undefined
           }
           columns={columns}
           rows={rows}

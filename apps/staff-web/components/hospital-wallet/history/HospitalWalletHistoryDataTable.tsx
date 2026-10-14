@@ -320,6 +320,7 @@ export function HospitalWalletHistoryDataTable({
   return (
     <DataTable
       variant="embedded"
+      stickyHeader
       tableClassName={tableClassName}
       columns={columns}
       rows={rows}

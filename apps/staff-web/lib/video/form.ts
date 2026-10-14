@@ -63,7 +63,7 @@ export const VIDEO_CATEGORY_SECTIONS: CategorySelectorSection[] = [
   {
     key: "video",
     label: "카테고리",
-    domain: CATEGORY_DOMAINS.HOSPITAL_MEDICAL,
+    domain: CATEGORY_DOMAINS.HOSPITAL_VIDEO,
     usage: CATEGORY_USAGES.HOSPITAL_VIDEO_CATEGORY,
     searchPlaceholder: "카테고리명을 입력해주세요. (ex. 눈, 코)",
   },

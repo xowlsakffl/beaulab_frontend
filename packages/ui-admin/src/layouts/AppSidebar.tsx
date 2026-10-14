@@ -25,6 +25,7 @@ export type SidebarNavItem = {
 export type SidebarBrand = {
   href?: string;
   expandedLogo: ReactNode;
+  actions?: ReactNode;
 };
 
 type AppSidebarProps = {
@@ -165,11 +166,18 @@ export function AppSidebar({
 
   return (
     <aside className="fixed top-0 left-0 z-50 flex h-dvh w-[290px] flex-col border-r border-[#302E3F] bg-[#302E3F] px-5 text-white">
-      <div className="flex justify-start py-8">
-        {brand ? <Link href={brand.href ?? "/"}>{brand.expandedLogo}</Link> : null}
+      <div
+        className={`flex shrink-0 items-center justify-between gap-3 ${brand?.actions ? "py-5" : topContent ? "pt-8 pb-4" : "py-8"}`}
+      >
+        {brand ? (
+          <Link href={brand.href ?? "/"} className="min-w-0">
+            {brand.expandedLogo}
+          </Link>
+        ) : null}
+        {brand?.actions ? <div className="shrink-0">{brand.actions}</div> : null}
       </div>
 
-      {topContent ? <div className="pb-6">{topContent}</div> : null}
+      {topContent ? <div className="pb-3">{topContent}</div> : null}
 
       <div className="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto duration-300 ease-linear">
         <nav className="mb-6">

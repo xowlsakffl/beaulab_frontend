@@ -105,8 +105,8 @@ export type HospitalChatbotQnaQuery = {
   q?: string;
   category?: string;
   status?: string;
-  sort: HospitalChatbotQnaSortField;
-  direction: "asc" | "desc";
+  sort?: HospitalChatbotQnaSortField;
+  direction?: "asc" | "desc";
   per_page: number;
   page: number;
 };
@@ -125,7 +125,7 @@ export const DEFAULT_HOSPITAL_CHATBOT_QNA_FORM: HospitalChatbotQnaForm = {
 export const DEFAULT_HOSPITAL_CHATBOT_QNA_SORT: HospitalChatbotQnaSortState = {
   field: "sort_order",
   direction: "asc",
-  enabled: true,
+  enabled: false,
 };
 
 export function normalizeHospitalChatbotQna(item: HospitalChatbotQnaApiItem): HospitalChatbotQnaRow {
@@ -230,7 +230,7 @@ export function parseHospitalChatbotQnaTableState(searchParams: URLSearchParams)
           ? (sortParam as HospitalChatbotQnaSortField)
           : DEFAULT_HOSPITAL_CHATBOT_QNA_SORT.field,
       direction: directionParam === "desc" ? "desc" : "asc",
-      enabled: true,
+      enabled: Boolean(sortParam || directionParam),
     } satisfies HospitalChatbotQnaSortState,
   };
 }
@@ -252,8 +252,8 @@ export function buildHospitalChatbotQnaQuery({
     ...(q.trim() ? { q: q.trim() } : {}),
     ...(rootId ? { root_id: rootId } : {}),
     ...(status ? { status } : {}),
-    sort: sortState.field,
-    direction: sortState.direction,
+    sort: sortState.enabled ? sortState.field : undefined,
+    direction: sortState.enabled ? sortState.direction : undefined,
     per_page: 20,
     page,
   };
@@ -264,8 +264,8 @@ export function buildHospitalChatbotQnaQueryString(query: HospitalChatbotQnaQuer
   if (query.q) params.set("q", query.q);
   if (query.root_id) params.set("root_id", String(query.root_id));
   if (query.status) params.set("status", query.status);
-  if (query.sort !== DEFAULT_HOSPITAL_CHATBOT_QNA_SORT.field) params.set("sort", query.sort);
-  if (query.direction !== DEFAULT_HOSPITAL_CHATBOT_QNA_SORT.direction) params.set("direction", query.direction);
+  if (query.sort) params.set("sort", query.sort);
+  if (query.sort && query.direction) params.set("direction", query.direction);
   if (query.page !== 1) params.set("page", String(query.page));
   return params.toString();
 }

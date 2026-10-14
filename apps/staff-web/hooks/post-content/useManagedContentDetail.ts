@@ -88,7 +88,7 @@ export function useManagedContentDetail<
     isLoading: validId && !detail.data && (detail.loading || comments.loading || histories.loading),
     isRefreshing: detail.loading || comments.loading || histories.loading,
     loadError: validId ? detail.error : config.invalidPathMessage,
-    actionError: visibility.actionError || comments.error || histories.error,
+    actionError: comments.error || histories.error,
     expandedCommentHistoryIds,
     toggleCommentHistory,
   };

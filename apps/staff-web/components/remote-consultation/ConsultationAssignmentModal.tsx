@@ -102,6 +102,7 @@ export function ConsultationAssignmentModal({
             <ListSearchButton type="submit" disabled={pending} />
           </form>
           <DataTable
+            hideFooterSummary
             rows={rows}
             meta={meta}
             getRowKey={(row) => row.id}

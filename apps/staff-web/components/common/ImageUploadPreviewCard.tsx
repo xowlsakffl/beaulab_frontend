@@ -1,8 +1,7 @@
 "use client";
 
 import React from "react";
-import { Button, Card, CircleRemoveButton, ImagePlus } from "@beaulab/ui-admin";
-import { AddCircleIcon } from "./AddCircleButton";
+import { Button, Card, CircleRemoveButton, ImagePlus, UploadCloud } from "@beaulab/ui-admin";
 import type { MediaPreviewState } from "./MediaPreviewModal";
 
 export function ImageUploadPreviewCard({
@@ -105,7 +104,7 @@ export function ImageUploadPreviewCard({
             if (!disabled && file) void onFileChange(file);
           }}
           className={[
-            "flex w-full items-center justify-center overflow-hidden rounded-xl border transition-colors focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:outline-none focus-visible:ring-inset",
+            "flex w-full items-center justify-center overflow-hidden rounded-lg border transition-colors focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:outline-none focus-visible:ring-inset",
             displayAspect === "square"
               ? "aspect-square"
               : displayAspect === "video"
@@ -135,7 +134,7 @@ export function ImageUploadPreviewCard({
             />
           ) : (
             <div className="flex flex-col items-center justify-center gap-3 text-center">
-              <AddCircleIcon />
+              <UploadCloud className="size-7 text-gray-400" strokeWidth={1.5} aria-hidden />
               <div className="space-y-1">
                 <p className="text-sm font-semibold text-gray-800">{emptyTitle}</p>
                 <p className="text-xs text-gray-500">{emptyDescription}</p>

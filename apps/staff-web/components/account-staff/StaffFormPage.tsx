@@ -2,10 +2,12 @@
 import React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { hasPermission } from "@beaulab/auth";
+import { ApiRequestTimeoutError } from "@beaulab/api-client/web";
 import { isApiSuccess } from "@beaulab/types";
 import {
   Button,
   Card,
+  SegmentedTabs,
   SpinnerBlock,
   InputField,
   Label,
@@ -38,7 +40,13 @@ import {
 import { AllowStatusActionButtons } from "@/components/common/AllowStatusControls";
 import { LoadErrorState } from "@/components/common/LoadErrorState";
 import { PermissionMatrix } from "./PermissionMatrix";
+import { StaffRoleMenu } from "./StaffRoleMenu";
+import { isVisibleStaffPermission } from "./permission-catalog";
 import { usePageHeaderExtra } from "@/lib/common/routing/page-header-extra";
+
+function isPermissionField(key: string) {
+  return key === "role" || key === "permissions" || key.startsWith("permissions.");
+}
 
 export function StaffFormPage({ id }: { id?: number }) {
   const router = useRouter();
@@ -53,10 +61,17 @@ export function StaffFormPage({ id }: { id?: number }) {
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [saving, setSaving] = React.useState(false);
   const [pendingRole, setPendingRole] = React.useState<string | null>(null);
+  const [pendingStatus, setPendingStatus] = React.useState<string | null>(null);
+  const [statusSaving, setStatusSaving] = React.useState(false);
+  const [statusError, setStatusError] = React.useState<string | null>(null);
+  const statusRequestRef = React.useRef(false);
+  const busy = saving || statusSaving;
   const auth = getSession()?.auth;
   const canManage = hasPermission(auth, MANAGE_PERMISSIONS);
   const canSave = hasPermission(auth, id ? "beaulab.staff.update" : "beaulab.staff.create") && (!!id || canManage);
   const errorRef = React.useRef<HTMLDivElement>(null);
+  const permissionErrorRef = React.useRef<HTMLParagraphElement>(null);
+  const permissionError = Object.entries(errors).find(([key, message]) => isPermissionField(key) && message)?.[1];
   React.useEffect(() => {
     const controller = new AbortController();
     async function load() {
@@ -84,14 +99,15 @@ export function StaffFormPage({ id }: { id?: number }) {
     return () => controller.abort();
   }, [id]);
   React.useEffect(() => {
-    if (error) {
-      errorRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
-      errorRef.current?.focus();
-    }
-  }, [error]);
+    const target = error ? errorRef.current : permissionError ? permissionErrorRef.current : null;
+    target?.scrollIntoView({ block: "center", behavior: "smooth" });
+    target?.focus({ preventScroll: true });
+  }, [error, permissionError]);
   const change = <K extends keyof StaffForm>(key: K, value: StaffForm[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
-    setErrors((prev) => ({ ...prev, [key]: "" }));
+    setErrors((prev) =>
+      Object.fromEntries(Object.entries(prev).filter(([field]) => field !== key && !field.startsWith(`${key}.`))),
+    );
   };
   function applyRole(role: string) {
     setForm((prev) => ({
@@ -99,11 +115,12 @@ export function StaffFormPage({ id }: { id?: number }) {
       role,
       permissions: options?.templates.find((t) => t.role === role)?.permissions ?? [],
     }));
+    setErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([key]) => !isPermissionField(key))));
     setPendingRole(null);
   }
   async function save(event: React.FormEvent) {
     event.preventDefault();
-    if (saving || !canSave) return;
+    if (busy || pendingStatus !== null || !canSave) return;
     const validation = validateStaffForm(form, !!id);
     setErrors(validation);
     if (Object.keys(validation).length) {
@@ -121,7 +138,11 @@ export function StaffFormPage({ id }: { id?: number }) {
         const details = response.error.details as { errors?: Record<string, string[]> } | undefined;
         const fields = Object.fromEntries(Object.entries(details?.errors ?? {}).map(([key, value]) => [key, value[0]]));
         setErrors(fields);
-        setError(Object.values(fields)[0] || response.error.message);
+        setError(
+          Object.keys(fields).length
+            ? (Object.entries(fields).find(([key]) => !isPermissionField(key))?.[1] ?? null)
+            : response.error.message,
+        );
         return;
       }
       showAlert({
@@ -138,10 +159,45 @@ export function StaffFormPage({ id }: { id?: number }) {
       setSaving(false);
     }
   }
+  async function changeStatus() {
+    if (!id || !pendingStatus || !canSave || saving || statusRequestRef.current) return;
+    statusRequestRef.current = true;
+    setStatusSaving(true);
+    setStatusError(null);
+    try {
+      const response = await api.patch<StaffRow>(`/staffs/${id}/status`, {
+        status: pendingStatus,
+        version: form.version,
+        updated_at: form.updated_at,
+      });
+      if (!isApiSuccess(response)) {
+        const details = response.error.details as { errors?: Record<string, string[]> } | undefined;
+        setStatusError(Object.values(details?.errors ?? {}).flat()[0] || response.error.message);
+        return;
+      }
+      // 상태 변경은 작성 중인 기본정보·역할·개별 권한을 덮어쓰지 않는다.
+      setForm((prev) => ({
+        ...prev,
+        status: response.data.status,
+        version: response.data.version,
+        updated_at: response.data.updated_at,
+      }));
+      setPendingStatus(null);
+    } catch (e) {
+      setStatusError(
+        e instanceof ApiRequestTimeoutError
+          ? "변경 결과를 확인하지 못했습니다. 새로고침 후 계정 상태를 확인해 주세요."
+          : staffError(e),
+      );
+    } finally {
+      statusRequestRef.current = false;
+      setStatusSaving(false);
+    }
+  }
   const headerActions = React.useMemo(
     () => (
       <div className="flex items-center gap-2">
-        <Button type="button" size="sm" variant="outline" disabled={saving} onClick={() => router.push(returnTo)}>
+        <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => router.push(returnTo)}>
           취소
         </Button>
         {canSave && (
@@ -150,21 +206,23 @@ export function StaffFormPage({ id }: { id?: number }) {
             form="staff-form"
             size="sm"
             variant="brand"
-            disabled={saving || !options || !!loadError}
+            disabled={busy || pendingStatus !== null || !options || !!loadError}
           >
             {saving ? "저장 중..." : id ? "저장" : "등록"}
           </Button>
         )}
       </div>
     ),
-    [id, saving, router, returnTo, canSave, options, loadError],
+    [id, saving, busy, pendingStatus, router, returnTo, canSave, options, loadError],
   );
   usePageHeaderExtra(headerActions);
   if (loadError) return <LoadErrorState title="직원 정보를 불러오지 못했습니다." message={loadError} />;
   if (!options) return <SpinnerBlock className="py-20" label="직원 정보 불러오는 중" />;
+  const visibleCatalog = options.catalog.filter(isVisibleStaffPermission);
+  const selectedPermissionCount = visibleCatalog.filter((item) => form.permissions.includes(item.name)).length;
   const fields = [
     ["name", "이름", true],
-    ["nickname", "직원 ID", true],
+    ["nickname", "직원 ID", !id],
     ["password", id ? "새 비밀번호" : "비밀번호", !id],
     ["password_confirmation", "비밀번호 확인", !id],
     ["phone", "전화번호", true],
@@ -173,126 +231,181 @@ export function StaffFormPage({ id }: { id?: number }) {
     ["job_title", "직급", false],
   ] as const;
   return (
-    <form id="staff-form" autoComplete="off" onSubmit={(event) => void save(event)} className="min-w-0 space-y-6">
+    <form id="staff-form" autoComplete="off" onSubmit={(event) => void save(event)} className="min-w-0 space-y-4">
       {error && (
         <div ref={errorRef} tabIndex={-1} role="alert" className="text-sm text-error-500">
           {error}
         </div>
       )}
-      <Card as="section" className="min-w-0 space-y-5 rounded-xl p-5">
-        <div className="flex items-center justify-between gap-4">
-          <h2 className="text-sm font-semibold text-gray-900">기본정보</h2>
+      <Card as="section" className="min-w-0 rounded-xl p-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+          <h2 className="text-sm font-bold text-gray-900">기본정보</h2>
           {id && (
             <AllowStatusActionButtons
               currentStatus={form.status}
               options={STAFF_STATUSES}
-              onChange={(v) => change("status", v)}
-              disabled={!canSave || saving}
+              onChange={(status) => {
+                setStatusError(null);
+                setPendingStatus(status);
+              }}
+              disabled={!canSave || busy}
             />
           )}
         </div>
-        <div className="grid min-w-0 grid-cols-4 gap-x-6 gap-y-5">
+        <div className="grid min-w-0 grid-cols-4 gap-x-6 gap-y-3">
           {fields.map(([key, label, required]) => (
-            <div key={key} className="flex min-w-0 flex-col gap-2">
-              <Label htmlFor={`staff-${key}`} className="mb-0 text-xs font-semibold text-gray-500">
-                {label}
+            <div key={key} className="grid min-w-0 grid-cols-[5.5rem_minmax(0,1fr)] items-start gap-3">
+              <Label
+                htmlFor={key === "nickname" && id ? undefined : `staff-${key}`}
+                className="mb-0 pt-1.5 text-xs font-semibold text-gray-500"
+              >
+                <span id={`staff-${key}-label`}>{label}</span>
                 {required && <span className="ml-0.5 text-brand-500">*</span>}
               </Label>
               <div className="min-w-0">
-                <InputField
-                  id={`staff-${key}`}
-                  name={key}
-                  type={
-                    key.startsWith("password")
-                      ? "password"
-                      : key === "email"
-                        ? "email"
-                        : key === "phone"
-                          ? "tel"
-                          : "text"
-                  }
-                  autoComplete={key.startsWith("password") ? "new-password" : "off"}
-                  value={form[key]}
-                  readOnly={key === "nickname" && !!id}
-                  disabled={!canSave || saving}
-                  maxLength={key.startsWith("password") ? 72 : 100}
-                  error={!!errors[key]}
-                  hint={errors[key]}
-                  onChange={(e) => change(key, e.target.value)}
-                />
+                {key === "nickname" && id ? (
+                  <p
+                    id="staff-nickname"
+                    aria-labelledby="staff-nickname-label"
+                    className="flex min-h-8 items-center text-[13px] leading-5 break-all text-gray-800"
+                  >
+                    {form.nickname}
+                  </p>
+                ) : (
+                  <InputField
+                    id={`staff-${key}`}
+                    name={key}
+                    type={
+                      key.startsWith("password")
+                        ? "password"
+                        : key === "email"
+                          ? "email"
+                          : key === "phone"
+                            ? "tel"
+                            : "text"
+                    }
+                    autoComplete={key.startsWith("password") ? "new-password" : "off"}
+                    placeholder={id && key.startsWith("password") ? "변경 시 입력" : undefined}
+                    value={form[key]}
+                    disabled={!canSave || busy}
+                    maxLength={key.startsWith("password") ? 72 : 100}
+                    error={!!errors[key]}
+                    hint={errors[key]}
+                    onChange={(e) => change(key, e.target.value)}
+                  />
+                )}
               </div>
             </div>
           ))}
         </div>
       </Card>
-      <Card as="section" className="min-w-0 space-y-5 rounded-xl p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold text-gray-900">{id ? "역할 및 권한" : "역할 선택"}</h2>
-          {id && canManage && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={saving}
-              onClick={() => setPendingRole(form.role)}
-            >
-              기본권한 불러오기
-            </Button>
+      <Card as="section" className="min-w-0 rounded-xl p-0">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
+            <h2 className="text-sm font-bold text-gray-900">{id ? "역할 및 권한" : "역할 선택"}</h2>
+            {id && (
+              <>
+                <span className="border-l border-gray-200 pl-3 text-xs font-medium text-gray-700">
+                  현재 역할: {STAFF_ROLES.find((role) => role.value === form.role)?.label ?? "-"}
+                </span>
+                <span className="text-xs text-gray-500">
+                  전체 {visibleCatalog.length}개 중 {selectedPermissionCount}개 부여
+                </span>
+              </>
+            )}
+            {permissionError && (
+              <p ref={permissionErrorRef} tabIndex={-1} role="alert" className="text-xs break-words text-error-500">
+                {permissionError}
+              </p>
+            )}
+          </div>
+          {!!id && canManage && (
+            <StaffRoleMenu value={form.role} disabled={!canSave || busy} onSelect={setPendingRole} />
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {STAFF_ROLES.map((role) => (
-            <Button
-              key={role.value}
-              type="button"
-              variant={form.role === role.value ? "brand" : "outline"}
-              size="sm"
-              className="h-10 min-w-[100px] px-5"
-              aria-pressed={form.role === role.value}
-              disabled={!canSave || !canManage || saving}
-              onClick={() => {
-                if (role.value === form.role) return;
-                if (id) setPendingRole(role.value);
-                else applyRole(role.value);
-              }}
-            >
-              {role.label}
-            </Button>
-          ))}
-        </div>
+        {!id && (
+          <div role="group" aria-label="역할 선택" className="px-5 pb-5">
+            <SegmentedTabs
+              variant="brand"
+              size="lg"
+              items={STAFF_ROLES.map((role) => ({ ...role, disabled: !canSave || !canManage || busy }))}
+              value={form.role}
+              onValueChange={applyRole}
+              className="w-full max-w-lg"
+              tabClassName="min-w-0"
+            />
+          </div>
+        )}
         {id && (
           <>
-            <div className="text-right text-xs text-gray-500">
-              전체 {options.catalog.length}개 중 {form.permissions.length}개 부여
-            </div>
             {originalRole !== form.role && (
-              <p className="text-xs text-gray-500">역할 변경을 저장한 후 개인별 권한을 조정할 수 있습니다.</p>
+              <p className="px-5 pb-4 text-xs text-gray-500">역할 변경을 저장한 후 개인별 권한을 조정할 수 있습니다.</p>
             )}
             <PermissionMatrix
               catalog={options.catalog}
               value={form.permissions}
               onChange={(v) => change("permissions", v)}
-              disabled={!canManage || !canSave || saving || originalRole !== form.role}
+              disabled={!canManage || !canSave || busy || originalRole !== form.role}
             />
           </>
         )}
       </Card>
-      <Modal isOpen={pendingRole !== null} onClose={() => setPendingRole(null)} className="max-w-md">
+      <Modal
+        isOpen={pendingStatus !== null}
+        onClose={() => {
+          if (!statusRequestRef.current) setPendingStatus(null);
+        }}
+        className="max-w-md"
+        aria-label="직원 상태 변경"
+      >
         <ModalPanel>
           <ModalHeader>
-            <ModalTitle>기본권한 적용</ModalTitle>
+            <ModalTitle>직원 상태 변경</ModalTitle>
           </ModalHeader>
           <ModalBody>
             <p className="text-sm text-gray-700">
-              개별 설정을 {STAFF_ROLES.find((r) => r.value === pendingRole)?.label} 기본권한으로 초기화하시겠습니까?
+              {form.nickname} 계정을 {STAFF_STATUSES.find((status) => status.value === pendingStatus)?.label}
+              {" 상태로 변경하시겠습니까?"}
+            </p>
+            {statusError && (
+              <p role="alert" className="mt-1.5 text-xs text-error-500">
+                {statusError}
+              </p>
+            )}
+          </ModalBody>
+          <ModalFooter>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={statusSaving}
+              onClick={() => setPendingStatus(null)}
+            >
+              취소
+            </Button>
+            <Button type="button" size="sm" variant="brand" disabled={statusSaving} onClick={() => void changeStatus()}>
+              {statusSaving ? "변경 중..." : "변경"}
+            </Button>
+          </ModalFooter>
+        </ModalPanel>
+      </Modal>
+      <Modal isOpen={pendingRole !== null} onClose={() => setPendingRole(null)} className="max-w-md">
+        <ModalPanel>
+          <ModalHeader>
+            <ModalTitle>역할 변경</ModalTitle>
+          </ModalHeader>
+          <ModalBody>
+            <p className="text-sm text-gray-700">
+              역할을 {STAFF_ROLES.find((r) => r.value === pendingRole)?.label}로 변경하고, 개별 권한을 해당 역할의
+              기본권한으로 초기화하시겠습니까?
             </p>
           </ModalBody>
           <ModalFooter>
-            <Button type="button" variant="outline" onClick={() => setPendingRole(null)}>
+            <Button type="button" size="sm" variant="outline" onClick={() => setPendingRole(null)}>
               취소
             </Button>
-            <Button type="button" variant="brand" onClick={() => pendingRole && applyRole(pendingRole)}>
-              적용
+            <Button type="button" size="sm" variant="brand" onClick={() => pendingRole && applyRole(pendingRole)}>
+              변경
             </Button>
           </ModalFooter>
         </ModalPanel>

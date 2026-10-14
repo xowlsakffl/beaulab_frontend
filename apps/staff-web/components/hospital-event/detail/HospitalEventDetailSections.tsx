@@ -130,6 +130,13 @@ export function EventMainCard({
           customValue={<CategoryBadgeList values={categoryBadges.map((category) => category.label)} />}
         />
         <ReadonlyField label="의료진 선택" value="-" customValue={<DoctorBadgeList detail={detail} />} />
+        {!!detail.topics?.length && (
+          <ReadonlyField
+            label="표시할 앱 메뉴"
+            value="-"
+            customValue={<CategoryBadgeList values={detail.topics.map((topic) => topic.name)} />}
+          />
+        )}
         <ReadonlyField label="이벤트명" value={detail.name} />
         <ReadonlyField label="이벤트설명" value={detail.description} />
         <ReadonlyField label="이벤트기간" value={eventPeriodLabel(detail)} />
@@ -437,6 +444,7 @@ function EventOptionsTable({ options }: { options: EventOption[] }) {
       customValue={
         <div className="[&>div]:rounded-lg">
           <DataTable
+            stickyHeader={false}
             columns={optionColumns}
             rows={rows}
             getRowKey={(row) => row.key}

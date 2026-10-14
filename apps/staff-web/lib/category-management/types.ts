@@ -14,6 +14,7 @@ export type CategoryUsageState = {
 };
 
 export type ManagedCategory = {
+  topic_ids: number[];
   id: number;
   parent_id: number | null;
   depth: number;
@@ -33,23 +34,29 @@ export type ManagedCategory = {
 export type CategoryManagementState = {
   version: string;
   rows: ManagedCategory[];
-  usages: { value: string; label: string; groups: string[] }[];
+  topics: CategoryTopic[];
   can_manage: boolean;
   can_status: boolean;
 };
 
 export type CategoryMutation = {
-  operation: "create" | "update" | "delete" | "reorder" | "usage" | "label";
+  operation: "create" | "update" | "delete" | "reorder" | "move";
   id?: number;
   parent_id?: number | null;
   group_code?: string | null;
   name?: string;
-  display_name?: string | null;
-  confirm_global?: boolean;
   status?: "ACTIVE" | "INACTIVE";
-  usage?: string;
-  usages?: string[];
-  enabled?: boolean;
-  visible?: boolean;
   ids?: number[];
+  confirm_move?: boolean;
+};
+
+export type CategoryTopic = {
+  id: number;
+  code: string;
+  name: string;
+  group_code: string | null;
+  sort_order: number;
+  is_menu_visible: boolean;
+  category_ids?: number[];
+  included_category_ids?: number[];
 };

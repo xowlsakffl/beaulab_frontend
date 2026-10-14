@@ -29,6 +29,7 @@ type HospitalChatbotQnaModalProps = {
   onReloadTree: () => void;
   isOpen: boolean;
   mode: "create" | "edit";
+  readOnly: boolean;
   form: HospitalChatbotQnaForm;
   submitting: boolean;
   error: string | null;
@@ -44,6 +45,7 @@ export function HospitalChatbotQnaModal({
   onReloadTree,
   isOpen,
   mode,
+  readOnly,
   form,
   submitting,
   error,
@@ -58,23 +60,23 @@ export function HospitalChatbotQnaModal({
       <Modal isOpen={isOpen} onClose={busy ? () => undefined : onClose} className="mx-4 w-full max-w-2xl">
         <ModalPanel>
           <ModalHeader>
-            <ModalTitle>{mode === "create" ? "Q&A 등록" : "Q&A 수정"}</ModalTitle>
+            <ModalTitle>{mode === "create" ? "Q&A 등록" : readOnly ? "Q&A 상세" : "Q&A 수정"}</ModalTitle>
           </ModalHeader>
 
           <form
             onSubmit={(event) => {
               event.preventDefault();
-              onSubmit();
+              if (!readOnly) onSubmit();
             }}
           >
             <ModalBody>
-              <fieldset disabled={busy} className="space-y-4">
+              <fieldset disabled={busy || readOnly} className="space-y-4">
                 <div className="grid gap-4 sm:grid-cols-[1fr_160px]">
                   <div>
                     <Label htmlFor="qna-parent">상위 항목</Label>
                     <HospitalChatbotQnaParentPicker
                       value={form.parentId}
-                      disabled={busy || treeLoading || !!treeError}
+                      disabled={readOnly || busy || treeLoading || !!treeError}
                       items={parentOptions}
                       onChange={(parentId) => onChange({ ...form, parentId })}
                     />
@@ -91,6 +93,7 @@ export function HospitalChatbotQnaModal({
                     <Label htmlFor="qna-status">노출 상태</Label>
                     <Select
                       id="qna-status"
+                      disabled={readOnly || busy}
                       value={form.status}
                       options={[...HOSPITAL_CHATBOT_QNA_STATUSES]}
                       showPlaceholderOption={false}
@@ -136,11 +139,13 @@ export function HospitalChatbotQnaModal({
             <ModalFooter>
               <div className="flex gap-2">
                 <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-                  취소
+                  {readOnly ? "닫기" : "취소"}
                 </Button>
-                <Button type="submit" variant="brand" disabled={busy || treeLoading || !!treeError}>
-                  {submitting ? "저장 중..." : "저장"}
-                </Button>
+                {!readOnly && (
+                  <Button type="submit" variant="brand" disabled={busy || treeLoading || !!treeError}>
+                    {submitting ? "저장 중..." : "저장"}
+                  </Button>
+                )}
               </div>
             </ModalFooter>
           </form>

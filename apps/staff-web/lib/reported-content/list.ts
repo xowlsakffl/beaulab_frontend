@@ -198,8 +198,8 @@ export type ReportedContentQuery = {
   report_status?: string;
   warning_status?: string;
   summary_filter?: ReportedContentSummaryCardKey;
-  sort: ReportedContentSortField;
-  direction: ReportedContentSortDirection;
+  sort?: ReportedContentSortField;
+  direction?: ReportedContentSortDirection;
   per_page: number;
   page: number;
 };
@@ -301,7 +301,7 @@ export const DEFAULT_REPORTED_CONTENT_FILTERS: ReportedContentFilters = {
 export const DEFAULT_REPORTED_CONTENT_SORT: ReportedContentSortState = {
   field: "first_reported_at",
   direction: "desc",
-  enabled: true,
+  enabled: false,
 };
 
 export const REPORTED_CONTENT_DATE_TYPE_OPTIONS: ReportedContentOption<ReportedContentDateType>[] = [
@@ -472,8 +472,8 @@ export function buildReportedContentQuery({
   page: number;
 }): ReportedContentQuery {
   const query: ReportedContentQuery = {
-    sort: sortState.enabled ? sortState.field : DEFAULT_REPORTED_CONTENT_SORT.field,
-    direction: sortState.enabled ? sortState.direction : DEFAULT_REPORTED_CONTENT_SORT.direction,
+    sort: sortState.enabled ? sortState.field : undefined,
+    direction: sortState.enabled ? sortState.direction : undefined,
     per_page: REPORTED_CONTENT_PER_PAGE,
     page,
   };
@@ -513,8 +513,8 @@ export function buildReportedContentQueryString(query: ReportedContentQuery) {
   if (query.report_status) params.set("report_status", query.report_status);
   if (query.warning_status) params.set("warning_status", query.warning_status);
   if (query.summary_filter) params.set("summary_filter", query.summary_filter);
-  if (query.sort !== DEFAULT_REPORTED_CONTENT_SORT.field) params.set("sort", query.sort);
-  if (query.direction !== DEFAULT_REPORTED_CONTENT_SORT.direction) params.set("direction", query.direction);
+  if (query.sort) params.set("sort", query.sort);
+  if (query.sort && query.direction) params.set("direction", query.direction);
   if (query.page !== 1) params.set("page", String(query.page));
 
   return params.toString();

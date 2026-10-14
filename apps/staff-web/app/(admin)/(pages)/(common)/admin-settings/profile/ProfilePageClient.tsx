@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import { hasPermission } from "@beaulab/auth";
 import { isApiSuccess } from "@beaulab/types";
 import {
   Bell,
@@ -17,12 +16,14 @@ import {
 } from "@beaulab/ui-admin";
 import { api } from "@/lib/common/api";
 import { getSession, subscribeStaffSession, updateStaffSession } from "@/lib/common/auth/session";
-import { STAFF_ROLES, STAFF_STATUSES, staffDate } from "@/lib/account-staff/types";
+import { STAFF_ROLES, STAFF_STATUSES } from "@/lib/account-staff/types";
+import { formatKoreaDateTime } from "@/lib/common/date-time";
 import { profileFieldErrors, type MyProfileResponse, type MyStaffProfile } from "@/lib/account-staff/profile";
 import { staffError } from "@/lib/account-staff/api";
 import { ProfilePasswordModal } from "@/components/account-staff/ProfilePasswordModal";
 import { NotificationSettingsModal } from "@/components/notification/NotificationSettingsModal";
 import { useStaffNotifications } from "@/components/notification/NotificationProvider";
+import { ListBoard } from "@/components/common/ListBoard";
 
 export default function ProfilePageClient() {
   const session = React.useSyncExternalStore(subscribeStaffSession, getSession, () => null);
@@ -42,7 +43,7 @@ export default function ProfilePageClient() {
   const nameRef = React.useRef<HTMLInputElement>(null);
   const { showAlert } = useGlobalAlert();
   const { reloadPreferences } = useStaffNotifications();
-  const canEdit = Boolean(session?.auth && hasPermission(session.auth, "common.profile.update"));
+  const canEdit = Boolean(session && profile?.status === "ACTIVE");
 
   React.useEffect(() => {
     mounted.current = true;
@@ -145,10 +146,15 @@ export default function ProfilePageClient() {
     }
   }
 
-  if (loading) return <SpinnerBlock className="min-h-[40vh]" label="내 정보 불러오는 중" />;
+  if (loading)
+    return (
+      <ListBoard>
+        <SpinnerBlock className="min-h-[40vh]" label="내 정보 불러오는 중" />
+      </ListBoard>
+    );
   if (loadError || !profile)
     return (
-      <div className="flex min-h-[40vh] flex-col items-center justify-center gap-4">
+      <ListBoard className="flex min-h-[40vh] flex-col items-center justify-center gap-4">
         <p role="alert" className="text-sm text-error-500">
           {loadError ?? "내 정보를 불러오지 못했습니다."}
         </p>
@@ -156,7 +162,7 @@ export default function ProfilePageClient() {
           <RefreshCw className="size-4" />
           다시 불러오기
         </Button>
-      </div>
+      </ListBoard>
     );
 
   const role =
@@ -173,36 +179,43 @@ export default function ProfilePageClient() {
       .slice(0, 2) || "?";
 
   return (
-    <div className="space-y-8 px-1">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200 pb-6">
+    <ListBoard>
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200 px-5 py-5">
         <div className="flex min-w-0 items-center gap-3">
           <span
             aria-hidden
-            className="flex size-12 shrink-0 items-center justify-center rounded-full bg-gray-100 text-base font-semibold text-gray-600"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-semibold text-brand-600"
           >
             {initials}
           </span>
           <div className="min-w-0">
             <p className="text-base font-semibold break-words text-gray-900">{profile.name}</p>
-            <p className="mt-1 text-sm text-gray-500">{role}</p>
+            <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <p className="text-sm text-gray-500">{role}</p>
+              <p className="text-xs text-gray-500">
+                최근 로그인{" "}
+                <span className="ml-2 text-gray-600">
+                  {profile.last_login_at ? formatKoreaDateTime(profile.last_login_at) : "기록 없음"}
+                </span>
+              </p>
+            </div>
           </div>
         </div>
-        <p className="text-xs text-gray-500">
-          최근 로그인{" "}
-          <span className="ml-2 text-gray-600">
-            {profile.last_login_at ? staffDate(profile.last_login_at) : "기록 없음"}
-          </span>
-        </p>
       </div>
-      <form ref={formRef} onSubmit={(event) => void save(event)} noValidate className="border-b border-gray-200 pb-8">
-        <div className="mb-5 flex min-h-9 items-center justify-between gap-4">
+      <form
+        ref={formRef}
+        onSubmit={(event) => void save(event)}
+        noValidate
+        className="border-b border-gray-200 px-5 py-5"
+      >
+        <div className="mb-5 flex min-h-8 items-center justify-between gap-4">
           <h2 className="text-sm font-semibold text-gray-900">기본정보</h2>
           {canEdit &&
             (editing ? (
               <div className="flex gap-2">
                 <Button
                   type="button"
-                  size="sm"
+                  size="filter"
                   variant="outline"
                   disabled={saving}
                   onClick={() => {
@@ -213,7 +226,7 @@ export default function ProfilePageClient() {
                 >
                   취소
                 </Button>
-                <Button type="submit" size="sm" variant="brand" disabled={saving || Boolean(errors.version)}>
+                <Button type="submit" size="filter" variant="brand" disabled={saving || Boolean(errors.version)}>
                   <Save className="size-4" />
                   {saving ? "저장 중" : "저장"}
                 </Button>
@@ -221,7 +234,7 @@ export default function ProfilePageClient() {
             ) : (
               <Button
                 type="button"
-                size="sm"
+                size="filter"
                 variant="outline"
                 onClick={() => {
                   setDraft({ name: profile.name, phone: profile.phone ?? "" });
@@ -246,7 +259,7 @@ export default function ProfilePageClient() {
             )}
           </div>
         )}
-        <div className="grid grid-cols-1 gap-x-6 gap-y-6 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
           <ProfileField label="이름" htmlFor={editing ? "profile-name" : undefined}>
             {editing ? (
               <InputField
@@ -287,7 +300,7 @@ export default function ProfilePageClient() {
           <ProfileField label="계정 상태">{status}</ProfileField>
         </div>
       </form>
-      <section aria-labelledby="profile-settings-title">
+      <section aria-labelledby="profile-settings-title" className="px-5 py-5">
         <h2 id="profile-settings-title" className="mb-2 text-sm font-semibold text-gray-900">
           계정 설정
         </h2>
@@ -298,7 +311,7 @@ export default function ProfilePageClient() {
                 <LockKeyhole className="size-4 text-brand-500" aria-hidden />
                 비밀번호
               </span>
-              <Button type="button" size="sm" variant="outline" onClick={() => setModal("password")}>
+              <Button type="button" size="filter" variant="outline" onClick={() => setModal("password")}>
                 비밀번호 변경
               </Button>
             </div>
@@ -310,7 +323,7 @@ export default function ProfilePageClient() {
             </span>
             <Button
               type="button"
-              size="sm"
+              size="filter"
               variant="outline"
               onClick={() => {
                 void reloadPreferences();
@@ -324,13 +337,13 @@ export default function ProfilePageClient() {
       </section>
       {modal === "password" && <ProfilePasswordModal onClose={() => setModal(null)} />}
       {modal === "notifications" && <NotificationSettingsModal onClose={() => setModal(null)} />}
-    </div>
+    </ListBoard>
   );
 }
 
 function ProfileField({ label, htmlFor, children }: { label: string; htmlFor?: string; children?: React.ReactNode }) {
   return (
-    <div className="min-w-0 space-y-2">
+    <div className="flex min-w-0 flex-col gap-2">
       {htmlFor ? (
         <Label htmlFor={htmlFor} className="mb-0 text-xs font-semibold text-gray-500">
           {label}
@@ -338,7 +351,11 @@ function ProfileField({ label, htmlFor, children }: { label: string; htmlFor?: s
       ) : (
         <p className="text-xs font-semibold text-gray-500">{label}</p>
       )}
-      {htmlFor ? children : <p className="min-h-11 py-3 text-sm break-words text-gray-800">{children || "-"}</p>}
+      {htmlFor ? (
+        children
+      ) : (
+        <p className="flex min-h-8 items-center text-sm break-words text-gray-800">{children || "-"}</p>
+      )}
     </div>
   );
 }

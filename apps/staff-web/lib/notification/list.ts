@@ -1,4 +1,5 @@
 import { parseDateParam } from "@/lib/common/date-range-filter";
+import { formatKoreaDateTime } from "@/lib/common/date-time";
 import { labelReviewAllowStatus } from "@/lib/common/review-status";
 import type { NotificationQuery, NotificationStatus } from "./types";
 
@@ -23,31 +24,22 @@ export function parseNotificationQuery(params: { get: (key: string) => string | 
     type: params.get("type") ?? "",
     from: parseDateParam(from) ? from : "",
     to: parseDateParam(to) ? to : "",
-    cursor: params.get("cursor") ?? "",
+    cursor: "",
   };
 }
 
 export function notificationQueryString(query: NotificationQuery) {
   const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(query)) {
+  // 커서는 페이지 이동 이력과 함께 메모리에서 관리하고 URL에는 필터만 보관한다.
+  const { status, type, from, to } = query;
+  for (const [key, value] of Object.entries({ status, type, from, to })) {
     if (value && !(key === "status" && value === "all")) params.set(key, value);
   }
   return params.toString();
 }
 
-const dateFormatter = new Intl.DateTimeFormat("ko-KR", {
-  timeZone: "Asia/Seoul",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-});
-
 export function formatNotificationDate(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "-" : dateFormatter.format(date);
+  return formatKoreaDateTime(value);
 }
 
 export function notificationHref(value: string | null) {

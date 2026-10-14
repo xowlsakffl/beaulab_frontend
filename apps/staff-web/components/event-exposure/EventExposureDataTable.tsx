@@ -1,10 +1,10 @@
 "use client";
 
 import React from "react";
+import { TableDragHandle, tableDropIndicatorClassName } from "@/components/common/TableDragHandle";
 import Image from "next/image";
 import {
   DataTable,
-  GripVertical,
   ImageIcon,
   Switch,
   StatusValueBadge,
@@ -62,18 +62,12 @@ export function EventExposureDataTable({
             cellClassName: cell,
             render: (row: EventRow) => (
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  draggable={canReorder && !disabled}
+                <TableDragHandle
                   disabled={!canReorder || disabled}
                   aria-label={`${row.name} 순서 변경`}
-                  title="드래그 또는 위·아래 화살표 키로 순서 변경"
-                  className="flex size-7 items-center justify-center text-gray-400 enabled:cursor-grab enabled:hover:text-brand-500 disabled:opacity-30"
-                  onClick={(event) => event.stopPropagation()}
+                  title="끌어서 이동 · Alt+위·아래 방향키로 순서 변경"
                   onDragStart={(event) => {
                     event.dataTransfer.effectAllowed = "move";
-                    const tr = event.currentTarget.closest("tr");
-                    if (tr) event.dataTransfer.setDragImage(tr, 20, tr.getBoundingClientRect().height / 2);
                     event.dataTransfer.setData("text/plain", row.source_key);
                     setDragged(row.source_key);
                   }}
@@ -82,15 +76,13 @@ export function EventExposureDataTable({
                     setDrop(null);
                   }}
                   onKeyDown={(event) => {
-                    if (!["ArrowUp", "ArrowDown"].includes(event.key)) return;
+                    if (!event.altKey || !["ArrowUp", "ArrowDown"].includes(event.key)) return;
                     event.preventDefault();
                     event.stopPropagation();
                     const target = keys[keys.indexOf(row.source_key) + (event.key === "ArrowUp" ? -1 : 1)];
                     if (target) onMove(row.source_key, target, event.key === "ArrowUp" ? "before" : "after");
                   }}
-                >
-                  <GripVertical className="size-4" />
-                </button>
+                />
                 <span className="tabular-nums">{keys.indexOf(row.source_key) + 1}</span>
               </div>
             ),
@@ -113,9 +105,9 @@ export function EventExposureDataTable({
         const src = resolveMediaAssetUrl(row.image);
         return (
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-gray-200 bg-gray-50">
+            <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-gray-50">
               {src ? (
-                <Image src={src} alt="" width={80} height={80} unoptimized className="size-full object-cover" />
+                <Image src={src} alt="" width={64} height={64} unoptimized className="size-full object-cover" />
               ) : (
                 <ImageIcon className="size-5 text-gray-300" />
               )}
@@ -212,27 +204,21 @@ export function EventExposureDataTable({
       emptyText={active ? "노출중인 이벤트가 없습니다." : "미노출 이벤트가 없습니다."}
       onRowClick={disabled ? undefined : onOpen}
       isRowClickable={(row) => !row.is_ad}
-      getRowClassName={(row) =>
-        [
-          dragged === row.source_key ? "opacity-40" : "",
-          drop?.key === row.source_key
-            ? drop.edge === "before"
-              ? "[&>td]:shadow-[inset_0_2px_0_var(--color-brand-500)]"
-              : "[&>td]:shadow-[inset_0_-2px_0_var(--color-brand-500)]"
-            : "",
-        ].join(" ")
-      }
+      getRowClassName={(row) => tableDropIndicatorClassName(drop?.key === row.source_key ? drop.edge : undefined)}
       getRowProps={(row) => ({
         onDragOver: (event) => {
           if (canReorder && dragged && dragged !== row.source_key && !disabled) {
             event.preventDefault();
             event.dataTransfer.dropEffect = "move";
             setDrop({ key: row.source_key, edge: dropEdge(event) });
+          } else {
+            setDrop(null);
           }
         },
         onDrop: (event) => {
           event.preventDefault();
-          if (canReorder && dragged && !disabled) onMove(dragged, row.source_key, dropEdge(event));
+          if (canReorder && dragged && dragged !== row.source_key && !disabled)
+            onMove(dragged, row.source_key, dropEdge(event));
           setDragged(null);
           setDrop(null);
         },

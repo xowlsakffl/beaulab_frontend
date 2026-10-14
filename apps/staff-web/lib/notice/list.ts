@@ -56,8 +56,8 @@ export type NoticesQuery = {
   channel?: string;
   start_date?: string;
   end_date?: string;
-  sort: SortField;
-  direction: SortDirection;
+  sort?: SortField;
+  direction?: SortDirection;
   per_page: number;
   page: number;
 };
@@ -65,7 +65,7 @@ export type NoticesQuery = {
 export const DEFAULT_SORT: SortState = {
   field: "id",
   direction: "desc",
-  enabled: true,
+  enabled: false,
 };
 
 export const DEFAULT_FILTERS: Filters = {
@@ -184,8 +184,8 @@ export function buildNoticesQuery({
   page: number;
 }): NoticesQuery {
   const query: NoticesQuery = {
-    sort: sortState.enabled ? sortState.field : DEFAULT_SORT.field,
-    direction: sortState.enabled ? sortState.direction : DEFAULT_SORT.direction,
+    sort: sortState.enabled ? sortState.field : undefined,
+    direction: sortState.enabled ? sortState.direction : undefined,
     per_page: NOTICES_PER_PAGE,
     page,
   };
@@ -207,8 +207,8 @@ export function buildNoticesQueryString(query: NoticesQuery) {
   if (query.channel) params.set("channel", query.channel);
   if (query.start_date) params.set("start_date", query.start_date);
   if (query.end_date) params.set("end_date", query.end_date);
-  if (query.sort !== DEFAULT_SORT.field) params.set("sort", query.sort);
-  if (query.direction !== DEFAULT_SORT.direction) params.set("direction", query.direction);
+  if (query.sort) params.set("sort", query.sort);
+  if (query.sort && query.direction) params.set("direction", query.direction);
   if (query.page !== 1) params.set("page", String(query.page));
 
   return params.toString();

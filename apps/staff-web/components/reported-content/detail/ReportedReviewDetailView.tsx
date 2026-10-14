@@ -115,6 +115,7 @@ export function ReportedReviewDetailView({
             isOpen={Boolean(originalVisibility.pendingChange)}
             status={originalVisibility.pendingChange?.status}
             message={pendingVisibilityMessage}
+            error={originalVisibility.modalError}
             hiddenReasonValue={originalVisibility.pendingChange?.hiddenReason ?? ""}
             updating={pendingVisibilityUpdating}
             reasonInputId="reported-hospital-review-detail-hidden-reason"

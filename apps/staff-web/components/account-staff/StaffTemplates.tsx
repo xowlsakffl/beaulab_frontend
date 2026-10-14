@@ -54,10 +54,11 @@ export function StaffTemplates() {
     }
   }
   return (
-    <Card as="section" className="min-w-0 space-y-5 rounded-xl p-5">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <Card as="section" className="min-w-0 rounded-xl p-0">
+      <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
         <SegmentedTabs
-          variant="buttons"
+          variant="brand"
+          size="lg"
           items={STAFF_ROLES}
           value={role}
           onValueChange={(next) => {
@@ -66,6 +67,7 @@ export function StaffTemplates() {
             setError(null);
           }}
           className="w-full max-w-lg"
+          tabClassName="min-w-0"
         />
         {canManage && (
           <Button size="sm" variant="brand" disabled={saving || !options} onClick={() => void save()}>
@@ -74,7 +76,7 @@ export function StaffTemplates() {
         )}
       </div>
       {error && (
-        <p role="alert" className="text-sm text-error-500">
+        <p role="alert" className="px-5 pb-4 text-sm text-error-500">
           {error}
         </p>
       )}

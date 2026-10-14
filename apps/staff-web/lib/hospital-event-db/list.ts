@@ -415,7 +415,7 @@ export function nextHospitalEventDBSortState(
   prev: HospitalEventDBSortState,
   field: HospitalEventDBSortField,
 ): HospitalEventDBSortState {
-  if (prev.field !== field) return { field, direction: "desc", enabled: true };
+  if (!prev.enabled || prev.field !== field) return { field, direction: "desc", enabled: true };
   if (prev.direction === "desc") return { field, direction: "asc", enabled: true };
 
   return { ...DEFAULT_HOSPITAL_EVENT_DB_SORT, enabled: false };

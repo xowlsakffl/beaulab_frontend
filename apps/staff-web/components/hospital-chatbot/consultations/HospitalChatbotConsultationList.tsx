@@ -53,7 +53,7 @@ function ListItem({
       <button
         type="button"
         aria-current={selected ? "true" : undefined}
-        className={`flex min-h-28 w-full items-center gap-3.5 px-4 py-4 text-left transition-colors focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:outline-none focus-visible:ring-inset ${selected ? "bg-brand-50/60" : "hover:bg-gray-50"}`}
+        className={`flex min-h-28 w-full items-center gap-3.5 px-4 py-4 text-left transition-colors focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:outline-none focus-visible:ring-inset ${selected ? "bg-brand-50" : row.status === "WAITING" ? "bg-brand-25 hover:bg-brand-50" : "hover:bg-gray-50"}`}
         onClick={() => onSelect(row)}
       >
         <span className="relative block size-14 shrink-0">
@@ -154,7 +154,7 @@ export function HospitalChatbotConsultationList({
   return (
     <div
       ref={listRef}
-      className="min-h-0 flex-1 overflow-y-auto"
+      className="flex min-h-0 flex-1 flex-col overflow-y-auto"
       onScroll={(event) => onScroll(event.currentTarget.scrollTop)}
     >
       {changed && (
@@ -171,16 +171,18 @@ export function HospitalChatbotConsultationList({
         </div>
       )}
       {loading ? (
-        <SpinnerBlock className="py-10" label="상담 목록 불러오는 중" />
+        <SpinnerBlock className="min-h-0 flex-1" label="상담 목록 불러오는 중" />
       ) : (
         <>
-          <ul className="divide-y divide-gray-100">
+          <ul className="shrink-0 divide-y divide-gray-100">
             {rows.map((row) => (
               <ListItem now={now} key={row.id} row={row} selected={selectedId === row.id} onSelect={onSelect} />
             ))}
           </ul>
-          {!rows.length && !error && (
-            <p className="p-6 text-center text-sm text-gray-400">조건에 맞는 상담이 없습니다.</p>
+          {!rows.length && !error && !refreshing && (
+            <p className="flex flex-1 items-center justify-center p-6 text-center text-sm text-gray-400">
+              조건에 맞는 상담이 없습니다.
+            </p>
           )}
           {error && (
             <div role="alert" className="p-4 text-center text-xs text-error-500">
@@ -190,8 +192,10 @@ export function HospitalChatbotConsultationList({
               </button>
             </div>
           )}
-          {refreshing && <SpinnerBlock className="py-5" label="상담 목록 불러오는 중" />}
-          <div ref={sentinel} className="h-1" />
+          {refreshing && (
+            <SpinnerBlock className={rows.length ? "shrink-0 py-5" : "min-h-0 flex-1"} label="상담 목록 불러오는 중" />
+          )}
+          <div ref={sentinel} className="h-1 shrink-0" />
         </>
       )}
     </div>

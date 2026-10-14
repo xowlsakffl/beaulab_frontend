@@ -44,9 +44,13 @@ export function useReportedOriginalVisibility({
 }) {
   const [pendingChange, setPendingChange] = React.useState<PendingReportedOriginalVisibilityChange>(null);
   const [updating, setUpdating] = React.useState(false);
+  const [modalError, setModalError] = React.useState<string | null>(null);
+  const inFlightRef = React.useRef(false);
 
   const requestChange = React.useCallback(
     (target: ReportedOriginalVisibilityTarget, id: number, status: ReportedOriginalVisibilityStatus) => {
+      if (inFlightRef.current) return;
+      setModalError(null);
       setPendingChange({
         target,
         id,
@@ -62,13 +66,15 @@ export function useReportedOriginalVisibility({
   }, []);
 
   const closeModal = React.useCallback(() => {
-    if (updating) return;
+    if (inFlightRef.current) return;
 
     setPendingChange(null);
-  }, [updating]);
+    setModalError(null);
+  }, []);
 
   const confirmChange = React.useCallback(async () => {
-    if (!pendingChange) return;
+    if (!pendingChange || inFlightRef.current) return;
+    inFlightRef.current = true;
 
     const { target, id, status, hiddenReason } = pendingChange;
     const normalizedHiddenReason = status === "INACTIVE" ? hiddenReason?.trim() : "";
@@ -79,21 +85,29 @@ export function useReportedOriginalVisibility({
     };
 
     setUpdating(true);
+    setModalError(null);
     onError(null);
 
     try {
       const response = await api.patch<VisibilityUpdateResponse>(endpointFor(target), payload);
 
       if (!isApiSuccess(response)) {
-        onError(response.error.message || `${labelFor(target)} 노출 상태 변경에 실패했습니다.`);
+        setModalError(response.error.message || `${labelFor(target)} 노출 상태 변경에 실패했습니다.`);
         return;
       }
 
       setPendingChange(null);
-      await onSaved();
-    } catch {
-      onError(`${labelFor(target)} 노출 상태 변경 중 오류가 발생했습니다.`);
+      try {
+        await onSaved();
+      } catch {
+        onError("공개여부는 변경했지만 최신 정보를 불러오지 못했습니다.");
+      }
+    } catch (error) {
+      setModalError(
+        error instanceof Error ? error.message : `${labelFor(target)} 노출 상태 변경 중 오류가 발생했습니다.`,
+      );
     } finally {
+      inFlightRef.current = false;
       setUpdating(false);
     }
   }, [onError, onSaved, pendingChange]);
@@ -101,6 +115,7 @@ export function useReportedOriginalVisibility({
   return {
     pendingChange,
     updating,
+    modalError,
     pendingVisibilityLabel: pendingChange?.status === "ACTIVE" ? "노출" : "미노출",
     requestChange,
     updateHiddenReason,

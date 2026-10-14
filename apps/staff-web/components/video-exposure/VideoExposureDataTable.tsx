@@ -1,16 +1,10 @@
 "use client";
 
 import React from "react";
+import { TableDragHandle, tableDropIndicatorClassName } from "@/components/common/TableDragHandle";
 import { VideoThumbnail } from "@/components/video/list/VideoThumbnail";
 import { resolveMediaAssetUrl } from "@/lib/common/media";
-import {
-  DataTable,
-  GripVertical,
-  Switch,
-  StatusValueBadge,
-  type DataTableColumn,
-  type DataTableMeta,
-} from "@beaulab/ui-admin";
+import { DataTable, Switch, StatusValueBadge, type DataTableColumn, type DataTableMeta } from "@beaulab/ui-admin";
 
 import { exposureDate } from "@/lib/common/exposure";
 import type { VideoRow } from "@/lib/video-exposure/types";
@@ -62,18 +56,12 @@ export function VideoExposureDataTable({
             cellClassName: cell,
             render: (row: VideoRow) => (
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  draggable={canReorder && !disabled}
+                <TableDragHandle
                   disabled={!canReorder || disabled}
                   aria-label={`${row.name} 순서 변경`}
-                  title="드래그 또는 위·아래 화살표 키로 순서 변경"
-                  className="flex size-7 items-center justify-center text-gray-400 enabled:cursor-grab enabled:hover:text-brand-500 disabled:opacity-30"
-                  onClick={(event) => event.stopPropagation()}
+                  title="끌어서 이동 · Alt+위·아래 방향키로 순서 변경"
                   onDragStart={(event) => {
                     event.dataTransfer.effectAllowed = "move";
-                    const tr = event.currentTarget.closest("tr");
-                    if (tr) event.dataTransfer.setDragImage(tr, 20, tr.getBoundingClientRect().height / 2);
                     event.dataTransfer.setData("text/plain", row.source_key);
                     setDragged(row.source_key);
                   }}
@@ -82,15 +70,13 @@ export function VideoExposureDataTable({
                     setDrop(null);
                   }}
                   onKeyDown={(event) => {
-                    if (!["ArrowUp", "ArrowDown"].includes(event.key)) return;
+                    if (!event.altKey || !["ArrowUp", "ArrowDown"].includes(event.key)) return;
                     event.preventDefault();
                     event.stopPropagation();
                     const target = keys[keys.indexOf(row.source_key) + (event.key === "ArrowUp" ? -1 : 1)];
                     if (target) onMove(row.source_key, target, event.key === "ArrowUp" ? "before" : "after");
                   }}
-                >
-                  <GripVertical className="size-4" />
-                </button>
+                />
                 <span className="tabular-nums">{keys.indexOf(row.source_key) + 1}</span>
               </div>
             ),
@@ -207,27 +193,21 @@ export function VideoExposureDataTable({
       error={error}
       emptyText={active ? "노출중인 동영상이 없습니다." : "미노출 동영상이 없습니다."}
       onRowClick={disabled ? undefined : onOpen}
-      getRowClassName={(row) =>
-        [
-          dragged === row.source_key ? "opacity-40" : "",
-          drop?.key === row.source_key
-            ? drop.edge === "before"
-              ? "[&>td]:shadow-[inset_0_2px_0_var(--color-brand-500)]"
-              : "[&>td]:shadow-[inset_0_-2px_0_var(--color-brand-500)]"
-            : "",
-        ].join(" ")
-      }
+      getRowClassName={(row) => tableDropIndicatorClassName(drop?.key === row.source_key ? drop.edge : undefined)}
       getRowProps={(row) => ({
         onDragOver: (event) => {
           if (canReorder && dragged && dragged !== row.source_key && !disabled) {
             event.preventDefault();
             event.dataTransfer.dropEffect = "move";
             setDrop({ key: row.source_key, edge: dropEdge(event) });
+          } else {
+            setDrop(null);
           }
         },
         onDrop: (event) => {
           event.preventDefault();
-          if (canReorder && dragged && !disabled) onMove(dragged, row.source_key, dropEdge(event));
+          if (canReorder && dragged && dragged !== row.source_key && !disabled)
+            onMove(dragged, row.source_key, dropEdge(event));
           setDragged(null);
           setDrop(null);
         },

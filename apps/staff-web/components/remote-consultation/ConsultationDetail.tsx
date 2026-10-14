@@ -60,6 +60,9 @@ export default function ConsultationDetail({
   const [deleteQuote, setDeleteQuote] = React.useState<Quote | null>(null);
   const [statusChange, setStatusChange] = React.useState<"REVIEWING" | "REJECTED" | null>(null);
   const { showAlert } = useGlobalAlert();
+  const auth = getSession()?.auth;
+  const canChangeStatus = hasPermission(auth, CONSULTATION_PERMISSIONS.statusUpdate);
+  const canAssign = hasPermission(auth, CONSULTATION_PERMISSIONS.assign);
   React.useEffect(() => {
     const controller = new AbortController();
     setData(null);
@@ -85,7 +88,7 @@ export default function ConsultationDetail({
     return () => controller.abort();
   }, [id, quoteId]);
   const approve = async () => {
-    if (pending) return;
+    if (pending || !canChangeStatus) return;
     setPending(true);
     try {
       const response = await api.post<Detail>(`/remote-consultations/${id}/approve`, {});
@@ -128,7 +131,7 @@ export default function ConsultationDetail({
     }
   };
   const changeStatus = async () => {
-    if (pending || !statusChange) return;
+    if (pending || !statusChange || !canChangeStatus) return;
     setPending(true);
     try {
       const response = await api.patch<Detail>(`/remote-consultations/${id}/status`, { status: statusChange });
@@ -160,7 +163,7 @@ export default function ConsultationDetail({
     }
   };
   const updateAssignment = async (operation: { hospitalIds: number[] } | { quoteId: number }) => {
-    if (pending) return;
+    if (pending || !canAssign) return;
     setPending(true);
     try {
       const response =
@@ -208,7 +211,6 @@ export default function ConsultationDetail({
   if (error) return <LoadErrorState title="비대면 상담을 불러오지 못했습니다" message={error} />;
   if (!data)
     return <SpinnerBlock className="min-h-[60vh]" spinnerClassName="size-10" label="상담 상세 정보를 불러오는 중" />;
-  const canApprove = hasPermission(getSession()?.auth, CONSULTATION_PERMISSIONS.approve);
   const canReview = data.approval_status === "PENDING" || data.approval_status === "REVIEWING";
   const detailPath = `${CONSULTATION_PATH}/${id}`;
   const columns: DataTableColumn<Quote>[] = [
@@ -249,7 +251,7 @@ export default function ConsultationDetail({
       render: (q) => (q.recommended_events.length ? `${q.recommended_events.length}개` : "-"),
     },
   ];
-  if (canApprove && canReview)
+  if (canAssign && canReview)
     columns.push({
       key: "delete",
       header: "삭제",
@@ -275,7 +277,7 @@ export default function ConsultationDetail({
       <MemberInfo
         data={data}
         action={
-          view === "application" && canApprove ? (
+          view === "application" && canChangeStatus ? (
             <div className="flex flex-wrap items-center gap-2">
               {(
                 [
@@ -308,9 +310,10 @@ export default function ConsultationDetail({
       {view === "quotes" ? (
         <>
           <DataTable
+            stickyHeader={false}
             title="견적 상세"
             footerRight={
-              canApprove && canReview ? (
+              canAssign && canReview ? (
                 <span title={data.assigned_count >= 6 ? "최대 6곳까지 배정할 수 있습니다." : undefined}>
                   <Button
                     variant="brand"

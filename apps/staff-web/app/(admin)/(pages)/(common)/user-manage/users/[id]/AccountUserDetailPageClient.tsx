@@ -3,7 +3,7 @@ import { SignupChannelLabel } from "@/components/account-user/SignupChannelLabel
 
 import React from "react";
 import { useAdminNotes } from "@/hooks/common/useAdminNotes";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { hasPermission } from "@beaulab/auth";
 import { isApiSuccess } from "@beaulab/types";
 import {
@@ -11,19 +11,18 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  Dropdown,
-  DropdownItem,
-  MoreVertical,
+  Button,
+  DataTable,
   SpinnerBlock,
   StatusValueBadge,
 } from "@beaulab/ui-admin";
 
 import { AdminNoteCreateModal } from "@/components/common/AdminNoteCreateModal";
 import { AdminNotesCard } from "@/components/common/AdminNotesCard";
-import { AllowStatusConfirmModal } from "@/components/common/AllowStatusControls";
+import { ALLOW_STATUS_BUTTON_CLASS_NAME, AllowStatusConfirmModal } from "@/components/common/AllowStatusControls";
 import { Can } from "@/components/common/guard";
 import { LoadErrorState } from "@/components/common/LoadErrorState";
-import { SummaryCountCard } from "@/components/common/SummaryCountCard";
+import { ActivityInfoCard, ConsultationInfoCard } from "@/components/account-user/detail/AccountUserActivityCards";
 import { api } from "@/lib/common/api";
 import { ADMIN_NOTE_WRITE_PERMISSION } from "@/lib/common/admin-note-permissions";
 import { getSession } from "@/lib/common/auth/session";
@@ -31,11 +30,9 @@ import { STAFF_STATUS_PERMISSIONS } from "@/lib/common/status-permissions";
 import { formatAccountUserStatusColor } from "@/lib/account-user/list";
 import {
   ACCOUNT_USER_ADMIN_NOTE_TARGET_TYPE,
-  compactPostCommentCount,
   formatAccountUserDetailDateTime,
   formatAgreementLabel,
   numberValue,
-  totalCount,
   type AccountUserDetail,
   type AccountUserDetailResponse,
   type AdminNoteCreateResponse,
@@ -47,7 +44,6 @@ type AccountUserStatusUpdateResponse = AccountUserDetail;
 const labelClassName = "text-xs font-semibold text-gray-500";
 const valueClassName = "min-w-0 break-words text-sm text-gray-800";
 const cardHeaderClassName = "mb-5";
-const summaryCardLabelClassName = "text-xs font-medium text-gray-700";
 
 function labelAccountUserStatus(status: string) {
   if (status === "BLOCKED") return "차단";
@@ -99,7 +95,6 @@ export default function AccountUserDetailPageClient() {
   } = useAdminNotes<AdminNoteItem>(ACCOUNT_USER_ADMIN_NOTE_TARGET_TYPE, userId);
   const [loading, setLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
-  const [isMenuOpen, setIsMenuOpen] = React.useState(false);
   const [isBlockModalOpen, setIsBlockModalOpen] = React.useState(false);
   const [isNoteModalOpen, setIsNoteModalOpen] = React.useState(false);
   const [noteInput, setNoteInput] = React.useState("");
@@ -143,7 +138,6 @@ export default function AccountUserDetailPageClient() {
   }, [fetchNotes, fetchUser]);
 
   const openBlockModal = React.useCallback(() => {
-    setIsMenuOpen(false);
     setBlockError(null);
     setBlockReason("");
     setIsBlockModalOpen(true);
@@ -257,15 +251,9 @@ export default function AccountUserDetailPageClient() {
 
   return (
     <div className="min-w-0 space-y-4">
-      <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-2">
-        <div className="min-w-0 space-y-5">
-          <MemberInfoCard
-            user={user}
-            isMenuOpen={isMenuOpen}
-            onToggleMenu={() => setIsMenuOpen((prev) => !prev)}
-            onCloseMenu={() => setIsMenuOpen(false)}
-            onOpenBlockModal={openBlockModal}
-          />
+      <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
+        <div className="min-w-0 space-y-4">
+          <MemberInfoCard user={user} onOpenBlockModal={openBlockModal} />
           <ConsultationInfoCard user={user} />
           <NotificationSettingsCard user={user} />
           <AdminNotesCard
@@ -278,7 +266,7 @@ export default function AccountUserDetailPageClient() {
           />
         </div>
 
-        <div className="min-w-0 space-y-5">
+        <div className="min-w-0 space-y-4">
           <ActivityInfoCard user={user} />
           <AccessInfoCard user={user} />
         </div>
@@ -320,19 +308,7 @@ export default function AccountUserDetailPageClient() {
   );
 }
 
-function MemberInfoCard({
-  user,
-  isMenuOpen,
-  onToggleMenu,
-  onCloseMenu,
-  onOpenBlockModal,
-}: {
-  user: AccountUserDetail;
-  isMenuOpen: boolean;
-  onToggleMenu: () => void;
-  onCloseMenu: () => void;
-  onOpenBlockModal: () => void;
-}) {
+function MemberInfoCard({ user, onOpenBlockModal }: { user: AccountUserDetail; onOpenBlockModal: () => void }) {
   const status = user.status ?? "";
   const statusHistoryText = buildStatusHistoryText(user);
   const shouldShowStatus = Boolean(status);
@@ -354,34 +330,15 @@ function MemberInfoCard({
         </div>
 
         <Can permission={STAFF_STATUS_PERMISSIONS.user}>
-          <div className="relative">
-            <button
-              type="button"
-              className="dropdown-toggle rounded-full p-1 text-gray-700 hover:bg-gray-50"
-              aria-label="회원 메뉴"
-              aria-expanded={isMenuOpen}
-              onClick={(event) => {
-                event.stopPropagation();
-                onToggleMenu();
-              }}
-            >
-              <MoreVertical className="size-4" />
-            </button>
-            <Dropdown isOpen={isMenuOpen} onClose={onCloseMenu} className="w-36 overflow-hidden py-1">
-              <DropdownItem
-                disabled={cannotBlock}
-                onItemClick={onCloseMenu}
-                onClick={onOpenBlockModal}
-                baseClassName={
-                  cannotBlock
-                    ? "block w-full cursor-not-allowed px-4 py-2 text-left text-sm font-semibold text-gray-300"
-                    : "block w-full px-4 py-2 text-left text-sm font-semibold text-gray-700 hover:bg-gray-100 hover:text-gray-900"
-                }
-              >
-                차단
-              </DropdownItem>
-            </Dropdown>
-          </div>
+          <Button
+            type="button"
+            variant="outline"
+            className={ALLOW_STATUS_BUTTON_CLASS_NAME}
+            disabled={cannotBlock}
+            onClick={onOpenBlockModal}
+          >
+            차단
+          </Button>
         </Can>
       </CardHeader>
       <CardContent>
@@ -396,38 +353,6 @@ function MemberInfoCard({
           />
           <DetailField label="전화번호" value={user.phone || "-"} />
           <DetailField label="가입일" value={formatAccountUserDetailDateTime(user.created_at)} />
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-function ConsultationInfoCard({ user }: { user: AccountUserDetail }) {
-  const router = useRouter();
-  const consultation = user.consultation_info;
-  const accountUserId = Number(user.id ?? 0);
-  const accountUserQuery =
-    Number.isInteger(accountUserId) && accountUserId > 0 ? `?account_user_id=${accountUserId}` : "";
-
-  return (
-    <Card>
-      <CardHeader className={cardHeaderClassName}>
-        <CardTitle>상담신청정보</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <SummaryCountCard
-            layout="center"
-            label="이벤트 DB"
-            value={Number(consultation?.event_dbs ?? 0).toLocaleString()}
-            onClick={() => router.push(`/customer-db-manage/events${accountUserQuery}`)}
-          />
-          <SummaryCountCard
-            layout="center"
-            label="리얼모델 DB"
-            value={Number(consultation?.real_model_dbs ?? 0).toLocaleString()}
-            onClick={() => router.push(`/customer-db-manage/real-models${accountUserQuery}`)}
-          />
         </div>
       </CardContent>
     </Card>
@@ -466,140 +391,38 @@ function NotificationSettingsCard({ user }: { user: AccountUserDetail }) {
   );
 }
 
-function ActivityInfoCard({ user }: { user: AccountUserDetail }) {
-  const router = useRouter();
-  const accountUserId = Number(user.id ?? 0);
-  const authorQuery = Number.isInteger(accountUserId) && accountUserId > 0 ? `?author_id=${accountUserId}` : "";
-  const reportedAuthorQuery =
-    Number.isInteger(accountUserId) && accountUserId > 0 ? `?target_author_id=${accountUserId}` : "";
-  const activity = user.activity_info;
-  const reported = user.reported_info;
-  const warningCount = Number(reported?.warnings?.count ?? user.warning_count ?? 0);
-
-  return (
-    <Card>
-      <CardHeader className={cardHeaderClassName}>
-        <CardTitle>활동정보</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-8">
-        <div className="space-y-3">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <SummaryCountCard
-              layout="center"
-              label="성형후기/댓글"
-              labelClassName={summaryCardLabelClassName}
-              value={compactPostCommentCount(activity?.hospital_reviews)}
-              onClick={() => router.push(`/post-manage/surgery-reviews${authorQuery}`)}
-            />
-            <SummaryCountCard
-              layout="center"
-              label="시술후기/댓글"
-              labelClassName={summaryCardLabelClassName}
-              value={compactPostCommentCount(activity?.treatment_reviews)}
-              onClick={() => router.push(`/post-manage/treatment-reviews${authorQuery}`)}
-            />
-            <SummaryCountCard
-              layout="center"
-              label="토크/댓글"
-              labelClassName={summaryCardLabelClassName}
-              value={compactPostCommentCount(activity?.talks)}
-              onClick={() => router.push(`/post-manage/talks${authorQuery}`)}
-            />
-            <SummaryCountCard
-              layout="center"
-              label="병의원평가"
-              labelClassName={summaryCardLabelClassName}
-              value={totalCount(activity?.hospital_evaluations)}
-              onClick={() => router.push(`/post-manage/hospital-evaluations${authorQuery}`)}
-            />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-[minmax(0,1fr)_8.5rem] gap-5">
-          <div className="space-y-3">
-            <h3 className="text-sm font-semibold text-gray-800">신고게시물</h3>
-            <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
-              <SummaryCountCard
-                layout="center"
-                label="성형후기/댓글"
-                labelClassName={summaryCardLabelClassName}
-                value={compactPostCommentCount(reported?.hospital_reviews)}
-                onClick={() => router.push(`/reported-post-manage/surgery-reviews${reportedAuthorQuery}`)}
-              />
-              <SummaryCountCard
-                layout="center"
-                label="시술후기/댓글"
-                labelClassName={summaryCardLabelClassName}
-                value={compactPostCommentCount(reported?.treatment_reviews)}
-                onClick={() => router.push(`/reported-post-manage/treatment-reviews${reportedAuthorQuery}`)}
-              />
-              <SummaryCountCard
-                layout="center"
-                label="토크/댓글"
-                labelClassName={summaryCardLabelClassName}
-                value={compactPostCommentCount(reported?.talks)}
-                onClick={() => router.push(`/reported-post-manage/talks${reportedAuthorQuery}`)}
-              />
-              <SummaryCountCard
-                layout="center"
-                label="병의원평가"
-                labelClassName={summaryCardLabelClassName}
-                value={totalCount(reported?.hospital_evaluations)}
-                onClick={() => router.push(`/reported-post-manage/hospital-evaluations${reportedAuthorQuery}`)}
-              />
-              <SummaryCountCard
-                layout="center"
-                label="채팅"
-                labelClassName={summaryCardLabelClassName}
-                value={totalCount(reported?.chats)}
-                onClick={() => router.push(`/reported-post-manage/chats${reportedAuthorQuery}`)}
-              />
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            <h3 className="text-sm font-semibold text-gray-800">경고횟수</h3>
-            <SummaryCountCard
-              layout="center"
-              label="경고"
-              labelClassName={summaryCardLabelClassName}
-              value={warningCount}
-            />
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
 function AccessInfoCard({ user }: { user: AccountUserDetail }) {
-  const logs = user.access_logs ?? [];
-
   return (
     <Card>
       <CardHeader className={cardHeaderClassName}>
         <CardTitle>접속정보</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4 border-b border-gray-100 pb-3 text-sm font-semibold text-gray-700">
-          <span>접속 IP</span>
-          <span>최근접속일</span>
-        </div>
-        {logs.length === 0 ? (
-          <p className="py-6 text-sm text-gray-500">접속 기록이 없습니다.</p>
-        ) : (
-          <div className="divide-y divide-gray-100">
-            {logs.map((log, index) => (
-              <div
-                key={`${log.ip}-${log.accessed_at}-${index}`}
-                className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4 py-3 text-sm text-gray-700"
-              >
-                <span className="min-w-0 break-words">{log.ip || "-"}</span>
-                <span>{formatAccountUserDetailDateTime(log.accessed_at)}</span>
-              </div>
-            ))}
-          </div>
-        )}
+        <DataTable
+          variant="embedded"
+          tableClassName={`w-full table-fixed [&_th]:px-3 [&_td]:px-3 [&_td]:text-xs ${user.access_logs?.length ? "border-t border-gray-200" : ""}`}
+          rows={(user.access_logs ?? []).map((log, index) => ({ ...log, key: index }))}
+          getRowKey={(log) => log.key}
+          emptyText="접속 기록이 없습니다."
+          emptyTextClassName="text-xs"
+          hideHeaderWhenEmpty
+          columns={[
+            {
+              key: "ip",
+              header: "접속 IP",
+              headerClassName: "w-1/2 text-left",
+              cellClassName: "text-left text-gray-700",
+              render: (log) => log.ip || "-",
+            },
+            {
+              key: "accessed_at",
+              header: "최근 접속일",
+              headerClassName: "text-left",
+              cellClassName: "text-left whitespace-nowrap text-gray-600",
+              render: (log) => formatAccountUserDetailDateTime(log.accessed_at),
+            },
+          ]}
+        />
       </CardContent>
     </Card>
   );

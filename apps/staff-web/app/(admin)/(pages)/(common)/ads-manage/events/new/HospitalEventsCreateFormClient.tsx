@@ -454,6 +454,9 @@ function HospitalEventsFormClient({
           />
 
           <CategoryDoctorPickerCard
+            topicIds={form.topic_ids}
+            topicError={errors.topic_ids}
+            onTopicIdsChange={(ids) => setField("topic_ids", ids)}
             selectedIds={form.category_ids}
             selectedItems={selectedCategoryItems}
             primaryCategoryId={form.primary_category_id}

@@ -29,7 +29,7 @@ export function usePostVisibility({
   refresh: (target: Target) => void;
 }) {
   const [pendingVisibilityChange, setPendingVisibilityChange] = React.useState<PendingVisibilityChange | null>(null);
-  const [actionError, setActionError] = React.useState<string | null>(null);
+  const [visibilityError, setVisibilityError] = React.useState<string | null>(null);
   const [contentVisibilityUpdating, setContentVisibilityUpdating] = React.useState(false);
   const [commentVisibilityUpdatingIds, setCommentVisibilityUpdatingIds] = React.useState<Set<number>>(new Set());
   const currentIdRef = React.useRef(id);
@@ -47,7 +47,7 @@ export function usePostVisibility({
     lifetimeRef.current += 1;
     inFlightRef.current.clear();
     setPendingVisibilityChange(null);
-    setActionError(null);
+    setVisibilityError(null);
     setContentVisibilityUpdating(false);
     setCommentVisibilityUpdatingIds(new Set());
     return () => {
@@ -57,19 +57,27 @@ export function usePostVisibility({
 
   const requestContentVisibility = React.useCallback(
     (status: VisibilityStatus) => {
+      if (inFlightRef.current.size > 0) return;
+      setVisibilityError(null);
       if (detail) setPendingVisibilityChange({ target: "content", id: detail.id, status, hiddenReason: "" });
     },
     [detail],
   );
   const requestCommentVisibility = React.useCallback(
     (commentId: number, status: VisibilityStatus) => {
+      if (inFlightRef.current.size > 0) return;
+      setVisibilityError(null);
       if (comments.some((comment) => comment.id === commentId)) {
         setPendingVisibilityChange({ target: "comment", id: commentId, status, hiddenReason: "" });
       }
     },
     [comments],
   );
-  const closeVisibilityConfirmModal = React.useCallback(() => setPendingVisibilityChange(null), []);
+  const closeVisibilityConfirmModal = React.useCallback(() => {
+    if (inFlightRef.current.size > 0) return;
+    setPendingVisibilityChange(null);
+    setVisibilityError(null);
+  }, []);
   const updatePendingHiddenReason = React.useCallback((hiddenReason: string) => {
     setPendingVisibilityChange((current) => (current ? { ...current, hiddenReason } : current));
   }, []);
@@ -83,12 +91,9 @@ export function usePostVisibility({
     const lifetime = lifetimeRef.current;
     const isCurrent = () => currentIdRef.current === id && lifetimeRef.current === lifetime;
     const isComment = target === "comment";
-    const previousStatus = isComment ? comments.find((comment) => comment.id === targetId)?.status : detail?.status;
     if (isComment) setCommentVisibilityUpdatingIds((current) => new Set(current).add(targetId));
     else setContentVisibilityUpdating(true);
-    setPendingVisibilityChange(null);
-    setActionError(null);
-    apply(target, targetId, status);
+    setVisibilityError(null);
     try {
       const response = await api.patch(isComment ? commentStatusPath : contentStatusPath, {
         ids: [targetId],
@@ -97,11 +102,12 @@ export function usePostVisibility({
       });
       if (!isCurrent()) return;
       if (!isApiSuccess(response)) throw new Error(response.error.message || "노출 상태 변경에 실패했습니다.");
+      apply(target, targetId, status);
+      setPendingVisibilityChange(null);
       refreshRef.current(target);
     } catch (error) {
       if (!isCurrent()) return;
-      if (previousStatus) apply(target, targetId, previousStatus);
-      setActionError(
+      setVisibilityError(
         error instanceof Error
           ? error.message
           : `${isComment ? "댓글" : contentLabel} 노출 상태 변경 중 오류가 발생했습니다.`,
@@ -118,7 +124,7 @@ export function usePostVisibility({
         else setContentVisibilityUpdating(false);
       }
     }
-  }, [apply, commentStatusPath, comments, contentLabel, contentStatusPath, detail, id, pendingVisibilityChange]);
+  }, [apply, commentStatusPath, contentLabel, contentStatusPath, id, pendingVisibilityChange]);
 
   const pendingVisibilityUpdating =
     pendingVisibilityChange?.target === "comment"
@@ -129,7 +135,7 @@ export function usePostVisibility({
     : "";
 
   return {
-    actionError,
+    visibilityError,
     contentVisibilityUpdating,
     commentVisibilityUpdatingIds,
     pendingVisibilityChange,

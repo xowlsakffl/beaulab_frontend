@@ -153,7 +153,7 @@ export default function DoctorsTableClient() {
   const fetchCategoryOptions = React.useCallback(async () => {
     try {
       const items = await fetchCategorySelectorItems({
-        domain: CATEGORY_DOMAINS.HOSPITAL_MEDICAL,
+        domain: CATEGORY_DOMAINS.DOCTOR_SUBJECT,
         usage: CATEGORY_USAGES.DOCTOR_SUBJECT,
       });
 

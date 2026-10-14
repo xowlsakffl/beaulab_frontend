@@ -10,7 +10,6 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  DataTable,
   Modal,
   ModalBody,
   ModalFooter,
@@ -19,9 +18,9 @@ import {
   ModalTitle,
   SpinnerBlock,
   StatusValueBadge,
-  type DataTableColumn,
 } from "@beaulab/ui-admin";
 
+import { ALLOW_STATUS_BUTTON_CLASS_NAME } from "@/components/common/AllowStatusControls";
 import { MediaPreviewModal, type MediaPreviewState } from "@/components/common/MediaPreviewModal";
 import { ReportedOriginalHistoryCard } from "@/components/reported-content/detail/ReportedOriginalHistoryCard";
 import { api } from "@/lib/common/api";
@@ -34,6 +33,7 @@ import {
   formatReportedContentDetailDate,
   formatReportedContentDetailDateTime,
   formatReportedContentReason,
+  formatReportedChatOperationHistory,
   type ReportedChatMessageAttachment,
   type ReportedChatMessageDetailTarget,
   type ReportedContentDetailAuthor,
@@ -456,33 +456,6 @@ function ReportedChatMessagesCard({
   reportReason: string;
   onPreviewMedia: (preview: MediaPreviewState) => void;
 }) {
-  const columns: DataTableColumn<ReportedChatMessageDisplay>[] = [
-    {
-      key: "number",
-      header: "번호",
-      headerClassName: "w-14 px-3 text-left whitespace-nowrap",
-      cellClassName: "px-3 text-xs leading-5 text-gray-600",
-      render: (message) => messages.indexOf(message) + 1,
-    },
-    {
-      key: "content",
-      header: "채팅 내용",
-      headerClassName: "px-3 text-left",
-      cellClassName: "px-3 text-xs leading-5 text-gray-600",
-      render: (message) => (
-        <div className="min-w-0 space-y-3">
-          {message.body ? <p className="break-words whitespace-pre-wrap">{message.body}</p> : null}
-          <ChatMessageAttachmentGrid
-            messageKey={message.key}
-            attachments={message.attachments}
-            onPreviewMedia={onPreviewMedia}
-          />
-          {!message.body && message.attachments.length === 0 ? <p>{message.messageType ?? "-"}</p> : null}
-        </div>
-      ),
-    },
-  ];
-
   return (
     <Card>
       <CardHeader className="pb-4">
@@ -495,15 +468,27 @@ function ReportedChatMessagesCard({
             {reportReason}
           </span>
         </div>
-        <div className="min-w-0 border-t border-gray-200">
-          <DataTable
-            variant="embedded"
-            tableClassName="w-full table-fixed [&_td]:text-xs [&_td_p]:text-xs"
-            columns={columns}
-            rows={messages}
-            getRowKey={(message) => message.key}
-            emptyText="신고된 채팅 메시지가 없습니다."
-          />
+        <div className="min-w-0 border-t border-gray-100 pt-4">
+          {messages.length > 0 ? (
+            <ol aria-label="신고된 채팅 메시지" className="flex min-w-0 flex-col items-start gap-3">
+              {messages.map((message) => (
+                <li
+                  key={message.key}
+                  className="max-w-[90%] min-w-0 space-y-3 rounded-lg rounded-tl-sm border border-brand-100 bg-brand-50 px-4 py-3 text-xs leading-5 text-gray-700"
+                >
+                  {message.body ? <p className="[overflow-wrap:anywhere] whitespace-pre-wrap">{message.body}</p> : null}
+                  <ChatMessageAttachmentGrid
+                    messageKey={message.key}
+                    attachments={message.attachments}
+                    onPreviewMedia={onPreviewMedia}
+                  />
+                  {!message.body && message.attachments.length === 0 ? <p>{message.messageType ?? "-"}</p> : null}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="py-8 text-center text-xs text-gray-500">신고된 채팅 메시지가 없습니다.</p>
+          )}
         </div>
       </CardContent>
     </Card>
@@ -564,7 +549,7 @@ function ChatMessageAttachmentGrid({
 function ChatOperationHistoryCard({ histories }: { histories: ReportedContentOperationHistory[] }) {
   return (
     <ReportedOriginalHistoryCard
-      histories={histories}
+      histories={histories.map(formatReportedChatOperationHistory)}
       meta={null}
       refreshing={false}
       formatDate={(history) => formatReportedContentDetailDateTime(history.created_at)}
@@ -607,7 +592,7 @@ function ChatReportActionCard({
                   variant={isReported ? "brand" : "outline"}
                   disabled={updatingStatus !== null}
                   onClick={() => onOpenStatusModal("ADMIN_HIDDEN")}
-                  className={["h-9 min-w-16 px-3 text-xs", isReported ? "" : "text-gray-500"].join(" ")}
+                  className={ALLOW_STATUS_BUTTON_CLASS_NAME}
                 >
                   {updatingStatus === "ADMIN_HIDDEN" ? "처리 중" : "신고"}
                 </Button>
@@ -616,7 +601,7 @@ function ChatReportActionCard({
                   variant={isIgnoredReport ? "brand" : "outline"}
                   disabled={updatingStatus !== null}
                   onClick={() => onOpenStatusModal("NORMAL_VISIBLE")}
-                  className={["h-9 min-w-16 px-3 text-xs", isIgnoredReport ? "" : "text-gray-500"].join(" ")}
+                  className={ALLOW_STATUS_BUTTON_CLASS_NAME}
                 >
                   {updatingStatus === "NORMAL_VISIBLE" ? "처리 중" : "무시"}
                 </Button>
@@ -640,7 +625,7 @@ function ChatReportActionCard({
                   variant={warningStatus === "WARNED" ? "brand" : "outline"}
                   disabled={warningStatus === "WARNED" || updatingWarningStatus !== null}
                   onClick={() => onOpenWarningModal("WARNED")}
-                  className={["h-9 min-w-16 px-3 text-xs", warningStatus === "WARNED" ? "" : "text-gray-500"].join(" ")}
+                  className={ALLOW_STATUS_BUTTON_CLASS_NAME}
                 >
                   {updatingWarningStatus === "WARNED" ? "처리 중" : "경고"}
                 </Button>
@@ -649,9 +634,7 @@ function ChatReportActionCard({
                   variant={warningStatus === "IGNORED" ? "brand" : "outline"}
                   disabled={warningStatus === "IGNORED" || updatingWarningStatus !== null}
                   onClick={() => onOpenWarningModal("IGNORED")}
-                  className={["h-9 min-w-16 px-3 text-xs", warningStatus === "IGNORED" ? "" : "text-gray-500"].join(
-                    " ",
-                  )}
+                  className={ALLOW_STATUS_BUTTON_CLASS_NAME}
                 >
                   {updatingWarningStatus === "IGNORED" ? "처리 중" : "무시"}
                 </Button>

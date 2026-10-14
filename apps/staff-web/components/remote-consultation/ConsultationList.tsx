@@ -1,5 +1,6 @@
 "use client";
 import { ListBoard } from "@/components/common/ListBoard";
+import { cycleTableSort } from "@/lib/common/sort";
 import { EmptyImagePlaceholder } from "@/components/common/EmptyImagePlaceholder";
 import React from "react";
 import Link from "next/link";
@@ -74,12 +75,15 @@ export default function ConsultationList() {
       active={query.sort === field}
       direction={query.direction}
       onClick={() =>
-        setQuery((current) => ({
-          ...current,
-          sort: field,
-          direction: current.sort === field && current.direction === "desc" ? "asc" : "desc",
-          page: 1,
-        }))
+        setQuery((current) => {
+          const fallback = { field: "id" as SortField, direction: "desc" as const, enabled: false };
+          const next = cycleTableSort(
+            { field: current.sort ?? fallback.field, direction: current.direction, enabled: Boolean(current.sort) },
+            field,
+            fallback,
+          );
+          return { ...current, sort: next.enabled ? next.field : undefined, direction: next.direction, page: 1 };
+        })
       }
     />
   );

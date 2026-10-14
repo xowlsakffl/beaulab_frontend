@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
-import { Bell, Button, Dropdown, RefreshCw, SegmentedTabs, Spinner, X } from "@beaulab/ui-admin";
+import { ArrowRight, Bell, Button, Dropdown, RefreshCw, SegmentedTabs, Spinner, X } from "@beaulab/ui-admin";
 import { useListData } from "@/hooks/common/useListData";
 import { useNotificationFeed } from "@/hooks/notification/useNotificationFeed";
 import { notificationApi } from "@/lib/notification/api";
@@ -36,7 +36,7 @@ export function NotificationDropdown() {
     const positionPanel = () => {
       const rect = trigger.current?.getBoundingClientRect();
       if (!rect) return;
-      const width = Math.min(400, window.innerWidth - 24);
+      const width = Math.min(420, window.innerWidth - 24);
       const top = Math.min(rect.bottom + 8, window.innerHeight - 160);
       setPosition({
         position: "fixed",
@@ -118,13 +118,21 @@ export function NotificationDropdown() {
                     close();
                 }}
               >
-                <div className="flex shrink-0 items-center justify-between gap-2 border-b border-gray-100 px-4 py-3">
-                  <h2 className="text-base font-semibold text-gray-900">알림</h2>
+                <div className="flex shrink-0 items-center justify-between gap-2 border-b border-gray-200 px-4 py-3">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-sm font-semibold text-gray-900">알림</h2>
+                    {!!count && (
+                      <span className="rounded bg-brand-50 px-1.5 py-0.5 text-xs font-semibold text-brand-600">
+                        {count.toLocaleString()}
+                      </span>
+                    )}
+                  </div>
                   <div className="flex items-center gap-1">
                     <NotificationReadAllButton />
                     <Button
                       variant="ghost"
                       size="icon"
+                      className="size-8 rounded-md p-0"
                       title="알림 닫기"
                       aria-label="알림 닫기"
                       onClick={() => {
@@ -132,12 +140,18 @@ export function NotificationDropdown() {
                         trigger.current?.focus();
                       }}
                     >
-                      <X />
+                      <X className="size-4" />
                     </Button>
                   </div>
                 </div>
-                <div className="shrink-0 px-4 py-3">
-                  <SegmentedTabs items={NOTIFICATION_TABS} value={status} onValueChange={setStatus} />
+                <div className="shrink-0 border-b border-gray-200 px-4 py-3">
+                  <SegmentedTabs
+                    variant="brand"
+                    size="sm"
+                    items={NOTIFICATION_TABS}
+                    value={status}
+                    onValueChange={setStatus}
+                  />
                 </div>
                 {status === "all" ? (
                   <NotificationRows
@@ -156,9 +170,10 @@ export function NotificationDropdown() {
                 <Link
                   href="/notifications"
                   onClick={close}
-                  className="shrink-0 border-t border-gray-100 px-4 py-3 text-center text-sm font-medium text-gray-700 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-brand-500"
+                  className="flex shrink-0 items-center justify-center gap-2 rounded-b-lg border-t border-gray-200 px-4 py-3 text-[13px] font-medium text-gray-600 hover:bg-brand-50 hover:text-brand-600 focus-visible:outline-2 focus-visible:outline-brand-500"
                 >
                   전체 알림 보기
+                  <ArrowRight className="size-3.5" aria-hidden />
                 </Link>
               </div>
             </Dropdown>
@@ -245,7 +260,10 @@ function NotificationRows({
           </Button>
         </div>
       ) : rows.length === 0 ? (
-        <p className="px-4 py-12 text-center text-sm text-gray-500">알림이 없습니다.</p>
+        <div className="flex flex-col items-center gap-3 px-4 py-12 text-gray-400">
+          <Bell className="size-6" aria-hidden />
+          <p className="text-[13px] text-gray-500">알림이 없습니다.</p>
+        </div>
       ) : (
         <ul className="divide-y divide-gray-100">
           {feed.rows.map((row) => (
@@ -265,11 +283,15 @@ function NotificationRows({
                   {row.typeLabel.trim() !== row.title.trim() && (
                     <span className="block text-xs text-gray-500">{row.typeLabel}</span>
                   )}
-                  <span className="block text-sm font-medium break-words text-gray-900">
+                  <span
+                    className={`block text-[13px] break-words ${row.readAt ? "font-medium text-gray-600" : "font-semibold text-gray-900"}`}
+                  >
                     {row.title}
                     {row.eventCount > 1 ? ` (${row.eventCount}건)` : ""}
                   </span>
-                  {row.body && <span className="line-clamp-2 block text-sm break-words text-gray-600">{row.body}</span>}
+                  {row.body && (
+                    <span className="line-clamp-2 block text-xs leading-5 break-words text-gray-500">{row.body}</span>
+                  )}
                   {row.statusLabel && (
                     <span
                       className={`block text-xs ${row.targetActionable ? "text-gray-500" : "font-medium text-gray-600"}`}

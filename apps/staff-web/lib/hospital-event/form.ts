@@ -32,6 +32,7 @@ export type HospitalEventFormValues = {
   hospital_name: string;
   hospital_business_number: string;
   category_ids: number[];
+  topic_ids: number[];
   primary_category_id: number | null;
   is_male_targeted: boolean;
   doctor_assignments: HospitalEventDoctorAssignmentForm[];
@@ -120,6 +121,7 @@ export const INITIAL_HOSPITAL_EVENT_FORM: HospitalEventFormValues = {
   hospital_name: "",
   hospital_business_number: "",
   category_ids: [],
+  topic_ids: [],
   primary_category_id: null,
   is_male_targeted: false,
   doctor_assignments: [emptyDoctorAssignment(), emptyDoctorAssignment(), emptyDoctorAssignment()],
@@ -144,6 +146,7 @@ export const HOSPITAL_EVENT_FIELD_FOCUS_ORDER: readonly HospitalEventFieldName[]
   "hospital_id",
   "category_ids",
   "primary_category_id",
+  "topic_ids",
   "name",
   "description",
   "event_start_at",
@@ -166,6 +169,7 @@ const FIELD_NAMES: readonly HospitalEventFieldName[] = [
   "hospital_business_number",
   "category_ids",
   "primary_category_id",
+  "topic_ids",
   "is_male_targeted",
   "doctor_assignments",
   "event_type",
@@ -249,6 +253,7 @@ export function mapHospitalEventDetailToForm(item: HospitalEventApiItem): Hospit
     hospital_name: item.hospital?.name?.trim() ?? "",
     hospital_business_number: item.hospital?.business_number?.trim() ?? "",
     category_ids: categories.map((category) => Number(category.id)),
+    topic_ids: item.topic_ids ?? [],
     primary_category_id: primaryCategoryId,
     is_male_targeted: Boolean(item.is_male_targeted),
     doctor_assignments: mapHospitalEventDoctorAssignments(item.doctors),
@@ -284,6 +289,7 @@ export function normalizeHospitalEventCategoryUsage(value?: string | null): Hosp
 
 export function normalizeHospitalEventErrorField(key: string): HospitalEventFieldName | null {
   if (key.startsWith("category_ids")) return "category_ids";
+  if (key.startsWith("topic_ids")) return "topic_ids";
   if (key.startsWith("before_after_photos")) return "before_after_photos";
   if (key.startsWith("doctor_assignments")) return "doctor_assignments";
   if (key.startsWith("options")) return "options";
@@ -450,6 +456,10 @@ function appendHospitalEventFormData(
   form.category_ids.forEach((categoryId) => {
     formData.append("category_ids[]", String(categoryId));
   });
+  formData.append(
+    "topic_ids",
+    JSON.stringify(selectedCategoryUsage === "HOSPITAL_EVENT_PROMOTION" ? form.topic_ids : []),
+  );
 
   formData.append("primary_category_id", String(form.primary_category_id ?? ""));
 

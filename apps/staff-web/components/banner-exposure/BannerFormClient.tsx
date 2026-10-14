@@ -15,6 +15,7 @@ import {
   ModalBody,
   ModalFooter,
   Label,
+  SegmentedTabs,
 } from "@beaulab/ui-admin";
 import { useObjectUrl } from "@beaulab/ui-admin/hooks";
 import { ActionErrorBanner } from "@/components/common/ActionErrorBanner";
@@ -40,6 +41,7 @@ import {
   type Placement,
   type TargetOption,
   type TargetType,
+  bannerExposurePermission,
 } from "@/lib/banner-exposure/types";
 import { BannerTargetSearch } from "./BannerTargetSearch";
 import { BannerPeriodField } from "./BannerPeriodField";
@@ -182,13 +184,13 @@ export function BannerForm({
     });
     return () => cancelAnimationFrame(frame);
   }, [error, fieldErrors, submitAttempt]);
+  const currentPlacement = detail?.placement ?? placement;
   const canEdit = hasPermission(
     getSession()?.auth,
-    detail ? "beaulab.banner_exposure.update" : "beaulab.banner_exposure.create",
+    bannerExposurePermission(currentPlacement, detail ? "update" : "create"),
   );
   const disabled = readOnly || busy || saved || !canEdit;
   const isAd = form.connection_type === "AD";
-  const currentPlacement = detail?.placement ?? placement;
   const history = useOperationHistories(detail ? `${BANNER_API}/${detail.id}/operation-histories` : null);
   const header = React.useMemo(
     () => (
@@ -324,33 +326,26 @@ export function BannerForm({
         ) : null}
         <div className="mb-5">
           <Field label="연결유형" required>
-            <div className="flex gap-2" role="group" aria-label="연결유형">
-              {CONNECTIONS.map(({ value, label }) => (
-                <Button
-                  key={value}
-                  type="button"
-                  size="sm"
-                  variant={form.connection_type === value ? "brand" : "outline"}
-                  aria-pressed={form.connection_type === value}
-                  disabled={disabled}
-                  onClick={() => {
-                    if (form.connection_type === value) return;
-                    setForm({
-                      ...form,
-                      connection_type: value,
-                      target_type: value === "EXHIBITION" ? "EVENT" : "HOSPITAL",
-                      external_url: "",
-                    });
-                    setTarget(null);
-                    setCategory(null);
-                    setError(null);
-                    setFieldErrors({});
-                  }}
-                >
-                  {label}
-                </Button>
-              ))}
-            </div>
+            <SegmentedTabs
+              variant="brand"
+              size="sm"
+              className="w-60 max-w-full"
+              items={CONNECTIONS.map((item) => ({ ...item, disabled }))}
+              value={form.connection_type}
+              onValueChange={(value) => {
+                if (form.connection_type === value) return;
+                setForm({
+                  ...form,
+                  connection_type: value,
+                  target_type: value === "EXHIBITION" ? "EVENT" : "HOSPITAL",
+                  external_url: "",
+                });
+                setTarget(null);
+                setCategory(null);
+                setError(null);
+                setFieldErrors({});
+              }}
+            />
           </Field>
         </div>
         {isAd ? (
@@ -425,6 +420,7 @@ export function BannerForm({
                 {form.connection_type === "EXHIBITION" ? (
                   <Field label="기획전" required error={fieldErrors.category_id}>
                     <BannerTargetSearch
+                      placement={currentPlacement}
                       type="CATEGORY"
                       value={category}
                       disabled={disabled}
@@ -490,6 +486,7 @@ export function BannerForm({
                     error={fieldErrors.target_id}
                   >
                     <BannerTargetSearch
+                      placement={currentPlacement}
                       key={`${form.connection_type}-${form.target_type}-${category?.id ?? "none"}`}
                       type={form.target_type}
                       value={target}
@@ -528,10 +525,10 @@ export function BannerForm({
       </ModalBody>
       {onClose ? (
         <ModalFooter className="shrink-0">
-          <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
+          <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onClose}>
             취소
           </Button>
-          <Button type="submit" variant="brand" disabled={disabled || isAd}>
+          <Button type="submit" size="sm" variant="brand" disabled={disabled || isAd}>
             {busy ? <Spinner className="size-4" /> : detail ? "저장" : "등록"}
           </Button>
         </ModalFooter>

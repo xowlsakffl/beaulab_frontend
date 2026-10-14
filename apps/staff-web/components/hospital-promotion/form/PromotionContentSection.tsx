@@ -55,7 +55,7 @@ export const PromotionContentSection = React.memo(function PromotionContentSecti
         aspect="auto"
         required
       />
-      <Card as="section" className="min-w-0 rounded-xl p-5">
+      <Card as="section" className="min-w-0 p-5">
         <PromotionFormField label="내용" htmlFor="promotion-content" required error={contentError}>
           <div
             onBlur={(event) => {

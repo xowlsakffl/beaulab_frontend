@@ -17,20 +17,16 @@ import {
   useGlobalAlert,
 } from "@beaulab/ui-admin";
 import { ALLOW_STATUS_BUTTON_CLASS_NAME } from "@/components/common/AllowStatusControls";
+import { ListBoard } from "@/components/common/ListBoard";
 import { PricingTabs } from "@/components/common/pricing/PricingTabs";
 import { api } from "@/lib/common/api";
+import { formatKoreaDateTime as dateText } from "@/lib/common/date-time";
 import { EVENT_AD_PLACEMENT_GROUPS, type EventAdPlacementGroupKey } from "@/lib/hospital-event-ad/form";
 import type { AdPricingRow, AdPricingState } from "@/lib/hospital-event-ad/pricing";
 
 const tabs = EVENT_AD_PLACEMENT_GROUPS.map(({ key, label }) => ({ value: key, label }));
 const head = "px-3 py-3 text-left text-theme-xs font-semibold text-gray-600";
 const cell = "px-3 py-4 text-theme-sm text-gray-700 align-middle";
-const dateText = (value: string | null) =>
-  value
-    ? new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "short", timeStyle: "short" }).format(
-        new Date(value),
-      )
-    : "-";
 const errorText = (error: unknown) => (error instanceof Error ? error.message : "요청을 처리하지 못했습니다.");
 const priceError = (value: string | undefined) => {
   if (!value?.trim()) return "광고비용을 입력해 주세요.";
@@ -166,14 +162,14 @@ export function AdPricingPage() {
     {
       key: "placement",
       header: "광고 위치",
-      headerClassName: head,
+      headerClassName: `${head} w-[40%]`,
       cellClassName: cell,
       render: (row: AdPricingRow) => row.label,
     },
     {
       key: "price",
       header: "기본 광고비용 (P)",
-      headerClassName: head,
+      headerClassName: `${head} w-[30%]`,
       cellClassName: cell,
       render: (row: AdPricingRow) =>
         editing ? (
@@ -196,7 +192,7 @@ export function AdPricingPage() {
     {
       key: "updated",
       header: "최종수정일",
-      headerClassName: head,
+      headerClassName: `${head} w-[30%]`,
       cellClassName: cell,
       render: (row: AdPricingRow) => dateText(row.updated_at),
     },
@@ -213,8 +209,8 @@ export function AdPricingPage() {
       )}
       {!state && !error && <SpinnerBlock className="py-16" label="광고비용 불러오는 중" />}
       {state && (
-        <>
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <ListBoard>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 py-4">
             <h3 className="text-sm font-bold text-gray-900">기본값 설정</h3>
             <div className="flex gap-2">
               {editing ? (
@@ -255,7 +251,7 @@ export function AdPricingPage() {
             </div>
           </div>
           {state.pending && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-brand-100 bg-brand-50 p-4 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-100 bg-brand-50 px-5 py-4 text-sm">
               <div>
                 <span className="font-semibold">적용 예약</span>
                 <span className="ml-3">{dateText(state.pending.effective_at)}</span>
@@ -284,8 +280,13 @@ export function AdPricingPage() {
               </div>
             </div>
           )}
-          <DataTable rows={state.rows} columns={columns} getRowKey={(row) => row.placement} />
-        </>
+          <DataTable
+            rows={state.rows}
+            columns={columns}
+            getRowKey={(row) => row.placement}
+            tableClassName="w-full table-fixed"
+          />
+        </ListBoard>
       )}
       <Modal
         isOpen={modal !== null}

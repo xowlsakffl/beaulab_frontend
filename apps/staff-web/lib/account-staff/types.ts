@@ -36,7 +36,7 @@ export type StaffQuery = {
   date_field: string;
   date_from: string;
   date_to: string;
-  sort: string;
+  sort?: string;
   direction: "asc" | "desc";
   page: number;
   per_page: number;
@@ -48,7 +48,7 @@ export const DEFAULT_QUERY: StaffQuery = {
   date_field: "created_at",
   date_from: "",
   date_to: "",
-  sort: "created_at",
+  sort: undefined,
   direction: "desc",
   page: 1,
   per_page: 20,
@@ -64,7 +64,7 @@ export function parseStaffQuery(params: URLSearchParams): StaffQuery {
     date_to: params.get("date_to") ?? "",
     sort: ["id", "name", "created_at", "updated_at"].includes(params.get("sort") ?? "")
       ? params.get("sort")!
-      : "created_at",
+      : undefined,
     direction: params.get("direction") === "asc" ? "asc" : "desc",
     page: Math.max(1, Math.floor(Number(params.get("page")) || 1)),
     per_page: 20,
@@ -73,6 +73,7 @@ export function parseStaffQuery(params: URLSearchParams): StaffQuery {
 export function staffQueryString(query: StaffQuery): string {
   const params = new URLSearchParams();
   Object.entries(query).forEach(([key, value]) => {
+    if (value === undefined || (key === "direction" && !query.sort)) return;
     const text = Array.isArray(value) ? value.join(",") : String(value);
     if (text) params.set(key, text);
   });

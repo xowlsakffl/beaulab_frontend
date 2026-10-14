@@ -6,7 +6,17 @@ import React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { hasPermission } from "@beaulab/auth";
 import { isApiSuccess } from "@beaulab/types";
-import { Button, Modal, ModalBody, ModalFooter, ModalHeader, ModalPanel, ModalTitle, Spinner } from "@beaulab/ui-admin";
+import {
+  Button,
+  Modal,
+  ModalBody,
+  ModalFooter,
+  ModalHeader,
+  ModalPanel,
+  ModalTitle,
+  Spinner,
+  SegmentedTabs,
+} from "@beaulab/ui-admin";
 import { ActionErrorBanner } from "@/components/common/ActionErrorBanner";
 import { getSession } from "@/lib/common/auth/session";
 import { api } from "@/lib/common/api";
@@ -24,6 +34,7 @@ import {
   type BannerFilters,
   type BannerRow,
   type BannerDetail,
+  bannerExposurePermission,
 } from "@/lib/banner-exposure/types";
 import { BannerDataTable } from "./BannerDataTable";
 import { BannerFilterPanel } from "./BannerFilterPanel";
@@ -69,8 +80,8 @@ function Board({ params, area }: { params: URLSearchParams; area: "main" | "othe
   const [pending, setPending] = React.useState<BannerRow | null>(null);
   const [modalError, setModalError] = React.useState<string | null>(null);
   const auth = getSession()?.auth;
-  const canEdit = hasPermission(auth, "beaulab.banner_exposure.update");
-  const canCreate = hasPermission(auth, "beaulab.banner_exposure.create");
+  const canEdit = hasPermission(auth, bannerExposurePermission(placement, "update"));
+  const canCreate = hasPermission(auth, bannerExposurePermission(placement, "create"));
   const board = resource.data;
   const disabled = busy || resource.loading;
   const filtered = Object.values(applied).some(Boolean);
@@ -80,7 +91,7 @@ function Board({ params, area }: { params: URLSearchParams; area: "main" | "othe
     router.push(`${path}?${next}`);
   };
   const confirm = async () => {
-    if (!pending || busy) return;
+    if (!pending || busy || !canEdit) return;
     setBusy(true);
     setModalError(null);
     try {
@@ -146,22 +157,14 @@ function Board({ params, area }: { params: URLSearchParams; area: "main" | "othe
   };
   return (
     <div className="min-w-0 space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        {tabs.map((tab) => (
-          <Button
-            key={tab.value}
-            type="button"
-            variant={placement === tab.value ? "brand" : "outline"}
-            size="sm"
-            className="h-10 min-w-[88px] px-5"
-            aria-pressed={placement === tab.value}
-            disabled={busy}
-            onClick={() => navigate({ placement: tab.value, page: "1" })}
-          >
-            {tab.label}
-          </Button>
-        ))}
-      </div>
+      <SegmentedTabs
+        variant="brand"
+        size="lg"
+        className="w-fit"
+        items={tabs.map((tab) => ({ ...tab, disabled: busy }))}
+        value={placement}
+        onValueChange={(placement) => navigate({ placement, page: "1" })}
+      />
       <ListBoard>
         <BannerFilterPanel
           filters={draft}

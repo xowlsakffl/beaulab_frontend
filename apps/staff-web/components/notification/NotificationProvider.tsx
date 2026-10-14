@@ -19,6 +19,7 @@ import { notificationApi } from "@/lib/notification/api";
 import { isUrgentNotification, presentNotificationAttention } from "@/lib/notification/attention";
 import { isActiveNotificationConversation, notificationHref } from "@/lib/notification/list";
 import { isApiRequestCanceledError } from "@/lib/common/api";
+import { getSession, subscribeStaffSession } from "@/lib/common/auth/session";
 import type { NotificationPreferences, StaffNotification } from "@/lib/notification/types";
 
 type NotificationContextValue = ReturnType<typeof useNotificationInbox> & {
@@ -38,6 +39,10 @@ type NotificationContextValue = ReturnType<typeof useNotificationInbox> & {
 
 const NotificationContext = React.createContext<NotificationContextValue | null>(null);
 
+function getNotificationPermissionsKey() {
+  return [...(getSession()?.auth?.permissions ?? [])].sort().join("|");
+}
+
 export function useStaffNotifications() {
   const context = React.useContext(NotificationContext);
   if (!context) throw new Error("직원 알림 제공자가 필요합니다.");
@@ -46,6 +51,11 @@ export function useStaffNotifications() {
 
 export function NotificationProvider({ staffId, children }: { staffId: string; children: React.ReactNode }) {
   const router = useRouter();
+  const permissionsKey = React.useSyncExternalStore(subscribeStaffSession, getNotificationPermissionsKey, () => "");
+  const permissionsRef = React.useRef(permissionsKey);
+  React.useLayoutEffect(() => {
+    permissionsRef.current = permissionsKey;
+  }, [permissionsKey]);
   const [navigating, startNavigation] = React.useTransition();
   const pathname = usePathname();
   const { showAlert, dismissAlert } = useGlobalAlert();
@@ -94,6 +104,15 @@ export function NotificationProvider({ staffId, children }: { staffId: string; c
     [pathname, showAlert, alertId, play, staffId],
   );
   const inbox = useNotificationInbox(notificationApi, staffId, onNew);
+  const refreshNotifications = inbox.refresh;
+  const previousPermissions = React.useRef(permissionsKey);
+
+  React.useEffect(() => {
+    if (previousPermissions.current === permissionsKey) return;
+    previousPermissions.current = permissionsKey;
+    setReadAllToken(null);
+    refreshNotifications();
+  }, [permissionsKey, refreshNotifications]);
 
   React.useEffect(() => {
     const controller = new AbortController();
@@ -121,7 +140,7 @@ export function NotificationProvider({ staffId, children }: { staffId: string; c
         if (!controller.signal.aborted) setPreferencesLoading(false);
       });
     return () => controller.abort();
-  }, [staffId, preferencesRevision]);
+  }, [staffId, preferencesRevision, permissionsKey]);
 
   React.useEffect(() => {
     const changed = (event: StorageEvent) => {
@@ -142,6 +161,9 @@ export function NotificationProvider({ staffId, children }: { staffId: string; c
     try {
       const saved = await notificationApi.savePreferences(value);
       if (!alive.current) return;
+      if (permissionsRef.current !== permissionsKey) {
+        throw new Error("업무 권한이 변경되었습니다. 갱신된 알림 수신 설정을 확인해 주세요.");
+      }
       soundEnabled.current = value.soundEnabled;
       setPreferences({ ...saved, soundEnabled: value.soundEnabled });
       setPreferencesError(null);
@@ -227,7 +249,10 @@ export function NotificationProvider({ staffId, children }: { staffId: string; c
         preferencesLoading,
         savingPreferences,
         reloadPreferences: () => {
-          if (!savingRef.current) setPreferencesRevision((value) => value + 1);
+          if (savingRef.current) return;
+          setPreferencesLoading(true);
+          setPreferencesError(null);
+          setPreferencesRevision((value) => value + 1);
         },
         savePreferences,
         prepareSound: prepare,

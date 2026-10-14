@@ -12,6 +12,8 @@ import {
   ModalTitle,
 } from "@beaulab/ui-admin";
 
+import { ALLOW_STATUS_BUTTON_CLASS_NAME } from "./AllowStatusControls";
+
 type VisibilityStatus = "ACTIVE" | "INACTIVE" | string | null | undefined;
 
 type VisibilityActionButtonsProps = {
@@ -21,8 +23,6 @@ type VisibilityActionButtonsProps = {
   className?: string;
   onChange: (status: "ACTIVE" | "INACTIVE") => void;
 };
-
-const buttonClassName = "h-9 min-w-16 px-3 text-sm";
 
 export function VisibilityActionButtons({
   status,
@@ -41,21 +41,19 @@ export function VisibilityActionButtons({
     <div className={["flex items-center gap-2", className].filter(Boolean).join(" ")}>
       <Button
         type="button"
-        size="sm"
         variant={activeButtonVariant}
         disabled={activeButtonDisabled}
         onClick={() => onChange("ACTIVE")}
-        className={buttonClassName}
+        className={ALLOW_STATUS_BUTTON_CLASS_NAME}
       >
         노출
       </Button>
       <Button
         type="button"
-        size="sm"
         variant={inactiveButtonVariant}
         disabled={inactiveButtonDisabled}
         onClick={() => onChange("INACTIVE")}
-        className={buttonClassName}
+        className={ALLOW_STATUS_BUTTON_CLASS_NAME}
       >
         미노출
       </Button>
@@ -67,6 +65,7 @@ export function VisibilityConfirmModal({
   isOpen,
   status,
   message,
+  error,
   hiddenReasonValue = "",
   updating,
   reasonInputId,
@@ -79,6 +78,7 @@ export function VisibilityConfirmModal({
   isOpen: boolean;
   status?: VisibilityStatus;
   message: ReactNode;
+  error?: string | null;
   hiddenReasonValue?: string;
   updating: boolean;
   reasonInputId: string;
@@ -91,7 +91,14 @@ export function VisibilityConfirmModal({
   const requiresReason = showReasonInput ?? status === "INACTIVE";
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} showCloseButton={false} className="mx-4 w-full max-w-md">
+    <Modal
+      isOpen={isOpen}
+      onClose={() => {
+        if (!updating) onClose();
+      }}
+      showCloseButton={false}
+      className="mx-4 w-full max-w-md"
+    >
       <ModalPanel>
         <ModalHeader className="pr-0">
           <ModalTitle>공개여부 변경</ModalTitle>
@@ -114,6 +121,11 @@ export function VisibilityConfirmModal({
                 placeholder={reasonPlaceholder}
               />
             </div>
+          ) : null}
+          {error ? (
+            <p role="alert" className="mt-1.5 text-xs text-error-500">
+              {error}
+            </p>
           ) : null}
         </ModalBody>
 

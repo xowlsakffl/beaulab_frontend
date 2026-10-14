@@ -42,7 +42,7 @@ export function BannerFilterPanel({
   return (
     <ListFilterPanel>
       <form
-        className="staff-list-filter-layout"
+        className="staff-list-filter-layout [--list-search-width:580px]"
         onSubmit={(event) => {
           event.preventDefault();
           setOpen(false);
@@ -50,9 +50,14 @@ export function BannerFilterPanel({
           onSearch();
         }}
       >
-        <div role="group" aria-label="목록 필터" className="staff-list-filter-fields">
-          <div className="staff-filter-wide staff-filter-row w-[300px] max-w-full">
-            <span className="staff-filter-inline-label">기간</span>
+        <div
+          role="group"
+          aria-label="목록 필터"
+          className="staff-list-filter-fields"
+          style={{ display: "flex", flexWrap: "wrap" }}
+        >
+          <div className="staff-filter-row" style={{ flex: "0 0 280px" }}>
+            <span className="staff-filter-inline-label">게시기간</span>
             <DateRangeFilterDropdown
               label="게시기간"
               hideLabel
@@ -81,7 +86,7 @@ export function BannerFilterPanel({
               onConfirm={() => setOpen(false)}
             />
           </div>
-          <div className="staff-filter-row w-[200px] max-w-full">
+          <div className="staff-filter-row" style={{ flex: "0 0 180px" }}>
             <span className="staff-filter-inline-label">연결유형</span>
             <div className="min-w-0 flex-1">
               <CheckboxFilterDropdown

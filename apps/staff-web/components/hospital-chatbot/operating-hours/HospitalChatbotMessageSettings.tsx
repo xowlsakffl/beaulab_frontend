@@ -1,10 +1,12 @@
 "use client";
 
 import React from "react";
+import { useHospitalChatbotPermissions } from "@/hooks/hospital-chatbot/useHospitalChatbotPermissions";
 import { isApiSuccess } from "@beaulab/types";
 import {
   Button,
-  StatusValueBadge,
+  TemplateVariableEditor,
+  type TemplateMessagePart,
   InputField,
   FormTextArea as TextArea,
   SpinnerBlock,
@@ -20,7 +22,20 @@ import {
   type HospitalChatbotMessageSettings as Settings,
 } from "@/lib/hospital-chatbot/message-settings";
 
+const CONNECTION_VARIABLES = [{ key: "agent_name", label: "상담원명" }];
+const AGENT_TOKEN = "{상담원명}";
+
+function connectionMessageParts(value: string): TemplateMessagePart[] {
+  return value
+    .split(AGENT_TOKEN)
+    .flatMap((text, index): TemplateMessagePart[] => [
+      ...(index ? [{ type: "VARIABLE" as const, key: "agent_name" }] : []),
+      ...(text ? [{ type: "TEXT" as const, text }] : []),
+    ]);
+}
+
 export function HospitalChatbotMessageSettings({ mode = "messages" }: { mode?: "messages" | "macros" }) {
+  const { canUpdateOperation } = useHospitalChatbotPermissions();
   const { showAlert } = useGlobalAlert();
   const [form, setForm] = React.useState<Settings | null>(null);
   const [savedForm, setSavedForm] = React.useState<Settings | null>(null);
@@ -61,7 +76,7 @@ export function HospitalChatbotMessageSettings({ mode = "messages" }: { mode?: "
     };
   }, [revision]);
   async function save() {
-    if (!form || !savedForm || saving) return;
+    if (!canUpdateOperation || !form || !savedForm || saving) return;
     const source = mode === "macros" ? { ...savedForm, macros: form.macros } : { ...form, macros: savedForm.macros };
     const next = {
       ...source,
@@ -116,8 +131,13 @@ export function HospitalChatbotMessageSettings({ mode = "messages" }: { mode?: "
                 다시 시도
               </Button>
             )}
-            {form && (
-              <Button type="button" variant="brand" disabled={saving || !isDirty} onClick={() => void save()}>
+            {form && canUpdateOperation && (
+              <Button
+                type="button"
+                variant="brand"
+                disabled={!canUpdateOperation || saving || !isDirty}
+                onClick={() => void save()}
+              >
                 {saving ? "저장 중..." : "저장"}
               </Button>
             )}
@@ -144,7 +164,7 @@ export function HospitalChatbotMessageSettings({ mode = "messages" }: { mode?: "
                   value={form.welcome_message}
                   maxLength={2000}
                   rows={5}
-                  disabled={saving}
+                  disabled={!canUpdateOperation || saving}
                   placeholder="챗봇을 열었을 때 표시할 안내문구"
                   onChange={(welcome_message) => setForm({ ...form, welcome_message })}
                 />
@@ -160,41 +180,28 @@ export function HospitalChatbotMessageSettings({ mode = "messages" }: { mode?: "
                 </label>
               </div>
               <div className="min-w-0">
-                <TextArea
+                <TemplateVariableEditor
                   id="chatbot-connection"
-                  value={form.connection_message}
-                  maxLength={1000}
-                  rows={5}
-                  disabled={saving}
+                  ariaLabel="상담 연결 인사"
+                  value={connectionMessageParts(form.connection_message)}
+                  variables={CONNECTION_VARIABLES}
+                  className="[&_.tiptap]:text-[13px]"
+                  disabled={!canUpdateOperation || saving}
                   placeholder="안녕하십니까. 뷰랩 상담사 {상담원명}입니다."
-                  onChange={(connection_message) => setForm({ ...form, connection_message })}
+                  error={form.connection_message.length > 1000}
+                  hint={
+                    form.connection_message.length > 1000 ? "상담 연결 인사는 1,000자 이내로 입력해 주세요." : undefined
+                  }
+                  onChange={(parts) =>
+                    setForm({
+                      ...form,
+                      connection_message: parts
+                        .map((part) => (part.type === "TEXT" ? part.text : AGENT_TOKEN))
+                        .join(""),
+                    })
+                  }
                 />
-                <div className="mt-2 flex items-center justify-between gap-3">
-                  <button
-                    type="button"
-                    title="상담원명 삽입"
-                    aria-label="상담원명 삽입"
-                    className="inline-flex shrink-0 rounded-full focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:outline-none disabled:cursor-not-allowed"
-                    disabled={saving || form.connection_message.length + 6 > 1000}
-                    onClick={() => {
-                      const token = "{상담원명}";
-                      const field = document.getElementById("chatbot-connection");
-                      if (!(field instanceof HTMLTextAreaElement)) return;
-                      const start = field.selectionStart;
-                      const end = field.selectionEnd;
-                      setForm({
-                        ...form,
-                        connection_message:
-                          form.connection_message.slice(0, start) + token + form.connection_message.slice(end),
-                      });
-                      requestAnimationFrame(() => {
-                        field.focus();
-                        field.setSelectionRange(start + token.length, start + token.length);
-                      });
-                    }}
-                  >
-                    <StatusValueBadge label="상담원명" color="primary" />
-                  </button>
+                <div className="mt-1.5 flex justify-end">
                   <p className="text-right text-xs text-gray-400 tabular-nums">
                     {form.connection_message.length.toLocaleString()} / 1,000
                   </p>
@@ -211,7 +218,7 @@ export function HospitalChatbotMessageSettings({ mode = "messages" }: { mode?: "
                 type="button"
                 variant="brandOutline"
                 size="filter"
-                disabled={saving || form.macros.length >= 50}
+                disabled={!canUpdateOperation || saving || form.macros.length >= 50}
                 onClick={() => setForm({ ...form, macros: [...form.macros, { shortcut: "", content: "" }] })}
               >
                 <Plus className="mr-1 size-4" />
@@ -243,7 +250,7 @@ export function HospitalChatbotMessageSettings({ mode = "messages" }: { mode?: "
                           className="pl-9"
                           value={macro.shortcut}
                           maxLength={30}
-                          disabled={saving}
+                          disabled={!canUpdateOperation || saving}
                           placeholder="명령어"
                           onChange={(event) =>
                             setForm({
@@ -265,7 +272,7 @@ export function HospitalChatbotMessageSettings({ mode = "messages" }: { mode?: "
                         value={macro.content}
                         maxLength={2000}
                         rows={2}
-                        disabled={saving}
+                        disabled={!canUpdateOperation || saving}
                         placeholder="답변 내용"
                         onChange={(content) =>
                           setForm({
@@ -280,7 +287,7 @@ export function HospitalChatbotMessageSettings({ mode = "messages" }: { mode?: "
                       type="button"
                       title="매크로 삭제"
                       aria-label={`매크로 ${index + 1} 삭제`}
-                      disabled={saving}
+                      disabled={!canUpdateOperation || saving}
                       onClick={() => setForm({ ...form, macros: form.macros.filter((_, i) => i !== index) })}
                     />
                   </div>

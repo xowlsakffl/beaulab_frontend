@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { forwardRef } from "react";
+import { forwardRef, type ReactNode } from "react";
+import { hasPermission } from "@beaulab/auth";
+import { getSession } from "@/lib/common/auth/session";
 
 export type EventAdCalendarStickerAd = {
   id: number;
@@ -25,6 +27,7 @@ type EventAdCalendarAdStickerProps = {
 
 export const EventAdCalendarAdSticker = forwardRef<HTMLElement, EventAdCalendarAdStickerProps>(
   function EventAdCalendarAdSticker({ ads, countLabel, date, label, left, top, onClose }, ref) {
+    const canViewDetail = hasPermission(getSession()?.auth, "beaulab.hospital_event_ad.show");
     return (
       <aside
         ref={ref}
@@ -59,11 +62,7 @@ export const EventAdCalendarAdSticker = forwardRef<HTMLElement, EventAdCalendarA
         <div className="mt-3 max-h-[17rem] space-y-2 overflow-y-auto pr-1">
           {ads.length > 0 ? (
             ads.map((ad) => (
-              <Link
-                key={ad.id}
-                href={`/ads-manage/event-ads/${ad.id}`}
-                className="relative block rounded-lg border border-gray-100 bg-gray-50 px-3 py-2 transition hover:border-brand-300 hover:bg-brand-50"
-              >
+              <AdEntry key={ad.id} href={canViewDetail ? `/ads-manage/event-ads/${ad.id}` : null}>
                 <span className="absolute top-2 right-3 shrink-0 text-[11px] font-semibold text-gray-500">
                   {ad.allow_status_label}
                 </span>
@@ -78,7 +77,7 @@ export const EventAdCalendarAdSticker = forwardRef<HTMLElement, EventAdCalendarA
                   <span>{ad.ad_status_label}</span>
                   <span>{ad.manager_name}</span>
                 </div>
-              </Link>
+              </AdEntry>
             ))
           ) : (
             <p className="rounded-lg bg-gray-50 px-3 py-6 text-center text-xs font-semibold text-gray-500">
@@ -90,3 +89,14 @@ export const EventAdCalendarAdSticker = forwardRef<HTMLElement, EventAdCalendarA
     );
   },
 );
+
+function AdEntry({ href, children }: { href: string | null; children: ReactNode }) {
+  const className = "relative block rounded-lg border border-gray-100 bg-gray-50 px-3 py-2";
+  return href ? (
+    <Link href={href} className={`${className} transition hover:border-brand-300 hover:bg-brand-50`}>
+      {children}
+    </Link>
+  ) : (
+    <div className={className}>{children}</div>
+  );
+}

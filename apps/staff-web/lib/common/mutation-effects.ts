@@ -56,6 +56,13 @@ const scopesByResource: Record<string, readonly string[]> = {
   videos: ["videos", "hashtags", "reported-content"],
   hashtags: ["hashtags", "videos"],
   categories: [
+    "talks",
+    "hospital-evaluations",
+    "remote-consultations",
+    "beauties",
+    "beauty-experts",
+    "consultation-pricing",
+    "category-topics",
     "categories",
     "hospital-events",
     "hospital-event-ads",
@@ -69,6 +76,7 @@ const scopesByResource: Record<string, readonly string[]> = {
     "video-exposures",
     "operation-histories",
   ],
+  "category-topics": ["category-topics", "categories", "hospital-events", "operation-histories"],
   notices: ["notices"],
   "hospital-promotions": ["hospital-promotions"],
 };

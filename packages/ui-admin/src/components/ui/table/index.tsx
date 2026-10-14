@@ -1,7 +1,11 @@
+"use client";
+
 import React, { ReactNode } from "react";
+import { useTableHeaderFollow } from "../../tables/useTableHeaderFollow";
 
 interface TableProps extends React.TableHTMLAttributes<HTMLTableElement> {
   children: ReactNode;
+  stickyHeader?: boolean;
 }
 
 interface TableHeaderProps extends React.HTMLAttributes<HTMLTableSectionElement> {
@@ -22,9 +26,15 @@ interface TableCellProps
   isHeader?: boolean;
 }
 
-const Table: React.FC<TableProps> = ({ children, className, ...props }) => {
+const Table: React.FC<TableProps> = ({ children, className, stickyHeader = false, ...props }) => {
+  const ref = React.useRef<HTMLTableElement>(null);
+  useTableHeaderFollow(ref, stickyHeader);
   return (
-    <table className={`min-w-full ${className ?? ""}`} {...props}>
+    <table
+      ref={ref}
+      className={`min-w-full [&>tbody>tr:last-child>td]:border-b [&>tbody>tr:last-child>td]:border-gray-200 ${className ?? ""}`}
+      {...props}
+    >
       {children}
     </table>
   );
@@ -32,7 +42,11 @@ const Table: React.FC<TableProps> = ({ children, className, ...props }) => {
 
 const TableHeader: React.FC<TableHeaderProps> = ({ children, className, ...props }) => {
   return (
-    <thead className={`text-xs ${className ?? ""}`} {...props}>
+    <thead
+      {...props}
+      className={`relative z-20 border-b-0 bg-white text-xs after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-gray-200 after:content-[''] ${className ?? ""}`}
+      style={{ ...props.style, transform: "translateY(var(--table-header-offset, 0px))" }}
+    >
       {children}
     </thead>
   );

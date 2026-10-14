@@ -108,7 +108,7 @@ export function HospitalEventPeriodEditModal({
 
         <ModalBody className="mt-5 space-y-6">
           <div>
-            <p className="mb-2 text-sm font-semibold text-gray-700">
+            <p data-slot="form-label" className="mb-2">
               이벤트 기간 <span className="text-error-500">*</span>
             </p>
             <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">

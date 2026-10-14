@@ -1,3 +1,5 @@
+import { reportStatusBadgeLabel } from "@/lib/common/report-status";
+
 export type ReportedContentTargetType =
   | "talk"
   | "talk_comment"
@@ -83,8 +85,58 @@ export type ReportedContentOperationHistory = {
   after_value?: unknown;
   reason?: string | null;
   metadata?: Record<string, unknown> | null;
+  changes?:
+    | {
+        field_key?: string | null;
+        field_label?: string | null;
+        before_value?: unknown;
+        after_value?: unknown;
+        before_display?: string | null;
+        after_display?: string | null;
+      }[]
+    | null;
   created_at?: string | null;
 };
+
+export function formatReportedChatOperationHistory(
+  history: ReportedContentOperationHistory,
+): ReportedContentOperationHistory {
+  let changes = history.changes ?? [];
+
+  if (changes.length === 0) {
+    const before = history.metadata?.report_status_before;
+    const after = history.metadata?.report_status_after;
+    if (typeof before === "string" && typeof after === "string" && before && after && before !== after) {
+      changes = [{ field_key: "report_status", before_value: before, after_value: after }];
+    } else if (history.field === "report_status") {
+      changes = [{ field_key: "report_status", before_value: history.before_value, after_value: history.after_value }];
+    } else {
+      return history;
+    }
+  }
+
+  return {
+    ...history,
+    changes: changes.map((change) =>
+      (change.field_key ?? history.field) === "report_status"
+        ? {
+            ...change,
+            field_key: "report_status",
+            field_label: "조치유형",
+            before_display: reportedChatActionLabel(change.before_value, change.before_display),
+            after_display: reportedChatActionLabel(change.after_value, change.after_display),
+          }
+        : change,
+    ),
+  };
+}
+
+function reportedChatActionLabel(value: unknown, fallback?: string | null) {
+  const status = typeof value === "string" ? value.trim() : "";
+  if (status === "ADMIN_HIDDEN") return "신고";
+  if (status === "NORMAL_VISIBLE" || status === "REEXPOSED") return "무시";
+  return reportStatusBadgeLabel(status, fallback?.trim() || status || "-");
+}
 
 export type ReportedChatMessageDetailTarget = {
   id?: number | null;

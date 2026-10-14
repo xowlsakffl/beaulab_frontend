@@ -16,6 +16,7 @@ import {
   type DataTableColumn,
 } from "@beaulab/ui-admin";
 import { useExposureResource } from "@/hooks/common/useExposureResource";
+import { ListSearchInput, ListSearchButton, ListResetButton } from "@/components/common/ListBoard";
 import type { TargetOption, TargetPage } from "@/lib/common/exposure";
 
 type Props = {
@@ -160,7 +161,7 @@ function TargetSearchModal({
         </ModalHeader>
         <ModalBody className="min-h-0 overflow-y-auto overscroll-contain">
           <form
-            className="flex flex-wrap gap-2"
+            className="flex items-center gap-2"
             onSubmit={(event) => {
               event.preventDefault();
               event.stopPropagation();
@@ -168,34 +169,23 @@ function TargetSearchModal({
               resource.refresh();
             }}
           >
-            <div className="relative min-w-0 flex-1">
-              <InputField
+            <div className="min-w-0 flex-1">
+              <ListSearchInput
                 aria-label={`${label} 검색어`}
                 placeholder={PLACEHOLDERS[type]}
                 value={input}
                 maxLength={100}
-                className="pl-10"
                 onChange={(event) => setInput(event.target.value)}
               />
-              <Search
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-gray-400"
-              />
             </div>
-            <Button type="submit" variant="brand">
-              검색
-            </Button>
-            <Button
-              type="button"
-              variant="brandOutline"
+            <ListSearchButton type="submit" />
+            <ListResetButton
               onClick={() => {
                 setInput("");
                 setQuery({ q: "", page: 1 });
                 resource.refresh();
               }}
-            >
-              검색 초기화
-            </Button>
+            />
           </form>
           <DataTable
             rows={resource.data?.items ?? []}
@@ -212,13 +202,13 @@ function TargetSearchModal({
             onGoPage={(page) => setQuery((current) => ({ ...current, page }))}
           />
           {resource.error ? (
-            <Button type="button" variant="outline" onClick={resource.refresh}>
+            <Button type="button" size="sm" variant="outline" onClick={resource.refresh}>
               다시 시도
             </Button>
           ) : null}
         </ModalBody>
         <ModalFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" size="sm" variant="outline" onClick={onClose}>
             취소
           </Button>
         </ModalFooter>

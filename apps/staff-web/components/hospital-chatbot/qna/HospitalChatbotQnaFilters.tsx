@@ -11,7 +11,7 @@ type HospitalChatbotQnaFiltersProps = {
   onStatusInputChange: (value: string) => void;
   onApply: () => void;
   onReset: () => void;
-  onCreate: () => void;
+  onCreate?: () => void;
 };
 
 export function HospitalChatbotQnaFilters({
@@ -43,12 +43,11 @@ export function HospitalChatbotQnaFilters({
   }, [statusOpen]);
   return (
     <ListFilterPanel>
-      <div className="staff-list-filter-layout">
-        <div role="group" aria-label="목록 필터" className="staff-list-filter-fields"></div>
-        <div className="staff-list-filter-search">
-          <div className="flex shrink-0 items-center gap-3">
+      <div className="staff-list-filter-layout" style={{ "--list-search-width": "520px" } as React.CSSProperties}>
+        <div role="group" aria-label="목록 필터" className="staff-list-filter-fields staff-list-filter-fields-compact">
+          <div className="staff-filter-row">
             <span className="staff-filter-inline-label">노출 상태</span>
-            <div className="w-36">
+            <div className="min-w-0 flex-1">
               <CheckboxFilterDropdown
                 label="노출 상태"
                 hideLabel
@@ -69,6 +68,8 @@ export function HospitalChatbotQnaFilters({
               />
             </div>
           </div>
+        </div>
+        <div className="staff-list-filter-search">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <label className="sr-only" htmlFor="chatbot-qna-search">
               검색
@@ -92,10 +93,12 @@ export function HospitalChatbotQnaFilters({
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
             <ListSearchButton type="button" variant="brand" size="filter" onClick={onApply} />
             <ListResetButton type="button" variant="brandOutline" size="filter" onClick={onReset} />
-            <Button type="button" variant="brand" size="filter" onClick={onCreate}>
-              <SquarePlus className="size-5" />
-              Q&A 등록
-            </Button>
+            {onCreate && (
+              <Button type="button" variant="brand" size="filter" onClick={onCreate}>
+                <SquarePlus className="size-5" />
+                Q&A 등록
+              </Button>
+            )}
           </div>
         </div>
       </div>

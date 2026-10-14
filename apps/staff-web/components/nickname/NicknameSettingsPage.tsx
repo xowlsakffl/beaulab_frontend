@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Shuffle } from "@beaulab/ui-admin";
+import { ListBoard } from "@/components/common/ListBoard";
 import { fetchNicknamePreview, nicknameError } from "@/lib/nickname/api";
 import { NicknameWordPanel } from "./NicknameWordPanel";
 
@@ -33,8 +34,8 @@ export function NicknameSettingsPage() {
   }, [revision]);
 
   return (
-    <div className="min-w-0 space-y-6">
-      <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 border-b border-gray-200 pb-5">
+    <ListBoard>
+      <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 border-b border-gray-200 px-5 py-4">
         <div className="flex shrink-0 items-center gap-2">
           <span className="text-sm font-medium text-gray-700">닉네임 미리보기</span>
           <button
@@ -66,10 +67,10 @@ export function NicknameSettingsPage() {
           {loading && !samples.length && <span className="text-sm text-gray-400">불러오는 중...</span>}
         </div>
       </div>
-      <div className="grid min-w-0 grid-cols-1 gap-x-8 gap-y-8 xl:grid-cols-2">
+      <div className="grid min-w-0 grid-cols-1 divide-y divide-gray-200 xl:grid-cols-2 xl:divide-x xl:divide-y-0">
         <NicknameWordPanel type="ADJECTIVE" onChanged={refresh} />
         <NicknameWordPanel type="NOUN" onChanged={refresh} />
       </div>
-    </div>
+    </ListBoard>
   );
 }

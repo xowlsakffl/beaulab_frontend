@@ -79,7 +79,7 @@ export function PromotionContentCard({ detail }: { detail: HospitalPromotionDeta
 export function PromotionSettingsCard({ detail }: { detail: HospitalPromotionDetail }) {
   return (
     <Card as="section" className="min-w-0 rounded-xl border border-gray-200 bg-white p-5">
-      <h2 className="mb-5 border-b border-gray-200 pb-3 text-sm font-bold text-gray-900">기본정보</h2>
+      <h2 className="mb-5 text-sm font-bold text-gray-900">기본정보</h2>
       <dl className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
         <DetailField label="프로모션명" compact className="sm:col-span-2">
           {detail.title}

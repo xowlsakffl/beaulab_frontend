@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { DateRangeFilterDropdown, Select } from "@beaulab/ui-admin";
+import { DateRangeFilterDropdown, SingleCheckboxFilterDropdown } from "@beaulab/ui-admin";
 import { ListFilterPanel, ListResetButton } from "@/components/common/ListBoard";
 import {
   buildFilterDateState,
@@ -17,11 +17,13 @@ export function NotificationFilters({
   types,
   onChange,
   onReset,
+  actions,
 }: {
   draft: NotificationQuery;
   types: NotificationType[];
   onChange: (query: NotificationQuery) => void;
   onReset: () => void;
+  actions?: React.ReactNode;
 }) {
   const [dateOpen, setDateOpen] = React.useState(false);
   const dateTrigger = React.useRef<HTMLDivElement>(null);
@@ -51,9 +53,9 @@ export function NotificationFilters({
 
   return (
     <ListFilterPanel>
-      <div className="staff-list-filter-layout">
-        <div role="group" aria-label="목록 필터" className="staff-list-filter-fields">
-          <div className="staff-filter-wide staff-filter-row w-[360px] max-w-full">
+      <div className="flex flex-wrap items-center justify-between gap-4 py-4">
+        <div role="group" aria-label="목록 필터" className="flex min-w-0 flex-wrap items-center gap-4">
+          <div className="staff-filter-row w-[300px] max-w-full">
             <span className="staff-filter-inline-label">수신 기간</span>
             <DateRangeFilterDropdown
               label="수신 기간"
@@ -78,20 +80,26 @@ export function NotificationFilters({
               }}
             />
           </div>
-          <div className="staff-filter-row w-60 max-w-full">
-            <label htmlFor="notification-type" className="staff-filter-inline-label">
-              알림 유형
-            </label>
-            <Select
-              id="notification-type"
+          <div className="staff-filter-row w-[240px] max-w-full">
+            <span className="staff-filter-inline-label">알림 유형</span>
+            <SingleCheckboxFilterDropdown
+              label="알림 유형"
+              hideLabel
               options={options}
               value={draft.type}
-              showPlaceholderOption={false}
               onChange={(type) => onChange({ ...draft, type })}
             />
           </div>
 
-          <div className="staff-list-filter-error" role="alert">
+          <ListResetButton
+            aria-label="필터 초기화"
+            title="필터 초기화"
+            onClick={() => {
+              setDateOpen(false);
+              onReset();
+            }}
+          />
+          <div className="w-full empty:hidden" role="alert">
             {invalidRange && (
               <p role="alert" className="text-xs text-error-500">
                 시작일은 종료일보다 늦을 수 없습니다.
@@ -99,16 +107,7 @@ export function NotificationFilters({
             )}
           </div>
         </div>
-        <div className="staff-list-filter-search justify-end">
-          <ListResetButton
-            type="button"
-            variant="outline"
-            onClick={() => {
-              setDateOpen(false);
-              onReset();
-            }}
-          />
-        </div>
+        <div className="ml-auto flex shrink-0 items-center gap-2">{actions}</div>
       </div>
     </ListFilterPanel>
   );

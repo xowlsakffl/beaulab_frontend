@@ -28,7 +28,7 @@ function buildColumns(
   onToggleCollapse: (id: number) => void,
 ): DataTableColumn<HospitalChatbotQnaRow>[] {
   const headerClass = "px-3 py-3 text-left text-theme-xs font-semibold text-gray-600";
-  const cellClass = "px-3 py-4 text-start align-middle";
+  const cellClass = "px-3 py-3 text-start align-middle";
   const sortHeader = (field: HospitalChatbotQnaSortField, label: string) => (
     <DataTableSortHeader
       label={label}
@@ -42,17 +42,17 @@ function buildColumns(
     {
       key: "id",
       header: sortHeader("id", "ID"),
-      headerClassName: `${headerClass} w-[70px]`,
+      headerClassName: `${headerClass} w-[80px]`,
       cellClassName: `${cellClass} text-gray-600`,
       render: (row) => row.id,
     },
     {
       key: "question",
       header: sortHeader("question", "질문 / 버튼명"),
-      headerClassName: `${headerClass} w-[360px]`,
+      headerClassName: `${headerClass} w-[400px]`,
       cellClassName: cellClass,
       render: (row) => (
-        <div className="flex items-center gap-1" style={{ paddingLeft: ((row.depth ?? 1) - 1) * 24 }}>
+        <div className="flex min-w-0 items-center gap-2" style={{ paddingLeft: ((row.depth ?? 1) - 1) * 28 }}>
           {parentIds.has(row.id) ? (
             <button
               type="button"
@@ -70,6 +70,17 @@ function buildColumns(
           ) : (
             <span className="size-6 shrink-0" aria-hidden />
           )}
+          <span
+            className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium tabular-nums ${
+              (row.depth ?? 1) === 1
+                ? "bg-gray-100 text-gray-600"
+                : row.depth === 2
+                  ? "bg-blue-50 text-blue-700"
+                  : "bg-teal-50 text-teal-700"
+            }`}
+          >
+            {row.depth ?? 1}단
+          </span>
           <span
             className="line-clamp-2 min-w-0 font-medium break-words text-gray-900"
             title={[row.parentPath, row.question].filter(Boolean).join(" > ")}
@@ -113,6 +124,8 @@ function buildColumns(
 }
 
 type HospitalChatbotQnaTableProps = {
+  canMove: boolean;
+  canDelete: boolean;
   onDelete: (row: HospitalChatbotQnaRow) => void;
   deleteDisabled?: boolean;
   toolbar: React.ReactNode;
@@ -130,6 +143,8 @@ type HospitalChatbotQnaTableProps = {
 };
 
 export function HospitalChatbotQnaTable({
+  canMove,
+  canDelete,
   onDelete,
   deleteDisabled,
   treeItems,
@@ -175,13 +190,19 @@ export function HospitalChatbotQnaTable({
   };
   const drag = useQnaDrag(treeItems, moveDisabled, onMove);
   const columns = [
-    { key: "move", header: "", headerClassName: "w-12", cellClassName: "pl-3 py-3", render: drag.renderHandle },
+    {
+      key: "move",
+      header: "",
+      headerClassName: "w-12",
+      cellClassName: "px-3 py-3 align-middle",
+      render: drag.renderHandle,
+    },
     ...buildColumns(sortState, onToggleSort, parentIds, collapsedIds, toggleCollapse),
     {
       key: "delete",
       header: "삭제",
       headerClassName: "w-16 px-3 py-3 text-center text-theme-xs font-semibold text-gray-600",
-      cellClassName: "px-3 py-3 text-center",
+      cellClassName: "px-3 py-3 text-center align-middle",
       render: (row: HospitalChatbotQnaRow) => (
         <DeleteIconButton
           title="Q&A 삭제"
@@ -208,11 +229,17 @@ export function HospitalChatbotQnaTable({
       }
       getRowProps={drag.getRowProps}
       tableClassName="w-full min-w-[1180px] table-fixed"
-      columns={columns}
+      columns={columns.filter((column) => (column.key !== "move" || canMove) && (column.key !== "delete" || canDelete))}
       getRowKey={(row) => row.id}
       getRowClassName={(row) =>
         [
-          row.id === highlightedRowId ? "bg-brand-50" : (row.depth ?? 1) > 1 ? "bg-gray-50" : "",
+          row.id === highlightedRowId
+            ? "bg-brand-50"
+            : row.depth === 2
+              ? "bg-blue-50/30"
+              : (row.depth ?? 1) >= 3
+                ? "bg-teal-50/40"
+                : "bg-white",
           drag.getRowClassName(row),
         ].join(" ")
       }

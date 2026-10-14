@@ -28,7 +28,7 @@ function buildHospitalColumns({
   onToggleSort: (field: SortField) => void;
 }): DataTableColumn<HospitalRow>[] {
   const headerBaseClass =
-    "border-r border-b border-gray-200 bg-white px-3 py-2 text-left align-middle font-semibold text-theme-xs text-gray-600 last:border-r-0";
+    "border-r border-gray-200 bg-white px-3 py-2 text-left align-middle font-semibold text-theme-xs text-gray-600 last:border-r-0";
   const cellBaseClass = "border-r border-gray-100 px-3 py-3 text-start align-middle text-gray-700 last:border-r-0";
   const nowrapCellClass = `${cellBaseClass} overflow-hidden text-ellipsis whitespace-nowrap`;
   const spacedHeaderClass = headerBaseClass;
@@ -230,6 +230,7 @@ export function HospitalsDataTable({
   return (
     <DataTable
       variant="embedded"
+      stickyHeader
       tableClassName="w-[1520px] min-w-full table-fixed"
       columns={columns}
       rows={rows}

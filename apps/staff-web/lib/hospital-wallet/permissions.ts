@@ -1,5 +1,6 @@
 export const HOSPITAL_WALLET_PERMISSIONS = {
   show: "beaulab.hospital_wallet.show",
+  dashboardShow: "beaulab.hospital_wallet.dashboard_show",
   historyShow: "beaulab.hospital_wallet.history_show",
   serviceGrant: "beaulab.hospital_wallet.service_grant",
   serviceReclaim: "beaulab.hospital_wallet.service_reclaim",

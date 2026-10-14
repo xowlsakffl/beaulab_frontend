@@ -58,7 +58,7 @@ export function AdminNotesCard<TNote extends AdminNotesCardItem>({
         <h3 className="text-sm font-bold text-gray-900">관리자 메모</h3>
         {onAdd ? <AddCircleButton label="관리자 메모 추가" onClick={onAdd} /> : null}
       </div>
-      <div className="max-h-64 overflow-y-auto border-t border-gray-200" aria-busy={loading}>
+      <div className={`max-h-64 overflow-y-auto ${rows.length ? "border-t border-gray-200" : ""}`} aria-busy={loading}>
         <DataTable
           variant="embedded"
           tableClassName="w-full table-fixed"
@@ -69,6 +69,8 @@ export function AdminNotesCard<TNote extends AdminNotesCardItem>({
           skeletonRows={2}
           error={error}
           emptyText="등록된 관리자 메모가 없습니다."
+          emptyTextClassName="text-xs"
+          hideHeaderWhenEmpty
         />
       </div>
       {!loading && error && onRetry ? (

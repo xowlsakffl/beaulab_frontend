@@ -56,7 +56,7 @@ function buildColumns({
   onToggleSort: (field: AccountUserSortField) => void;
 }): DataTableColumn<AccountUserRow>[] {
   const headerBaseClass = "px-2 py-3 text-left font-semibold text-theme-xs text-gray-600 ";
-  const cellBaseClass = "px-2 py-4 text-start align-top ";
+  const cellBaseClass = "px-2 py-4 text-start align-middle ";
   const nowrapCellClass = `${cellBaseClass} whitespace-nowrap`;
 
   return [
@@ -76,8 +76,8 @@ function buildColumns({
     },
     {
       key: "email",
-      headerClassName: `${headerBaseClass} w-[210px]`,
-      cellClassName: `${cellBaseClass} w-[210px]`,
+      headerClassName: `${headerBaseClass} w-[250px]`,
+      cellClassName: `${cellBaseClass} w-[250px]`,
       header: <SortHeader label="이메일" field="email" sortState={sortState} onToggleSort={onToggleSort} />,
       render: (row) => (
         <span className="block font-medium break-words text-gray-800" title={row.email}>

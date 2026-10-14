@@ -56,9 +56,9 @@ export function PromotionFilterPanel({ filters, onChange, onSearch, onReset, onC
           onSearch();
         }}
       >
-        <div role="group" aria-label="목록 필터" className="staff-list-filter-fields">
-          <div className="staff-filter-wide staff-filter-row w-[300px] max-w-full">
-            <span className="staff-filter-inline-label">기간</span>
+        <div role="group" aria-label="목록 필터" className="staff-list-filter-fields staff-list-filter-fields-compact">
+          <div className="staff-filter-row">
+            <span className="staff-filter-inline-label">게시기간</span>
             <DateRangeFilterDropdown
               label="게시기간"
               hideLabel

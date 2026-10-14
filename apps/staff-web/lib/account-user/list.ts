@@ -1,3 +1,4 @@
+import { cycleTableSort } from "@/lib/common/sort";
 import { formatLocalDateTime as formatCommonDateTime } from "@/lib/common/date-time";
 import type { DatePresetOption } from "@beaulab/ui-admin";
 import type { DateRange } from "react-day-picker";
@@ -51,8 +52,8 @@ export type AccountUserQuery = {
   status?: string;
   warning_count_min?: string;
   warning_count_max?: string;
-  sort: AccountUserSortField;
-  direction: AccountUserSortDirection;
+  sort?: AccountUserSortField;
+  direction?: AccountUserSortDirection;
   per_page: number;
   page: number;
 };
@@ -131,7 +132,7 @@ export const ACCOUNT_USER_STATUS_OPTIONS: AccountUserOption[] = [
 export const DEFAULT_ACCOUNT_USER_FILTERS: AccountUserFilters = {
   summaryFilter: "",
   dateType: "created_at",
-  dateRange: "전체",
+  dateRange: "",
   startDate: "",
   endDate: "",
   signupChannel: "",
@@ -143,7 +144,7 @@ export const DEFAULT_ACCOUNT_USER_FILTERS: AccountUserFilters = {
 export const DEFAULT_ACCOUNT_USER_SORT: AccountUserSortState = {
   field: "id",
   direction: "desc",
-  enabled: true,
+  enabled: false,
 };
 
 export function parseAccountUsersTableState(searchParams: URLSearchParams) {
@@ -166,7 +167,7 @@ export function parseAccountUsersTableState(searchParams: URLSearchParams) {
     sortState: {
       field: normalizeSortField(searchParams.get("sort")),
       direction: searchParams.get("direction") === "asc" ? "asc" : "desc",
-      enabled: true,
+      enabled: Boolean(searchParams.get("sort") || searchParams.get("direction")),
     } satisfies AccountUserSortState,
     page: parsePositiveInt(searchParams.get("page"), 1),
   };
@@ -193,8 +194,8 @@ export function buildAccountUsersQuery({
     ...(appliedFilters.status ? { status: appliedFilters.status } : {}),
     ...(appliedFilters.warningCountMin ? { warning_count_min: appliedFilters.warningCountMin } : {}),
     ...(appliedFilters.warningCountMax ? { warning_count_max: appliedFilters.warningCountMax } : {}),
-    sort: sortState.field,
-    direction: sortState.direction,
+    sort: sortState.enabled ? sortState.field : undefined,
+    direction: sortState.enabled ? sortState.direction : undefined,
     per_page: ACCOUNT_USERS_PER_PAGE,
     page,
   };
@@ -233,15 +234,7 @@ export function nextAccountUserSortState(
   current: AccountUserSortState,
   field: AccountUserSortField,
 ): AccountUserSortState {
-  if (current.field !== field) {
-    return { field, direction: "desc", enabled: true };
-  }
-
-  return {
-    field,
-    direction: current.direction === "desc" ? "asc" : "desc",
-    enabled: true,
-  };
+  return cycleTableSort(current, field, DEFAULT_ACCOUNT_USER_SORT);
 }
 
 export function mapDateRangeToAccountUserFilter(range?: DateRange) {
@@ -352,7 +345,7 @@ function normalizeDate(date: Date) {
 }
 
 function formatDateRangeLabel(startDate: string, endDate: string) {
-  if (!startDate && !endDate) return "전체";
+  if (!startDate && !endDate) return "";
   const displayStartDate = formatFilterDisplayDateString(startDate);
   const displayEndDate = formatFilterDisplayDateString(endDate);
 

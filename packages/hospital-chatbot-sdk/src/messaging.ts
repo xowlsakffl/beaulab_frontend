@@ -95,6 +95,9 @@ export function startRealtime(self: HospitalChatbot, consultationId: number): vo
       self.realtimeReady = ready;
       if (ready && self.isOpen) void self.syncConsultation();
     },
+    onInvalidated: () => {
+      if (self.consultation?.id === consultationId) void self.syncConsultation();
+    },
     onMessage: (message) => {
       if (self.consultation?.id !== consultationId) return;
       // 끊겼다 붙는 사이에 놓친 것이 있으면 먼저 메운다.

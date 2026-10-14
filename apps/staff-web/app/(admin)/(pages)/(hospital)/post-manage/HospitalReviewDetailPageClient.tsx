@@ -128,6 +128,7 @@ export default function HospitalReviewDetailPageClient({ type }: HospitalReviewD
           isOpen={Boolean(state.pendingVisibilityChange)}
           status={state.pendingVisibilityChange?.status}
           message={state.pendingVisibilityMessage}
+          error={state.visibilityError}
           hiddenReasonValue={state.pendingVisibilityChange?.hiddenReason ?? ""}
           updating={state.pendingVisibilityUpdating}
           reasonInputId="hospital-review-detail-hidden-reason"

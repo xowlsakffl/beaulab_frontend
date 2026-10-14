@@ -174,8 +174,8 @@ export type HospitalReviewsQuery = {
   metric_max?: string;
   start_date?: string;
   end_date?: string;
-  sort: HospitalReviewSortField;
-  direction: HospitalReviewSortDirection;
+  sort?: HospitalReviewSortField;
+  direction?: HospitalReviewSortDirection;
   per_page: number;
   page: number;
 };
@@ -201,7 +201,7 @@ export const HOSPITAL_REVIEWS_PER_PAGE = 15;
 export const DEFAULT_HOSPITAL_REVIEW_SORT: HospitalReviewSortState = {
   field: "id",
   direction: "desc",
-  enabled: true,
+  enabled: false,
 };
 
 export const DEFAULT_HOSPITAL_REVIEW_FILTERS: HospitalReviewFilters = {
@@ -489,8 +489,8 @@ export function buildHospitalReviewsQuery({
 }): HospitalReviewsQuery {
   const query: HospitalReviewsQuery = {
     category_domain: categoryDomain,
-    sort: sortState.enabled ? sortState.field : DEFAULT_HOSPITAL_REVIEW_SORT.field,
-    direction: sortState.enabled ? sortState.direction : DEFAULT_HOSPITAL_REVIEW_SORT.direction,
+    sort: sortState.enabled ? sortState.field : undefined,
+    direction: sortState.enabled ? sortState.direction : undefined,
     per_page: HOSPITAL_REVIEWS_PER_PAGE,
     page,
   };
@@ -546,8 +546,8 @@ export function buildHospitalReviewsQueryString(query: HospitalReviewsQuery) {
   if (query.metric_max) params.set("metric_max", query.metric_max);
   if (query.start_date) params.set("start_date", query.start_date);
   if (query.end_date) params.set("end_date", query.end_date);
-  if (query.sort !== DEFAULT_HOSPITAL_REVIEW_SORT.field) params.set("sort", query.sort);
-  if (query.direction !== DEFAULT_HOSPITAL_REVIEW_SORT.direction) params.set("direction", query.direction);
+  if (query.sort) params.set("sort", query.sort);
+  if (query.sort && query.direction) params.set("direction", query.direction);
   if (query.page !== 1) params.set("page", String(query.page));
 
   return params.toString();

@@ -114,7 +114,9 @@ export function usePostListVisibility<Board extends string>({
     [requestVisibility],
   );
   const closeVisibilityConfirmModal = React.useCallback(() => {
-    if (!inFlightRef.current) setPendingVisibilityChange(null);
+    if (inFlightRef.current) return;
+    setPendingVisibilityChange(null);
+    setActionError(null);
   }, []);
   const updatePendingHiddenReason = React.useCallback((hiddenReason: string) => {
     setPendingVisibilityChange((current) => (current ? { ...current, hiddenReason } : current));

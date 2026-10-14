@@ -554,12 +554,6 @@ export function HospitalReviewsTableClient({ type }: HospitalReviewsTableClientP
           />
         )}
 
-        {actionError ? (
-          <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-            {actionError}
-          </div>
-        ) : null}
-
         {activeBoard === "posts" ? (
           <HospitalReviewsDataTable
             rows={rows}
@@ -632,6 +626,7 @@ export function HospitalReviewsTableClient({ type }: HospitalReviewsTableClientP
           isOpen={Boolean(pendingVisibilityChange)}
           status={pendingVisibilityChange?.status}
           message={pendingVisibilityMessage}
+          error={actionError}
           hiddenReasonValue={pendingVisibilityChange?.hiddenReason ?? ""}
           updating={pendingVisibilityUpdating}
           reasonInputId="hospital-review-hidden-reason"

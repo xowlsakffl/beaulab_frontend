@@ -24,6 +24,7 @@ export type DataTableMeta = {
 
 type DataTableProps<T> = {
   variant?: "card" | "embedded";
+  stickyHeader?: boolean;
   headerClassName?: string;
   title?: React.ReactNode;
   description?: React.ReactNode;
@@ -33,6 +34,7 @@ type DataTableProps<T> = {
   footerCenter?: React.ReactNode;
   footerRight?: React.ReactNode;
   hideFooterSummary?: boolean;
+  hideHeaderWhenEmpty?: boolean;
   tableClassName?: string;
   columns: DataTableColumn<T>[];
   rows: T[];
@@ -42,6 +44,7 @@ type DataTableProps<T> = {
   loadingLabel?: string;
   error?: string | null;
   emptyText?: string;
+  emptyTextClassName?: string;
   skeletonRows?: number;
   meta?: DataTableMeta | null;
   onGoPage?: (page: number) => void;
@@ -56,7 +59,7 @@ type DataTableProps<T> = {
 
 const DEFAULT_HEADER_CELL = "px-3 text-left";
 const HEADER_CELL_STYLE =
-  "border-r border-b border-gray-200 bg-white py-2 align-middle font-semibold text-theme-xs text-gray-600 last:border-r-0";
+  "border-r border-gray-200 bg-white py-2 align-middle font-semibold text-theme-xs text-gray-600 last:border-r-0";
 const BODY_CELL_STYLE = "border-r border-gray-100 py-3 align-middle last:border-r-0";
 
 function idColumnSpacing(key: string) {
@@ -78,6 +81,7 @@ type DataTableBodyContentProps<T> = {
   loadingLabel: string;
   error: string | null;
   emptyText: string;
+  emptyTextClassName?: string;
   skeletonRows: number;
   rowClickable: boolean;
   isRowClickable?: (row: T) => boolean;
@@ -97,6 +101,7 @@ function DataTableBodyContentComponent<T>({
   loadingLabel,
   error,
   emptyText,
+  emptyTextClassName,
   skeletonRows,
   rowClickable,
   isRowClickable,
@@ -147,7 +152,10 @@ function DataTableBodyContentComponent<T>({
 
       {!loading && !error && rows.length === 0 ? (
         <TableRow>
-          <TableCell className="px-5 py-10 text-center text-theme-sm text-gray-500" colSpan={colCount}>
+          <TableCell
+            className={cn("px-5 py-10 text-center text-theme-sm text-gray-500", emptyTextClassName)}
+            colSpan={colCount}
+          >
             {emptyText}
           </TableCell>
         </TableRow>
@@ -220,6 +228,7 @@ const DataTableBodyContent = React.memo(DataTableBodyContentComponent) as typeof
 export function DataTable<T>({
   renderExpandedRow,
   variant = "card",
+  stickyHeader = variant === "card",
   toolbar,
   getRowProps,
   headerClassName,
@@ -230,6 +239,7 @@ export function DataTable<T>({
   footerCenter,
   footerRight,
   hideFooterSummary = false,
+  hideHeaderWhenEmpty = false,
   tableClassName,
   columns,
   rows,
@@ -239,6 +249,7 @@ export function DataTable<T>({
   loadingLabel = "로딩 중",
   error = null,
   emptyText = "데이터가 없습니다.",
+  emptyTextClassName,
   skeletonRows = 6,
   meta = null,
   onGoPage,
@@ -353,25 +364,28 @@ export function DataTable<T>({
           className="max-w-full overflow-x-auto"
           style={{ WebkitOverflowScrolling: "touch" }}
         >
-          <Table className={tableClassName ?? "w-max min-w-full"}>
-            <TableHeader className="border-b border-gray-100">
-              <TableRow>
-                {columns.map((column) => (
-                  <TableCell
-                    key={column.key}
-                    isHeader
-                    aria-sort={column.ariaSort}
-                    className={cn(
-                      column.headerClassName ?? DEFAULT_HEADER_CELL,
-                      HEADER_CELL_STYLE,
-                      idColumnSpacing(column.key),
-                    )}
-                  >
-                    {column.header}
-                  </TableCell>
-                ))}
-              </TableRow>
-            </TableHeader>
+          <Table className={tableClassName ?? "w-max min-w-full"} stickyHeader={stickyHeader}>
+            {(!hideHeaderWhenEmpty || rows.length > 0) && (
+              <TableHeader>
+                <TableRow>
+                  {columns.map((column) => (
+                    <TableCell
+                      key={column.key}
+                      isHeader
+                      aria-sort={column.ariaSort}
+                      className={cn(
+                        DEFAULT_HEADER_CELL,
+                        column.headerClassName,
+                        HEADER_CELL_STYLE,
+                        idColumnSpacing(column.key),
+                      )}
+                    >
+                      {column.header}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              </TableHeader>
+            )}
 
             <DataTableBodyContent
               renderExpandedRow={renderExpandedRow}
@@ -384,6 +398,7 @@ export function DataTable<T>({
               loadingLabel={loadingLabel}
               error={error}
               emptyText={emptyText}
+              emptyTextClassName={emptyTextClassName}
               skeletonRows={skeletonRows}
               rowClickable={Boolean(onRowClick)}
               isRowClickable={isRowClickable}

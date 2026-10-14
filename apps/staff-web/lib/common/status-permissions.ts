@@ -18,7 +18,6 @@ export const STAFF_STATUS_PERMISSIONS = {
   reportedChatMessage: "beaulab.reported_chat_message.status_update",
   reportedVideo: "beaulab.reported_video.status_update",
   notice: "beaulab.notice.status_update",
-  faq: "beaulab.faq.status_update",
   category: "beaulab.category.status_update",
   hashtag: "beaulab.hashtag.status_update",
 } as const;
