@@ -9,6 +9,7 @@ export function useHospitalChatbotPermissions() {
   const session = useSyncExternalStore(subscribeStaffSession, getSession, () => null);
   const allows = (permission: string) => hasPermission(session?.auth, permission);
   return {
+    canViewConsultations: allows(P.consultationShow),
     canViewQna: allows(P.qnaShow),
     canProcess: allows(P.consultationShow) && allows(P.consultationProcess),
     canCreateQna: allows(P.qnaShow) && allows(P.qnaCreate),

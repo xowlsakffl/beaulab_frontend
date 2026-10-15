@@ -1,6 +1,6 @@
 "use client";
 
-import type { HTMLAttributes } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 
 import { Card, ChartNoAxesColumnIncreasing, type LucideIcon } from "@beaulab/ui-admin";
 
@@ -15,6 +15,7 @@ type SummaryCountCardProps = {
   className?: string;
   labelClassName?: string;
   loading?: boolean;
+  description?: ReactNode;
   pressed?: boolean;
   onClick?: () => void;
 };
@@ -32,6 +33,7 @@ export function SummaryCountCard({
   className,
   labelClassName,
   loading = false,
+  description,
   pressed,
   onClick,
 }: SummaryCountCardProps) {
@@ -58,6 +60,7 @@ export function SummaryCountCard({
           )}
           {unit ? <span className="text-xs font-normal text-gray-400">{unit}</span> : null}
         </span>
+        {description ? <span className="pl-6 text-xs leading-5 text-gray-500">{description}</span> : null}
       </>
     );
     const boardClassName = `flex min-h-24 w-full min-w-0 flex-col justify-center gap-2 px-6 py-4 text-left ${pressed ? "bg-brand-50" : "bg-white"}`;

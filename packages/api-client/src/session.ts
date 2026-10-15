@@ -8,7 +8,7 @@ import {
   type SessionTiming,
 } from "@beaulab/auth";
 import type { ActorAuthorization, ActorSessionMap, ActorType } from "@beaulab/types";
-import type { createClient } from "./client";
+import { isApiRequestCanceledError, type createClient } from "./client";
 
 type Client = ReturnType<typeof createClient>;
 type ProfileResponse<A extends ActorType> = {
@@ -18,8 +18,22 @@ type ProfileResponse<A extends ActorType> = {
   auth?: Partial<ActorAuthorization>;
 };
 
+export function getWebSessionRevision(actor: ActorType): number {
+  return sessionStorage.revision(actor);
+}
+
 export function createWebSession<A extends ActorType>(client: Client, actor: A) {
-  let pending: Promise<ActorSessionMap[A] | null> | null = null;
+  let pending: { revision: number; promise: Promise<ActorSessionMap[A] | null> } | null = null;
+  let authChange: Promise<unknown> | null = null;
+  function changeAuth<T>(action: () => Promise<T>): Promise<T> {
+    if (authChange) return Promise.reject(new Error("로그인 상태 변경 중입니다. 잠시 후 다시 시도해 주세요."));
+    sessionStorage.invalidate(actor);
+    const task = action().finally(() => {
+      if (authChange === task) authChange = null;
+    });
+    authChange = task;
+    return task;
+  }
   function save(data: ProfileResponse<A>): ActorSessionMap[A] {
     const session = {
       actor,
@@ -30,51 +44,70 @@ export function createWebSession<A extends ActorType>(client: Client, actor: A) 
     return session;
   }
   async function restore(): Promise<ActorSessionMap[A] | null> {
-    const response = await client.rawWithResponse<ProfileResponse<A>>("/profile", { skipUnauthorizedHandler: true });
-    if (response.response.status === 401) {
-      sessionStorage.clear(actor);
-      return null;
+    const revision = sessionStorage.revision(actor);
+    try {
+      const response = await client.rawWithResponse<ProfileResponse<A>>("/profile", { skipUnauthorizedHandler: true });
+      if (revision !== sessionStorage.revision(actor)) return sessionStorage.get(actor);
+      if (response.response.status === 401) {
+        sessionStorage.clear(actor);
+        return null;
+      }
+      if (!response.payload.success)
+        throw new Error(response.payload.error.message || "로그인 정보를 확인하지 못했습니다. 다시 시도해 주세요.");
+      if (!response.payload.data) throw new Error("로그인 정보를 확인하지 못했습니다. 다시 시도해 주세요.");
+      return save(response.payload.data);
+    } catch (error) {
+      if (revision !== sessionStorage.revision(actor)) return sessionStorage.get(actor);
+      throw error;
     }
-    if (!response.payload.success)
-      throw new Error(response.payload.error.message || "로그인 정보를 확인하지 못했습니다. 다시 시도해 주세요.");
-    if (!response.payload.data) throw new Error("로그인 정보를 확인하지 못했습니다. 다시 시도해 주세요.");
-    return save(response.payload.data);
   }
   return {
     get: () => sessionStorage.get(actor),
     async ensure(): Promise<ActorSessionMap[A] | null> {
+      if (authChange) await authChange.catch(() => undefined);
       clearLegacyAuthStorage(actor);
       const cached = sessionStorage.get(actor);
       if (cached) return cached;
-      pending ??= restore().finally(() => {
-        pending = null;
-      });
-      return pending;
+      const revision = sessionStorage.revision(actor);
+      if (!pending || pending.revision !== revision) {
+        const promise = restore().finally(() => {
+          if (pending?.promise === promise) pending = null;
+        });
+        pending = { revision, promise };
+      }
+      return pending.promise;
     },
     async login(credentials: { nickname?: string; email?: string; password: string }): Promise<ActorSessionMap[A]> {
-      type LoginResponse = Partial<Record<A, ActorSessionMap[A]["profile"]>> &
-        Omit<ProfileResponse<A>, "profile"> & { session: SessionTiming };
-      const response = await client.post<LoginResponse>("/auth/login", credentials, undefined, {
-        skipUnauthorizedHandler: true,
+      return changeAuth(async () => {
+        type LoginResponse = Partial<Record<A, ActorSessionMap[A]["profile"]>> &
+          Omit<ProfileResponse<A>, "profile"> & { session: SessionTiming };
+        const response = await client.post<LoginResponse>("/auth/login", credentials, undefined, {
+          skipUnauthorizedHandler: true,
+        });
+        if (!response.success || !response.data) throw response;
+        const profile = response.data[actor];
+        if (!profile) throw new Error("계정 정보를 확인하지 못했습니다.");
+        sessionStorage.clear(actor);
+        setSessionTiming(actor, response.data.session);
+        const session = save({ ...response.data, profile });
+        broadcastAuthChange(actor);
+        return session;
       });
-      if (!response.success || !response.data) throw response;
-      const profile = response.data[actor];
-      if (!profile) throw new Error("계정 정보를 확인하지 못했습니다.");
-      sessionStorage.clear(actor);
-      setSessionTiming(actor, response.data.session);
-      const session = save({ ...response.data, profile });
-      broadcastAuthChange(actor);
-      return session;
     },
     async logout(): Promise<void> {
-      const response = await client.rawWithResponse("/auth/logout", { method: "POST", skipUnauthorizedHandler: true });
-      if (!response.payload.success && response.response.status !== 401) {
-        if (response.response.status !== 419) throw response.payload;
-        const status = await client.rawWithResponse("/auth/session", { skipUnauthorizedHandler: true });
-        if (status.response.status !== 401) throw response.payload;
-      }
-      sessionStorage.clear(actor);
-      broadcastAuthChange(actor);
+      return changeAuth(async () => {
+        const response = await client.rawWithResponse("/auth/logout", {
+          method: "POST",
+          skipUnauthorizedHandler: true,
+        });
+        if (!response.payload.success && response.response.status !== 401) {
+          if (response.response.status !== 419) throw response.payload;
+          const status = await client.rawWithResponse("/auth/session", { skipUnauthorizedHandler: true });
+          if (status.response.status !== 401) throw response.payload;
+        }
+        sessionStorage.clear(actor);
+        broadcastAuthChange(actor);
+      });
     },
   };
 }
@@ -96,18 +129,19 @@ export function monitorWebSession(
   const verify = async (activity: boolean) => {
     if (checking || disposed) return;
     checking = true;
+    const revision = sessionStorage.revision(actor);
     try {
       const result = await client.rawWithResponse("/auth/" + (activity ? "activity" : "session"), {
         method: activity ? "POST" : "GET",
         skipUnauthorizedHandler: true,
       });
-      if (disposed) return;
+      if (disposed || sessionStorage.revision(actor) !== revision) return;
       if (result.response.status === 401) {
         sessionStorage.clear(actor);
         callbacks.onExpired();
       } else if (!result.payload.success) callbacks.onError?.(result.payload);
     } catch (error) {
-      if (!disposed) callbacks.onError?.(error);
+      if (!disposed && !isApiRequestCanceledError(error)) callbacks.onError?.(error);
     } finally {
       checking = false;
     }

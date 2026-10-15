@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { Database, DoubleBarChart, MessagesSquare, Sparkles, type LucideIcon } from "@beaulab/ui-admin";
 import { SummaryCardsGrid, SummaryCountCard } from "@/components/common/SummaryCountCard";
+import { PASTEL_CHART_COLORS } from "@/lib/common/chart-colors";
 import type { DashboardMetric, DashboardMetrics } from "@/lib/dashboard/types";
 
 type ApplicationKey = Exclude<DashboardMetric["key"], "members">;
@@ -12,9 +13,9 @@ const icons: Record<ApplicationKey, LucideIcon> = {
   models: Sparkles,
 };
 const colors: Record<ApplicationKey, string> = {
-  events: "#F580AB",
-  remote: "#C23365",
-  models: "#FFBCD3",
+  events: PASTEL_CHART_COLORS.rose,
+  remote: PASTEL_CHART_COLORS.peach,
+  models: PASTEL_CHART_COLORS.butter,
 };
 const count = (value: number) => `${value.toLocaleString("ko-KR")}건`;
 
@@ -23,7 +24,10 @@ export function DashboardMetricsPanel({ data }: { data: DashboardMetrics }) {
   const applications = data.metrics.filter(
     (item): item is DashboardMetric & { key: ApplicationKey } => item.key !== "members",
   );
-  const maxDailyCount = Math.max(0, ...applications.flatMap((item) => item.values));
+  const dailyTotals = data.dates.map((_, index) =>
+    applications.reduce((sum, item) => sum + (item.values[index] ?? 0), 0),
+  );
+  const maxDailyCount = Math.max(0, ...dailyTotals);
   const rawStep = Math.max(1, maxDailyCount / 4);
   const magnitude = 10 ** Math.floor(Math.log10(rawStep));
   const yAxisStepSize = Math.ceil(([1, 2, 2.5, 5, 10].find((step) => step * magnitude >= rawStep) ?? 10) * magnitude);
@@ -73,14 +77,6 @@ export function DashboardMetricsPanel({ data }: { data: DashboardMetrics }) {
                 <h3 className="text-sm font-semibold text-gray-800">일별 상담신청 접수</h3>
                 <span className="text-xs text-gray-400">총 {count(total)}</span>
               </div>
-              <div className="flex flex-wrap gap-3">
-                {applications.map((item) => (
-                  <span key={item.key} className="inline-flex items-center gap-1.5 text-xs text-gray-500">
-                    <span className="size-2 rounded-sm" style={{ backgroundColor: colors[item.key] }} />
-                    {item.label.replace(" 접수", "")}
-                  </span>
-                ))}
-              </div>
             </div>
             <div
               role="img"
@@ -88,16 +84,17 @@ export function DashboardMetricsPanel({ data }: { data: DashboardMetrics }) {
               className="relative mt-2 min-h-0 min-w-0 flex-1"
             >
               <DoubleBarChart
+                stacked
+                sharedTooltip
+                showLegend
+                minWidth={0}
+                columnWidth="16"
+                borderRadius={2}
                 categories={data.dates.map((date) => date.slice(5).replace("-", "/"))}
                 tooltipLabels={data.dates}
-                series={applications.map((item) => ({ name: item.label, data: item.values }))}
+                series={applications.map((item) => ({ name: item.label.replace(" 접수", ""), data: item.values }))}
                 colors={applications.map((item) => colors[item.key])}
                 height="100%"
-                minWidth={0}
-                columnWidth={data.dates.length <= 7 ? "12px" : "78%"}
-                borderRadius={2}
-                hideZeroBarsWhenGrouped
-                sharedTooltip
                 xAxisTickAmount={Math.min(7, data.dates.length)}
                 yAxisStepSize={yAxisStepSize}
                 yAxisMax={yAxisMax}

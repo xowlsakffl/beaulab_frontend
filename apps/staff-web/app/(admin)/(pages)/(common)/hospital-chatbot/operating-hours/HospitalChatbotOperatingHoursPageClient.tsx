@@ -188,10 +188,10 @@ export default function HospitalChatbotOperatingHoursPageClient() {
           </nav>
         </aside>
         <div className="@container min-w-0">
-          <section aria-label="운영시간 설정" className={section === "hours" ? "space-y-6" : "hidden"}>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 pt-7 pb-6 md:px-9 sm:px-6 md:pt-9">
+          <section aria-label="운영시간 설정" className={section === "hours" ? "space-y-5" : "hidden"}>
+            <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 py-4">
               <div className="flex items-center gap-3">
-                <h2 className="text-lg font-semibold text-gray-800">운영설정</h2>
+                <h2 className="text-sm font-semibold text-gray-800">운영설정</h2>
                 {!configured && <span className="text-xs text-gray-400">미설정</span>}
                 {isDirty && <span className="text-xs text-brand-500">저장되지 않은 변경사항</span>}
               </div>
@@ -200,6 +200,7 @@ export default function HospitalChatbotOperatingHoursPageClient() {
                   <Button
                     type="button"
                     variant="brand"
+                    size="filter"
                     disabled={!canUpdateOperation || saving || (configured && !isDirty)}
                     onClick={() => void submit()}
                   >
@@ -208,7 +209,7 @@ export default function HospitalChatbotOperatingHoursPageClient() {
                 </div>
               )}
             </div>
-            <div className="px-5 md:px-9 sm:px-6">
+            <div className="px-5">
               <HospitalChatbotForceCloseCard
                 isForceClosed={form.isForceClosed}
                 forceClosedReason={form.forceClosedReason}
@@ -218,21 +219,21 @@ export default function HospitalChatbotOperatingHoursPageClient() {
               />
             </div>
             {saveError && (
-              <p role="alert" className="px-5 text-xs leading-5 text-error-500 md:px-9 sm:px-6">
+              <p role="alert" className="px-5 text-xs leading-5 text-error-500">
                 {saveError}
               </p>
             )}
-            {!hasOpenDay(form) && <p className="text-xs text-gray-500">모든 요일이 휴무로 설정되어 있습니다.</p>}
+            {!hasOpenDay(form) && <p className="px-5 text-xs text-gray-500">모든 요일이 휴무로 설정되어 있습니다.</p>}
             <div>
-              <div className="border-b border-gray-200 px-5 pb-7 md:px-9 sm:px-6 md:pb-9">
-                <h2 className="mb-6 text-lg font-semibold text-gray-900">운영시간</h2>
+              <div className="border-b border-gray-200 px-5 pb-5">
+                <h2 className="mb-4 text-sm font-semibold text-gray-900">운영시간</h2>
                 <HospitalChatbotWeeklyScheduleCard
                   weeklySchedule={form.weeklySchedule}
                   disabled={!canUpdateOperation || saving}
                   onChange={changeDay}
                 />
-                <div className="mt-6">
-                  <h3 className="mb-4 text-base font-semibold text-gray-800">점심시간</h3>
+                <div className="mt-5">
+                  <h3 className="mb-3 text-sm font-semibold text-gray-800">점심시간</h3>
                   <HospitalChatbotLunchTime
                     startsAt={form.breakStartsAt ?? ""}
                     endsAt={form.breakEndsAt ?? ""}
@@ -244,8 +245,8 @@ export default function HospitalChatbotOperatingHoursPageClient() {
                   />
                 </div>
               </div>
-              <div className="border-b border-gray-200 px-5 py-7 md:px-9 sm:px-6 md:py-9">
-                <h2 className="mb-6 text-lg font-semibold text-gray-900">휴무일</h2>
+              <div className="px-5 py-5">
+                <h2 className="mb-4 text-sm font-semibold text-gray-900">휴무일</h2>
                 <HospitalChatbotPublicHolidays
                   value={form.publicHolidayCodes ?? []}
                   disabled={!canUpdateOperation || saving}
@@ -254,7 +255,7 @@ export default function HospitalChatbotOperatingHoursPageClient() {
                     setForm((current) => ({ ...current, publicHolidayCodes }));
                   }}
                 />
-                <div className="mt-6 min-w-0">
+                <div className="mt-5 min-w-0">
                   <HospitalChatbotClosureDatesCard
                     closureDates={form.closureDates}
                     disabled={!canUpdateOperation || saving}
@@ -264,7 +265,7 @@ export default function HospitalChatbotOperatingHoursPageClient() {
               </div>
             </div>
           </section>
-          <div hidden={section === "hours"} className="px-5 py-7 md:px-9 sm:px-6 md:py-9">
+          <div hidden={section === "hours"} className="px-5 py-4">
             <HospitalChatbotMessageSettings mode={section === "macros" ? "macros" : "messages"} />
           </div>
         </div>

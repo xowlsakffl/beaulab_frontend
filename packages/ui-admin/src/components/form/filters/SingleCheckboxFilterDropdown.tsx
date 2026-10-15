@@ -35,6 +35,8 @@ export function SingleCheckboxFilterDropdown({
   className,
   triggerClassName,
 }: SingleCheckboxFilterDropdownProps) {
+  const panelId = React.useId();
+  const triggerRef = React.useRef<HTMLButtonElement | null>(null);
   const [isOpen, setIsOpen] = React.useState(false);
   const containerRef = React.useRef<HTMLDivElement | null>(null);
   const selectedLabel = React.useMemo(
@@ -59,18 +61,31 @@ export function SingleCheckboxFilterDropdown({
   const handleChange = (nextValue: string) => {
     onChange(nextValue);
     setIsOpen(false);
+    triggerRef.current?.focus();
   };
 
   return (
-    <div className={["w-full min-w-0", className].filter(Boolean).join(" ")}>
+    <div
+      className={["w-full min-w-0", className].filter(Boolean).join(" ")}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || !isOpen) return;
+        event.preventDefault();
+        event.stopPropagation();
+        setIsOpen(false);
+        triggerRef.current?.focus();
+      }}
+    >
       {!hideLabel ? <p className={filterFieldLabelClass}>{label}</p> : null}
       <div ref={containerRef} className="relative">
         <Button
+          ref={triggerRef}
           type="button"
           variant="outline"
           size="filter"
           disabled={disabled}
           aria-expanded={isOpen}
+          aria-label={`${label}: ${selectedLabel}`}
+          aria-controls={isOpen ? panelId : undefined}
           onClick={() => setIsOpen((current) => !current)}
           className={[
             compactFilterDropdownStyles.trigger,
@@ -86,7 +101,7 @@ export function SingleCheckboxFilterDropdown({
         </Button>
 
         {isOpen ? (
-          <Card className={compactFilterDropdownStyles.panel}>
+          <Card id={panelId} className={compactFilterDropdownStyles.panel}>
             <div className={compactFilterDropdownStyles.option}>
               <Checkbox
                 size="sm"

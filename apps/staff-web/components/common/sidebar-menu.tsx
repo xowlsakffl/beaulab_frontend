@@ -131,7 +131,7 @@ const hospitalDomainMenu: { main: AppNavItem[]; others: AppNavItem[] } = {
       icon: <MessagesSquare className={iconClass} />,
       name: "병의원 챗봇",
       subItems: [
-        routeSubItem({ name: "대시보드", path: "/hospital-chatbot/dashboard" }),
+        routeSubItem({ name: "챗봇 통계", path: "/hospital-chatbot/statistics" }),
         routeSubItem({ name: "병의원 상담", path: "/hospital-chatbot/consultations" }),
         routeSubItem({ name: "Q&A 관리", path: "/hospital-chatbot/qnas" }),
         routeSubItem({ name: "상담 운영 관리", path: "/hospital-chatbot/operating-hours" }),
@@ -263,9 +263,8 @@ function hasAnyPermission(requiredPermissions: string[] | undefined, permissions
   return requiredPermissions.some((permission) => permissions.includes(permission));
 }
 
-function hasNavigationBadge(path: string | undefined, badges: NavigationBadgeMap) {
-  if (!path) return false;
-  return Boolean(badges[path]?.has_new);
+function navigationBadgeCount(path: string | undefined, badges: NavigationBadgeMap) {
+  return path ? Math.max(0, badges[path]?.count ?? 0) : 0;
 }
 
 function toSidebarMenu(
@@ -281,23 +280,27 @@ function toSidebarMenu(
 
       if (!item.subItems) {
         const { name, icon, path } = item;
-        mappedItems.push({ name, icon, path, new: hasNavigationBadge(path, badges) });
+        mappedItems.push({ name, icon, path, badgeCount: navigationBadgeCount(path, badges) });
         return;
       }
 
       const subItems = item.subItems
         .filter((subItem) => hasAnyPermission(subItem.requiredPermissions, permissions))
-        .map(({ name, path, pro, new: isNew }) => ({
+        .map(({ name, path, pro }) => ({
           name,
           path,
           pro,
-          new: isNew || hasNavigationBadge(path, badges),
+          badgeCount: navigationBadgeCount(path, badges),
         }));
 
       if (subItems.length === 0) return;
 
       const { name, icon, path } = item;
-      mappedItems.push({ name, icon, path, subItems, new: subItems.some((subItem) => subItem.new) });
+      const badgeCount = [...new Set(subItems.map((subItem) => subItem.path))].reduce(
+        (sum, path) => sum + navigationBadgeCount(path, badges),
+        0,
+      );
+      mappedItems.push({ name, icon, path, subItems, badgeCount });
     });
 
     return mappedItems;

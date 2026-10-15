@@ -21,6 +21,7 @@ import {
   formatNotificationDate,
   NOTIFICATION_TABS,
   notificationQueryString,
+  notificationReadLabel,
   parseNotificationQuery,
 } from "@/lib/notification/list";
 import type { NotificationQuery, StaffNotification } from "@/lib/notification/types";
@@ -146,7 +147,7 @@ const columns: DataTableColumn<StaffNotification>[] = [
     headerClassName: `${headerClassName} w-28`,
     cellClassName,
     render: (row) => (
-      <StatusValueBadge size="sm" color={row.readAt ? "gray" : "primary"} label={row.readAt ? "읽음" : "안읽음"} />
+      <StatusValueBadge size="sm" color={!row.unreadActive ? "gray" : "primary"} label={notificationReadLabel(row)} />
     ),
   },
   {
@@ -226,7 +227,7 @@ function NotificationResults({
         emptyText="조건에 맞는 알림이 없습니다."
         onRowClick={(row) => void openNotification(row)}
         isRowClickable={() => !disabled}
-        getRowClassName={(row) => (row.readAt ? undefined : "bg-brand-50/30")}
+        getRowClassName={(row) => (!row.unreadActive ? undefined : "bg-brand-50/30")}
         footerCenter={
           <Pagination
             currentPage={currentPage}

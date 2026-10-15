@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useUnreadNotificationRows } from "@/hooks/notification/useUnreadNotificationRows";
 import {
   DataTable,
   DataTableSortHeader,
@@ -544,6 +545,10 @@ export function ReportedContentDataTable({
   onOpenReports,
   onOpenProcess,
 }: ReportedContentDataTableProps) {
+  const unreadRowClass = useUnreadNotificationRows(rows, (row) => ({
+    target_type: `report:${row.targetType}`,
+    target_id: row.id,
+  }));
   const columns = React.useMemo(
     () => buildColumns({ kind, sortState, onToggleSort, onOpenReports, onOpenProcess }),
     [kind, onOpenProcess, onOpenReports, onToggleSort, sortState],
@@ -555,6 +560,7 @@ export function ReportedContentDataTable({
       columns={columns}
       rows={rows}
       getRowKey={(row) => row.id}
+      getRowClassName={unreadRowClass}
       loadingVariant="spinner"
       loadingLabel={loadingLabelForKind(kind)}
       loading={loading}

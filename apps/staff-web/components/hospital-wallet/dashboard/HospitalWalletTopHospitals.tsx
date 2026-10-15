@@ -12,9 +12,9 @@ import {
 } from "@beaulab/ui-admin";
 
 import { useHospitalWalletTopHospitals } from "@/hooks/hospital-wallet/useHospitalWalletTopHospitals";
+import { BRAND_CHART_COLOR } from "@/lib/common/chart-colors";
 import {
   WALLET_DASHBOARD_BALANCE_TYPES,
-  WALLET_DASHBOARD_CHART_COLORS,
   WALLET_DASHBOARD_DATE_PRESETS,
   buildWalletDashboardDateRange,
   formatWalletDashboardCompactPoints,
@@ -41,7 +41,7 @@ export function HospitalWalletTopHospitals() {
       <HorizontalGroupedBarChart
         categories={rows.map((row) => `${row.rank}. ${row.hospitalName}`)}
         series={[{ name: "소진 포인트", data: rows.map((row) => row.usedPoints) }]}
-        colors={[WALLET_DASHBOARD_CHART_COLORS[2]]}
+        colors={[BRAND_CHART_COLOR]}
         height={320}
         minWidth={0}
         barHeight="28%"

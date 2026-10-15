@@ -24,12 +24,12 @@ export const STATIC_ADMIN_ROUTE_PERMISSIONS = {
   "/admin-settings/harmful-words": ["beaulab.harmful_word.show", "beaulab.harmful_word.manage"],
   "/admin-settings/nicknames": ["beaulab.nickname.show", "beaulab.nickname.manage"],
   "/admin-settings/staff": ["beaulab.staff.show"],
-  "/admin-settings/staff/create": ["beaulab.staff.create", "beaulab.staff.permissions_manage"],
+  "/admin-settings/staff/create": ["beaulab.staff.create"],
   "/admin-settings/staff/[id]/edit": ["beaulab.staff.show"],
   "/admin-settings/db-pricing": ["beaulab.db_pricing.manage"],
   "/admin-settings/ad-pricing": ["beaulab.ad_pricing.manage"],
   "/admin-settings/event-display-positions": ["beaulab.event_exposure.show"],
-  "/hospital-chatbot/dashboard": ["beaulab.hospital_chatbot_consultation.show"],
+  "/hospital-chatbot/statistics": ["beaulab.hospital_chatbot_statistics.show"],
   "/hospital-chatbot/consultations": ["beaulab.hospital_chatbot_consultation.show"],
   "/hospital-chatbot/qnas": ["beaulab.hospital_chatbot_qna.show"],
   "/hospital-chatbot/operating-hours": ["beaulab.hospital_chatbot_operation.show"],
@@ -101,6 +101,7 @@ const STATIC_ADMIN_ROUTE_PERMISSION_RULES: RoutePermissionRule[] = Object.entrie
   ([path, requiredPermissions]) => ({
     path,
     requiredPermissions: [...requiredPermissions],
+    ...(path === "/admin-settings/staff/create" ? { allPermissions: ["beaulab.staff.permissions_manage"] } : {}),
   }),
 );
 

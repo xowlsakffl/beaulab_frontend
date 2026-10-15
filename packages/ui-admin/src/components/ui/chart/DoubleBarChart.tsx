@@ -28,6 +28,8 @@ type DoubleBarChartProps = {
   borderRadius?: number;
   hideZeroBarsWhenGrouped?: boolean;
   sharedTooltip?: boolean;
+  showLegend?: boolean;
+  tooltipTotalLabel?: string;
 };
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
@@ -108,6 +110,8 @@ export default function DoubleBarChart({
   borderRadius = 4,
   hideZeroBarsWhenGrouped = false,
   sharedTooltip = stacked,
+  showLegend = false,
+  tooltipTotalLabel,
 }: DoubleBarChartProps) {
   const labelCount = Math.min(categories.length, Math.max(2, xAxisTickAmount ?? categories.length));
   const visibleLabels = new Set(
@@ -146,6 +150,7 @@ export default function DoubleBarChart({
         columnWidth: columnWidth ?? (stacked ? "60%" : "32%"),
         borderRadius,
         borderRadiusApplication: "end",
+        borderRadiusWhenStacked: "last",
         hideZeroBarsWhenGrouped,
       },
     },
@@ -210,15 +215,33 @@ export default function DoubleBarChart({
       },
       custom: ({ series: chartSeries, seriesIndex, dataPointIndex, w }) => {
         if (sharedTooltip) {
-          return series
-            .map((item, index) =>
-              buildChartTooltip({
-                color: String(w.globals.colors[index] ?? colors[index] ?? "#F580AB"),
-                label: `${tooltipLabels?.[dataPointIndex] ? `${tooltipLabels[dataPointIndex]} · ` : ""}${item.name}`,
-                value: valueFormatter(Number(chartSeries[index]?.[dataPointIndex] ?? 0)),
-              }),
-            )
-            .join("");
+          const visibleSeries = series
+            .map((item, index) => ({ ...item, index }))
+            .filter(({ index }) => !w.globals.collapsedSeriesIndices.includes(index));
+          const dateLabel = tooltipLabels?.[dataPointIndex] ?? categories[dataPointIndex];
+          const total = visibleSeries.reduce(
+            (sum, { index }) => sum + Number(chartSeries[index]?.[dataPointIndex] ?? 0),
+            0,
+          );
+          const totalContent = tooltipTotalLabel
+            ? buildChartTooltip({
+                color: "#344054",
+                label: `${dateLabel ? `${dateLabel} · ` : ""}${visibleSeries.length < series.length ? "표시 합계" : tooltipTotalLabel}`,
+                value: valueFormatter(total),
+              })
+            : "";
+          return (
+            totalContent +
+            visibleSeries
+              .map((item) =>
+                buildChartTooltip({
+                  color: String(w.globals.colors[item.index] ?? colors[item.index] ?? "#F580AB"),
+                  label: `${!tooltipTotalLabel && dateLabel ? `${dateLabel} · ` : ""}${item.name}`,
+                  value: valueFormatter(Number(chartSeries[item.index]?.[dataPointIndex] ?? 0)),
+                }),
+              )
+              .join("")
+          );
         }
         const value = Number(chartSeries[seriesIndex]?.[dataPointIndex] ?? 0);
 
@@ -242,7 +265,17 @@ export default function DoubleBarChart({
       },
     },
     legend: {
-      show: false,
+      show: showLegend,
+      showForSingleSeries: true,
+      position: "top",
+      horizontalAlign: "left",
+      fontSize: "12px",
+      fontWeight: 500,
+      labels: { colors: "#667085" },
+      markers: { size: 5, shape: "square", strokeWidth: 0 },
+      itemMargin: { horizontal: 8, vertical: 4 },
+      onItemClick: { toggleDataSeries: true },
+      onItemHover: { highlightDataSeries: false },
     },
     grid: {
       borderColor: "#F2F4F7",

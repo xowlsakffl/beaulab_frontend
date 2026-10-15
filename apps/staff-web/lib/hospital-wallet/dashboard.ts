@@ -2,6 +2,7 @@ import type { DatePresetOption } from "@beaulab/ui-admin";
 import type { DateRange } from "react-day-picker";
 
 import { STANDARD_DATE_PRESET_OPTIONS, buildPresetDateRange, mapDateRange } from "@/lib/common/date-range-filter";
+import { PASTEL_CHART_COLORS, PASTEL_CHART_PALETTE } from "@/lib/common/chart-colors";
 
 export type WalletDashboardBalanceType = "ALL" | "PAID" | "SERVICE";
 
@@ -99,18 +100,15 @@ export const WALLET_DASHBOARD_DATE_PRESETS = STANDARD_DATE_PRESET_OPTIONS satisf
 
 export type WalletDashboardDatePresetKey = (typeof WALLET_DASHBOARD_DATE_PRESETS)[number]["key"];
 
-export const WALLET_DASHBOARD_CHART_COLORS = [
-  "#FFDBe7",
-  "#FFBCD3",
-  "#F580AB",
-  "#E04A82",
-  "#A12C56",
-  "#FF8FB5",
-  "#FF6095",
-  "#C23365",
-  "#86294A",
-  "#52132A",
-];
+export const WALLET_TRANSACTION_CHART_COLORS = {
+  chargedPoints: PASTEL_CHART_COLORS.rose,
+  usedPoints: PASTEL_CHART_COLORS.peach,
+  refundedPoints: PASTEL_CHART_COLORS.butter,
+  serviceGrantedPoints: PASTEL_CHART_COLORS.coral,
+  serviceReclaimedPoints: PASTEL_CHART_COLORS.apricot,
+} as const;
+
+export const WALLET_DASHBOARD_CHART_COLORS = PASTEL_CHART_PALETTE;
 
 function nonNegativeInteger(value: unknown) {
   const number = Number(value ?? 0);

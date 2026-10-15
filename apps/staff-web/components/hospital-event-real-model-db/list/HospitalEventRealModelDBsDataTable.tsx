@@ -2,7 +2,7 @@
 
 import React from "react";
 import { EmptyImagePlaceholder } from "@/components/common/EmptyImagePlaceholder";
-import { pendingReviewAllowStatusRowClass } from "@/lib/common/review-status";
+import { useUnreadNotificationRows } from "@/hooks/notification/useUnreadNotificationRows";
 import Link from "next/link";
 import {
   DataTable,
@@ -230,6 +230,7 @@ export function HospitalEventRealModelDBsDataTable({
   onGoPage,
   onOpenDetail,
 }: HospitalEventRealModelDBsDataTableProps) {
+  const unreadRowClass = useUnreadNotificationRows(rows, "hospital_event_real_model_db");
   const columns = React.useMemo(() => buildColumns({ sortState, onToggleSort }), [sortState, onToggleSort]);
 
   return (
@@ -238,7 +239,7 @@ export function HospitalEventRealModelDBsDataTable({
       columns={columns}
       rows={rows}
       getRowKey={(row) => row.id}
-      getRowClassName={(row) => pendingReviewAllowStatusRowClass(row.status === "RECEIVED" ? "PENDING" : null)}
+      getRowClassName={unreadRowClass}
       loadingVariant="spinner"
       loadingLabel="리얼모델 신청 목록 불러오는 중"
       loading={loading}

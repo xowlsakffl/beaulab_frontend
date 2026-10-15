@@ -10,7 +10,8 @@ import {
   StatusValueBadge,
 } from "@beaulab/ui-admin";
 
-import { pendingReviewAllowStatusRowClass, reviewAllowStatusColor } from "@/lib/common/review-status";
+import { reviewAllowStatusColor } from "@/lib/common/review-status";
+import { useUnreadNotificationRows } from "@/hooks/notification/useUnreadNotificationRows";
 import {
   labelHospitalEntryAllowStatus,
   type HospitalEntryRow,
@@ -167,6 +168,7 @@ export function HospitalEntriesDataTable({
   onGoPage,
   onRowClick,
 }: HospitalEntriesDataTableProps) {
+  const unreadRowClass = useUnreadNotificationRows(rows, "hospital_entry");
   const columns = React.useMemo(
     () => buildHospitalEntryColumns({ sortState, onToggleSort }),
     [sortState, onToggleSort],
@@ -178,7 +180,7 @@ export function HospitalEntriesDataTable({
       columns={columns}
       rows={rows}
       getRowKey={(row) => row.id}
-      getRowClassName={(row) => pendingReviewAllowStatusRowClass(row.allowStatus)}
+      getRowClassName={unreadRowClass}
       loadingVariant="spinner"
       loadingLabel="입점신청 목록 불러오는 중"
       loading={loading}

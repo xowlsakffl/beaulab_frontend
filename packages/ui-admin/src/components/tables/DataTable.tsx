@@ -35,6 +35,8 @@ type DataTableProps<T> = {
   footerRight?: React.ReactNode;
   hideFooterSummary?: boolean;
   hideHeaderWhenEmpty?: boolean;
+  /** 제한된 높이의 패널에서 빈 목록·로딩·오류 영역을 남은 높이로 채운다. */
+  fillHeight?: boolean;
   tableClassName?: string;
   columns: DataTableColumn<T>[];
   rows: T[];
@@ -240,6 +242,7 @@ export function DataTable<T>({
   footerRight,
   hideFooterSummary = false,
   hideHeaderWhenEmpty = false,
+  fillHeight = false,
   tableClassName,
   columns,
   rows,
@@ -260,6 +263,8 @@ export function DataTable<T>({
   getRowPlaceholder,
 }: DataTableProps<T>) {
   const totalPages = Number(meta?.last_page ?? 0);
+  const fillTableHeight =
+    fillHeight && (Boolean(error) || rows.length === 0 || (loading && loadingVariant === "spinner"));
   const shouldShowFooter =
     Boolean(meta) || footerLeft !== undefined || footerCenter !== undefined || footerRight !== undefined;
   const handlePageChange = onGoPage ?? (() => undefined);
@@ -334,6 +339,7 @@ export function DataTable<T>({
       data-slot="data-table"
       className={cn(
         "@container/data-table relative overflow-hidden bg-white",
+        fillHeight && "flex min-h-0 flex-1 flex-col",
         variant === "card" ? "rounded-lg border border-gray-200" : "rounded-b-lg",
       )}
     >
@@ -358,15 +364,18 @@ export function DataTable<T>({
         </div>
       )}
 
-      <div className="relative">
+      <div className={cn("relative", fillHeight && "flex min-h-0 flex-1 flex-col")}>
         <div
           ref={scrollContainerRef}
-          className="max-w-full overflow-x-auto"
+          className={cn("max-w-full overflow-x-auto", fillHeight && "flex min-h-0 flex-1 flex-col")}
           style={{ WebkitOverflowScrolling: "touch" }}
         >
-          <Table className={tableClassName ?? "w-max min-w-full"} stickyHeader={stickyHeader}>
+          <Table
+            className={cn(tableClassName ?? "w-max min-w-full", fillTableHeight && "h-full flex-1")}
+            stickyHeader={stickyHeader}
+          >
             {(!hideHeaderWhenEmpty || rows.length > 0) && (
-              <TableHeader>
+              <TableHeader className={fillTableHeight ? "h-8" : undefined}>
                 <TableRow>
                   {columns.map((column) => (
                     <TableCell

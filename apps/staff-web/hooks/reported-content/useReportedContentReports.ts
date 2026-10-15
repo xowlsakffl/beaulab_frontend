@@ -45,6 +45,7 @@ export function useReportedContentReports({
   const [loading, setLoading] = React.useState(Boolean(enabled && isValidTarget(targetId) && !hasInitialReports));
   const [error, setError] = React.useState<string | null>(null);
   const requestSeqRef = React.useRef(0);
+  const requestRef = React.useRef<AbortController | null>(null);
 
   React.useEffect(() => {
     const shouldUseInitialReports = Boolean(enabled && initialReports?.page === initialPage);
@@ -62,6 +63,9 @@ export function useReportedContentReports({
       if (!enabled || !targetType || !isValidTarget(targetId)) return;
 
       const requestSeq = ++requestSeqRef.current;
+      requestRef.current?.abort();
+      const controller = new AbortController();
+      requestRef.current = controller;
       setLoading(true);
       setError(null);
 
@@ -69,10 +73,10 @@ export function useReportedContentReports({
         const response = await api.get<ReportedContentDetailReportItem[]>(
           `/reported-contents/${targetType}/${targetId}/reports`,
           { reports_page: nextPage },
-          latestKey ? { latestKey } : undefined,
+          { latestKey, signal: controller.signal },
         );
 
-        if (requestSeq !== requestSeqRef.current) return;
+        if (requestSeq !== requestSeqRef.current || controller.signal.aborted) return;
 
         if (!isApiSuccess(response)) {
           setReports([]);
@@ -84,13 +88,13 @@ export function useReportedContentReports({
         setReports(response.data ?? []);
         setMeta((response.meta as ReportedContentReportsMeta | null) ?? null);
       } catch {
-        if (requestSeq !== requestSeqRef.current) return;
+        if (requestSeq !== requestSeqRef.current || controller.signal.aborted) return;
 
         setReports([]);
         setMeta(null);
         setError("신고목록 조회 중 오류가 발생했습니다.");
       } finally {
-        if (requestSeq === requestSeqRef.current) setLoading(false);
+        if (requestSeq === requestSeqRef.current && !controller.signal.aborted) setLoading(false);
       }
     },
     [enabled, errorMessage, latestKey, page, targetId, targetType],
@@ -107,6 +111,7 @@ export function useReportedContentReports({
     }
 
     void fetchReports(page);
+    return () => requestRef.current?.abort();
   }, [enabled, fetchReports, initialReports, page, targetId, targetType]);
 
   return {

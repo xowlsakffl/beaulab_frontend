@@ -2,7 +2,7 @@ import { DoubleBarChart, SpinnerBlock } from "@beaulab/ui-admin";
 import { DashboardCard } from "@/components/common/DashboardCard";
 
 import {
-  WALLET_DASHBOARD_CHART_COLORS,
+  WALLET_TRANSACTION_CHART_COLORS,
   formatWalletDashboardCompactPoints,
   formatWalletDashboardPoints,
   type WalletDashboardMonthlyItem,
@@ -13,8 +13,6 @@ type HospitalWalletMonthlyChartProps = {
   loading?: boolean;
 };
 
-const MONTHLY_CHART_COLORS = WALLET_DASHBOARD_CHART_COLORS.slice(0, 5);
-
 export function HospitalWalletMonthlyChart({ items, loading = false }: HospitalWalletMonthlyChartProps) {
   const series = [
     { name: "서비스 적립", data: items.map((item) => item.serviceGrantedPoints) },
@@ -22,6 +20,13 @@ export function HospitalWalletMonthlyChart({ items, loading = false }: HospitalW
     { name: "충전", data: items.map((item) => item.chargedPoints) },
     { name: "소진", data: items.map((item) => item.usedPoints) },
     { name: "환불", data: items.map((item) => item.refundedPoints) },
+  ];
+  const colors = [
+    WALLET_TRANSACTION_CHART_COLORS.serviceGrantedPoints,
+    WALLET_TRANSACTION_CHART_COLORS.serviceReclaimedPoints,
+    WALLET_TRANSACTION_CHART_COLORS.chargedPoints,
+    WALLET_TRANSACTION_CHART_COLORS.usedPoints,
+    WALLET_TRANSACTION_CHART_COLORS.refundedPoints,
   ];
   const maximumPoints = Math.max(0, ...series.flatMap((item) => item.data));
   const yAxisStepSize = maximumPoints >= 10_000_000 && maximumPoints < 100_000_000 ? 5_000_000 : undefined;
@@ -35,7 +40,7 @@ export function HospitalWalletMonthlyChart({ items, loading = false }: HospitalW
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
         {series.map((item, index) => (
           <span key={item.name} className="inline-flex items-center gap-2 text-xs font-medium text-gray-600">
-            <span className="size-2.5 rounded-full" style={{ backgroundColor: MONTHLY_CHART_COLORS[index] }} />
+            <span className="size-2.5 rounded-full" style={{ backgroundColor: colors[index] }} />
             {item.name}
           </span>
         ))}
@@ -46,7 +51,7 @@ export function HospitalWalletMonthlyChart({ items, loading = false }: HospitalW
         <DoubleBarChart
           categories={items.map((item) => item.month.slice(2))}
           series={series}
-          colors={MONTHLY_CHART_COLORS}
+          colors={colors}
           height={360}
           minWidth={0}
           yAxisStepSize={yAxisStepSize}

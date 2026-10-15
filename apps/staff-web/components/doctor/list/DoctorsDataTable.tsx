@@ -9,7 +9,8 @@ import {
   CategoryBadgeList,
 } from "@beaulab/ui-admin";
 
-import { pendingReviewAllowStatusRowClass, reviewAllowStatusColor } from "@/lib/common/review-status";
+import { reviewAllowStatusColor } from "@/lib/common/review-status";
+import { useUnreadNotificationRows } from "@/hooks/notification/useUnreadNotificationRows";
 import { labelDoctorApprovalStatus, type DoctorRow, type SortField, type SortState } from "@/lib/doctor/list";
 
 function buildDoctorColumns({
@@ -246,13 +247,14 @@ export function DoctorsDataTable({
   onGoPage,
   onRowClick,
 }: DoctorsDataTableProps) {
+  const unreadRowClass = useUnreadNotificationRows(rows, "doctor");
   const columns = React.useMemo(() => buildDoctorColumns({ sortState, onToggleSort }), [sortState, onToggleSort]);
   const getRowClassName = React.useCallback(
     (row: DoctorRow) =>
       row.id === highlightedRowId
         ? "bg-emerald-50/90 transition-colors duration-500"
-        : pendingReviewAllowStatusRowClass(row.approvalStatus),
-    [highlightedRowId],
+        : unreadRowClass(row),
+    [highlightedRowId, unreadRowClass],
   );
 
   return (

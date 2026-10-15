@@ -1,7 +1,7 @@
 import { parseDateParam } from "@/lib/common/date-range-filter";
 import { formatKoreaDateTime } from "@/lib/common/date-time";
 import { labelReviewAllowStatus } from "@/lib/common/review-status";
-import type { NotificationQuery, NotificationStatus } from "./types";
+import type { NotificationQuery, NotificationStatus, StaffNotification } from "./types";
 
 export const NOTIFICATION_TABS = [
   { value: "all", label: "전체" },
@@ -40,6 +40,10 @@ export function notificationQueryString(query: NotificationQuery) {
 
 export function formatNotificationDate(value: string) {
   return formatKoreaDateTime(value);
+}
+
+export function notificationReadLabel(row: Pick<StaffNotification, "readAt" | "unreadActive">) {
+  return row.readAt ? "읽음" : row.unreadActive ? "안읽음" : "알림 종료";
 }
 
 export function notificationHref(value: string | null) {

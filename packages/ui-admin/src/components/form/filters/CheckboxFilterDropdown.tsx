@@ -51,6 +51,8 @@ export function CheckboxFilterDropdown({
   hideLabel = false,
   density = "compact",
 }: CheckboxFilterDropdownProps) {
+  const panelId = React.useId();
+  const triggerRef = React.useRef<HTMLButtonElement | null>(null);
   const selectedCount = selectedValues.length;
   const compact = density === "compact";
   const optionClassName = compact ? compactFilterDropdownStyles.option : "px-1 py-1 text-sm";
@@ -73,16 +75,28 @@ export function CheckboxFilterDropdown({
   }, [allSelectedText, isAllSelected, selectedCount, selectedLabels, selectedText, selectionDisplay]);
 
   return (
-    <div className="w-full min-w-0">
+    <div
+      className="w-full min-w-0"
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || !isOpen) return;
+        event.preventDefault();
+        event.stopPropagation();
+        onToggleOpen();
+        triggerRef.current?.focus();
+      }}
+    >
       {!hideLabel ? <p className={filterFieldLabelClass}>{label}</p> : null}
       <div ref={containerRef} className="relative">
         <Button
+          ref={triggerRef}
           type="button"
           variant="outline"
           size={compact ? "filter" : "default"}
           onClick={onToggleOpen}
           title={selectionDisplay === "count" && selectedLabels.length > 0 ? selectedLabels.join(", ") : undefined}
           aria-expanded={isOpen}
+          aria-label={`${label}: ${selectedCount > 0 ? resolvedSelectedText : emptyLabel}`}
+          aria-controls={isOpen ? panelId : undefined}
           className={`${compact ? compactFilterDropdownStyles.trigger : filterTriggerClass} ${selectionDisplay === "count" && selectedCount > 0 && !isAllSelected ? "border-brand-200 bg-brand-25 text-brand-700" : ""}`}
         >
           <span className="min-w-0 flex-1 truncate text-left">
@@ -93,6 +107,7 @@ export function CheckboxFilterDropdown({
 
         {isOpen ? (
           <Card
+            id={panelId}
             className={
               compact
                 ? compactFilterDropdownStyles.panel

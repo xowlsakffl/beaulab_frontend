@@ -1,5 +1,9 @@
 const DEFAULT_LOGIN_PATH = "/hospital-dashboard/dashboard";
 
+export function buildLoginRedirectPath(path: string): string {
+  return `/login?next=${encodeURIComponent(safeLoginPath(path))}`;
+}
+
 export function safeLoginPath(value: unknown): string {
   if (
     typeof value !== "string" ||

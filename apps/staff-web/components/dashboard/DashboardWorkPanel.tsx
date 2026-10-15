@@ -20,6 +20,7 @@ import { REVIEW_ALLOW_STATUS_OPTIONS, reviewAllowStatusColor } from "@/lib/commo
 import { reportStatusBadgeColor } from "@/lib/common/report-status";
 import { consultationApprovalStatusColor } from "@/lib/remote-consultation/types";
 import type { DashboardTask, DashboardTaskGroup, DashboardWork } from "@/lib/dashboard/types";
+import { useUnreadNotificationRows } from "@/hooks/notification/useUnreadNotificationRows";
 
 const number = (value: number) => value.toLocaleString("ko-KR");
 
@@ -49,8 +50,7 @@ const columns: DataTableColumn<DashboardTask>[] = [
     render: (row) => (
       <Link
         href={row.href}
-        title={row.title}
-        className="flex min-w-0 items-center gap-2 text-[13px] font-medium text-gray-700 hover:text-brand-600"
+        className="flex min-w-0 items-center gap-2 text-[13px] font-medium text-gray-700"
         onClick={(event) => event.stopPropagation()}
       >
         <span className="truncate underline decoration-gray-300 underline-offset-4">{row.title}</span>
@@ -94,6 +94,7 @@ export function DashboardWorkPanel({ data }: { data: DashboardWork }) {
       (a, b) =>
         (Date.parse(a.created_at ?? "") || 0) - (Date.parse(b.created_at ?? "") || 0) || a.key.localeCompare(b.key),
     );
+  const unreadRowClass = useUnreadNotificationRows(rows, (row) => row.notification_target ?? null);
   const pending = groups.reduce((sum, group) => sum + group.pending, 0);
   const reviewing = groups.reduce((sum, group) => sum + group.reviewing, 0);
   const domainItems = selected
@@ -228,6 +229,7 @@ export function DashboardWorkPanel({ data }: { data: DashboardWork }) {
                 columns={groups.length > 1 ? columns : columns.filter((column) => column.key !== "category")}
                 rows={rows}
                 getRowKey={(row) => row.key}
+                getRowClassName={unreadRowClass}
                 hideFooterSummary
                 hideHeaderWhenEmpty
                 emptyText="처리할 업무가 없습니다."

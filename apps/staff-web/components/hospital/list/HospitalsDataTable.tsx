@@ -18,7 +18,8 @@ import {
   type SortField,
   type SortState,
 } from "@/lib/hospital/list";
-import { isPendingReviewAllowStatus, reviewAllowStatusColor } from "@/lib/common/review-status";
+import { reviewAllowStatusColor } from "@/lib/common/review-status";
+import { useUnreadNotificationRows } from "@/hooks/notification/useUnreadNotificationRows";
 
 function buildHospitalColumns({
   sortState,
@@ -218,13 +219,14 @@ export function HospitalsDataTable({
   onGoPage,
   onRowClick,
 }: HospitalsDataTableProps) {
+  const unreadRowClass = useUnreadNotificationRows(rows, "hospital");
   const columns = React.useMemo(() => buildHospitalColumns({ sortState, onToggleSort }), [sortState, onToggleSort]);
   const getRowClassName = React.useCallback(
     (row: HospitalRow) => {
       if (row.id === highlightedRowId) return "bg-emerald-50/90 transition-colors duration-500";
-      return isPendingReviewAllowStatus(row.reviewStatus) ? "bg-brand-25 hover:bg-brand-50" : undefined;
+      return unreadRowClass(row);
     },
-    [highlightedRowId],
+    [highlightedRowId, unreadRowClass],
   );
 
   return (

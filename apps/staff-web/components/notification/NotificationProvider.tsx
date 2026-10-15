@@ -33,6 +33,7 @@ type NotificationContextValue = ReturnType<typeof useNotificationInbox> & {
   prepareSound: () => void;
   busy: boolean;
   navigating: boolean;
+  contentRevision: number;
   openNotification: (row: StaffNotification) => Promise<boolean>;
   requestReadAll: () => void;
 };
@@ -49,6 +50,11 @@ export function useStaffNotifications() {
   return context;
 }
 
+export function NotificationPageContent({ children }: { children: React.ReactNode }) {
+  const { contentRevision } = useStaffNotifications();
+  return <React.Fragment key={contentRevision}>{children}</React.Fragment>;
+}
+
 export function NotificationProvider({ staffId, children }: { staffId: string; children: React.ReactNode }) {
   const router = useRouter();
   const permissionsKey = React.useSyncExternalStore(subscribeStaffSession, getNotificationPermissionsKey, () => "");
@@ -57,6 +63,7 @@ export function NotificationProvider({ staffId, children }: { staffId: string; c
     permissionsRef.current = permissionsKey;
   }, [permissionsKey]);
   const [navigating, startNavigation] = React.useTransition();
+  const [contentRevision, setContentRevision] = React.useState(0);
   const pathname = usePathname();
   const { showAlert, dismissAlert } = useGlobalAlert();
   const [preferences, setPreferences] = React.useState<NotificationPreferences | null>(null);
@@ -188,12 +195,18 @@ export function NotificationProvider({ staffId, children }: { staffId: string; c
     busyRef.current = true;
     setBusy(true);
     try {
-      const current = await notificationApi.markRead(row);
-      if (!alive.current) return false;
-      inbox.refreshInbox();
-      const href = notificationHref(current.href);
-      if (href) startNavigation(() => router.push(href));
-      else showAlert({ variant: "info", title: "알림 확인", message: "연결된 항목을 확인할 수 없습니다." });
+      const href = notificationHref(row.href);
+      if (href)
+        startNavigation(() => {
+          if (href === `${window.location.pathname}${window.location.search}`) {
+            setContentRevision((value) => value + 1);
+          } else router.push(href);
+        });
+      else {
+        await notificationApi.markRead(row);
+        inbox.refreshInbox();
+        showAlert({ variant: "info", title: "알림 확인", message: "연결된 항목을 확인할 수 없습니다." });
+      }
       return true;
     } catch (error) {
       if (alive.current) {
@@ -258,6 +271,7 @@ export function NotificationProvider({ staffId, children }: { staffId: string; c
         prepareSound: prepare,
         busy: busy || navigating,
         navigating,
+        contentRevision,
         openNotification,
         requestReadAll: () => {
           if (!busyRef.current && !inbox.error && inbox.inbox?.unreadCount && inbox.inbox.readAllToken)

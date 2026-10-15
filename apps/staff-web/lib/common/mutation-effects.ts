@@ -79,6 +79,7 @@ const scopesByResource: Record<string, readonly string[]> = {
   "category-topics": ["category-topics", "categories", "hospital-events", "operation-histories"],
   notices: ["notices"],
   "hospital-promotions": ["hospital-promotions"],
+  "hospital-chatbot": ["hospital-chatbot", "dashboard", "notifications"],
 };
 
 export function getMutationEffects(path: string): MutationEffects {
@@ -87,6 +88,10 @@ export function getMutationEffects(path: string): MutationEffects {
   if (resource === "profile") return { scopes: ["staffs"], navigationBadges: false };
   if (resource === "password") return { scopes: [], navigationBadges: false };
   if (resource === "notifications") return { scopes: ["notifications"], navigationBadges: false };
+  if (/^\/hospital-chatbot\/consultations\/[^/]+\/read$/.test(pathname))
+    return { scopes: ["notifications"], navigationBadges: false };
+  if (/^\/hospital-chatbot\/consultations\/[^/]+\/messages$/.test(pathname))
+    return { scopes: ["hospital-chatbot", "notifications"], navigationBadges: false };
   if (
     ["auth", "notes", "hospital-account-invitations"].includes(resource) ||
     /^\/hospitals\/(?:check-name|check-business-number)$/.test(pathname) ||

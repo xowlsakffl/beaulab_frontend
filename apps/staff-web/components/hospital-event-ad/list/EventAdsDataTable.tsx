@@ -20,7 +20,7 @@ import {
   type EventAdSortField,
   type EventAdSortState,
 } from "@/lib/hospital-event-ad/list";
-import { pendingReviewAllowStatusRowClass } from "@/lib/common/review-status";
+import { useUnreadNotificationRows } from "@/hooks/notification/useUnreadNotificationRows";
 
 function DetailLink({
   href,
@@ -253,6 +253,7 @@ export function EventAdsDataTable({
   onGoPage,
   onOpenDetail,
 }: EventAdsDataTableProps) {
+  const unreadRowClass = useUnreadNotificationRows(rows, "hospital_event_ad");
   const columns = React.useMemo(() => buildEventAdColumns({ sortState, onToggleSort }), [sortState, onToggleSort]);
 
   return (
@@ -261,7 +262,7 @@ export function EventAdsDataTable({
       columns={columns}
       rows={rows}
       getRowKey={(row) => row.id}
-      getRowClassName={(row) => pendingReviewAllowStatusRowClass(row.allowStatus)}
+      getRowClassName={unreadRowClass}
       loadingVariant="spinner"
       loadingLabel="이벤트 광고 목록 불러오는 중"
       loading={loading}

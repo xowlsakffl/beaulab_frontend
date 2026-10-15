@@ -38,7 +38,3 @@ export function reviewAllowStatusColor(status?: string | null): BadgeColor {
 export function isPendingReviewAllowStatus(status?: string | null) {
   return status === "PENDING" || status === "REVIEWING";
 }
-
-export function pendingReviewAllowStatusRowClass(status?: string | null) {
-  return isPendingReviewAllowStatus(status) ? "bg-brand-25 hover:bg-brand-50" : undefined;
-}

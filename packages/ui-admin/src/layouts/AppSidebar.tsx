@@ -12,6 +12,7 @@ export type SidebarNavSubItem = {
   path: string;
   pro?: boolean;
   new?: boolean;
+  badgeCount?: number;
 };
 
 export type SidebarNavItem = {
@@ -19,6 +20,7 @@ export type SidebarNavItem = {
   icon?: ReactNode;
   path?: string;
   new?: boolean;
+  badgeCount?: number;
   subItems?: SidebarNavSubItem[];
 };
 
@@ -48,6 +50,18 @@ function NewBadge() {
       className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-500 px-1 text-[10px] leading-none font-semibold text-white"
     >
       N
+    </span>
+  );
+}
+
+function UnreadBadge({ count }: { count?: number }) {
+  if (!count || count < 1) return null;
+  return (
+    <span
+      aria-label={`미확인 알림 ${count}개`}
+      className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-brand-500 px-1 text-[10px] leading-none font-semibold text-white tabular-nums"
+    >
+      {count > 99 ? "99+" : count}
     </span>
   );
 }
@@ -112,7 +126,11 @@ export function AppSidebar({
                     </span>
 
                     <span className="menu-item-text">{nav.name}</span>
-                    {nav.new ? <NewBadge /> : null}
+                    {nav.badgeCount !== undefined ? (
+                      <UnreadBadge count={nav.badgeCount} />
+                    ) : nav.new ? (
+                      <NewBadge />
+                    ) : null}
 
                     <ChevronDown
                       className={`ml-auto h-5 w-5 transition-transform duration-200 ${
@@ -129,7 +147,11 @@ export function AppSidebar({
                       {nav.icon ?? <span className="h-5 w-5" />}
                     </span>
                     <span className="menu-item-text">{nav.name}</span>
-                    {nav.new ? <NewBadge /> : null}
+                    {nav.badgeCount !== undefined ? (
+                      <UnreadBadge count={nav.badgeCount} />
+                    ) : nav.new ? (
+                      <NewBadge />
+                    ) : null}
                   </Link>
                 ) : null}
 
@@ -149,7 +171,11 @@ export function AppSidebar({
                             }`}
                           >
                             <span>{subItem.name}</span>
-                            {subItem.new ? <NewBadge /> : null}
+                            {subItem.badgeCount !== undefined ? (
+                              <UnreadBadge count={subItem.badgeCount} />
+                            ) : subItem.new ? (
+                              <NewBadge />
+                            ) : null}
                           </Link>
                         </li>
                       ))}

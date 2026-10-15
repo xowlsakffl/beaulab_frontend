@@ -45,9 +45,24 @@ export function MediaUploader<T extends string = string>({
   onBeforeAddFiles,
 }: MediaUploaderProps<T>) {
   const getFileId = useStableFileId();
+  const currentRef = React.useRef({ filesByCollection, existingItemsByCollection, orderByCollection });
+  const addQueues = React.useRef(new Map<T, Promise<void>>());
+  const lifetime = React.useRef(0);
+  const [validationErrors, setValidationErrors] = React.useState<Partial<Record<T, string>>>({});
+  React.useLayoutEffect(() => {
+    currentRef.current = { filesByCollection, existingItemsByCollection, orderByCollection };
+  }, [filesByCollection, existingItemsByCollection, orderByCollection]);
+  React.useEffect(
+    () => () => {
+      lifetime.current += 1;
+      addQueues.current.clear();
+    },
+    [],
+  );
 
   const setFiles = React.useCallback(
     (key: T, files: File[]) => {
+      currentRef.current.filesByCollection = { ...currentRef.current.filesByCollection, [key]: files };
       onChange(key, files);
     },
     [onChange],
@@ -55,73 +70,94 @@ export function MediaUploader<T extends string = string>({
 
   const setExistingItems = React.useCallback(
     (key: T, items: ExistingMediaItem[]) => {
+      currentRef.current.existingItemsByCollection = { ...currentRef.current.existingItemsByCollection, [key]: items };
       onExistingItemsChange?.(key, items);
     },
     [onExistingItemsChange],
   );
 
+  const setOrder = React.useCallback(
+    (key: T, order: string[]) => {
+      currentRef.current.orderByCollection = { ...currentRef.current.orderByCollection, [key]: order };
+      onOrderChange?.(key, order);
+    },
+    [onOrderChange],
+  );
+
   const addFiles = React.useCallback(
     async (collection: MediaCollectionConfig<T>, incoming: File[]) => {
-      const validatedIncomingFiles = onBeforeAddFiles ? await onBeforeAddFiles(collection.key, incoming) : incoming;
+      const expectedLifetime = lifetime.current;
+      const previous = addQueues.current.get(collection.key) ?? Promise.resolve();
+      const task = previous
+        .then(async () => {
+          if (lifetime.current !== expectedLifetime) return;
+          setValidationErrors((current) => ({ ...current, [collection.key]: undefined }));
+          const validatedIncomingFiles = onBeforeAddFiles ? await onBeforeAddFiles(collection.key, incoming) : incoming;
+          if (lifetime.current !== expectedLifetime) return;
 
-      if (validatedIncomingFiles.length === 0) {
-        return;
-      }
+          if (validatedIncomingFiles.length === 0) {
+            return;
+          }
 
-      if (!(collection.multiple ?? false)) {
-        setFiles(collection.key, validatedIncomingFiles[0] ? [validatedIncomingFiles[0]] : []);
-        return;
-      }
+          if (!(collection.multiple ?? false)) {
+            setFiles(collection.key, validatedIncomingFiles[0] ? [validatedIncomingFiles[0]] : []);
+            return;
+          }
 
-      const maxCollectionFiles = collection.maxFiles ?? 12;
-      const currentFiles = filesByCollection[collection.key] ?? [];
-      const currentExistingItems = existingItemsByCollection?.[collection.key] ?? [];
-      const remainingSlots = Math.max(maxCollectionFiles - currentFiles.length - currentExistingItems.length, 0);
-      const acceptedIncomingFiles = validatedIncomingFiles.slice(0, remainingSlots);
+          const maxCollectionFiles = collection.maxFiles ?? 12;
+          const currentFiles = currentRef.current.filesByCollection[collection.key] ?? [];
+          const currentExistingItems = currentRef.current.existingItemsByCollection?.[collection.key] ?? [];
+          const remainingSlots = Math.max(maxCollectionFiles - currentFiles.length - currentExistingItems.length, 0);
+          const acceptedIncomingFiles = validatedIncomingFiles.slice(0, remainingSlots);
 
-      if (remainingSlots === 0) {
-        return;
-      }
+          if (remainingSlots === 0) {
+            return;
+          }
 
-      const nextFiles = [...currentFiles, ...acceptedIncomingFiles];
-      setFiles(collection.key, nextFiles);
+          const nextFiles = [...currentFiles, ...acceptedIncomingFiles];
+          setFiles(collection.key, nextFiles);
 
-      if (onOrderChange && onExistingItemsChange) {
-        const defaultOrder = [
-          ...currentExistingItems.map((item) => buildExistingMediaToken(item)),
-          ...currentFiles.map((file) => buildNewMediaToken(getFileId(file))),
-        ];
-        const currentOrder = normalizeMediaOrder(orderByCollection?.[collection.key], defaultOrder);
-        const nextOrder = [
-          ...currentOrder,
-          ...acceptedIncomingFiles.map((file) => buildNewMediaToken(getFileId(file))),
-        ];
+          if (onOrderChange && onExistingItemsChange) {
+            const defaultOrder = [
+              ...currentExistingItems.map((item) => buildExistingMediaToken(item)),
+              ...currentFiles.map((file) => buildNewMediaToken(getFileId(file))),
+            ];
+            const currentOrder = normalizeMediaOrder(
+              currentRef.current.orderByCollection?.[collection.key],
+              defaultOrder,
+            );
+            const nextOrder = [
+              ...currentOrder,
+              ...acceptedIncomingFiles.map((file) => buildNewMediaToken(getFileId(file))),
+            ];
 
-        onOrderChange(
-          collection.key,
-          normalizeMediaOrder(nextOrder, [
-            ...currentExistingItems.map((item) => buildExistingMediaToken(item)),
-            ...nextFiles.map((file) => buildNewMediaToken(getFileId(file))),
-          ]),
-        );
-      }
+            setOrder(
+              collection.key,
+              normalizeMediaOrder(nextOrder, [
+                ...currentExistingItems.map((item) => buildExistingMediaToken(item)),
+                ...nextFiles.map((file) => buildNewMediaToken(getFileId(file))),
+              ]),
+            );
+          }
+        })
+        .catch(() => {
+          if (lifetime.current === expectedLifetime)
+            setValidationErrors((current) => ({
+              ...current,
+              [collection.key]: "파일을 확인하지 못했습니다. 다시 선택해 주세요.",
+            }));
+        });
+      addQueues.current.set(collection.key, task);
+      await task;
+      if (addQueues.current.get(collection.key) === task) addQueues.current.delete(collection.key);
     },
-    [
-      existingItemsByCollection,
-      filesByCollection,
-      getFileId,
-      onBeforeAddFiles,
-      onExistingItemsChange,
-      onOrderChange,
-      orderByCollection,
-      setFiles,
-    ],
+    [getFileId, onBeforeAddFiles, onExistingItemsChange, onOrderChange, setFiles, setOrder],
   );
 
   const content = collections.map((collection, index) => {
     const files = filesByCollection[collection.key] ?? [];
     const existingItems = existingItemsByCollection?.[collection.key] ?? [];
-    const error = errors?.[collection.key];
+    const error = errors?.[collection.key] || validationErrors[collection.key];
     const isMultiple = collection.multiple ?? false;
     const maxFiles = collection.maxFiles ?? (isMultiple ? 12 : 1);
     const totalItemCount = files.length + existingItems.length;
@@ -195,7 +231,7 @@ export function MediaUploader<T extends string = string>({
 
       setExistingItems(collection.key, nextExistingItems);
       setFiles(collection.key, nextFiles);
-      onOrderChange(collection.key, normalizedNextOrder);
+      setOrder(collection.key, normalizedNextOrder);
     };
 
     return (

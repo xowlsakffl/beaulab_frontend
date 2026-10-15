@@ -18,6 +18,7 @@ import {
   resolveRoutePermissionRule,
 } from "@/lib/common/routing/route-permissions";
 import { LoadErrorState } from "@/components/common/LoadErrorState";
+import { buildLoginRedirectPath } from "@/lib/common/navigation/safe-login-path";
 
 type GuardProps = {
   children: ReactNode;
@@ -50,7 +51,6 @@ export function Guard(props: GuardProps) {
     [],
   );
 
-  const next = useMemo(() => (pathname ? `?next=${encodeURIComponent(pathname)}` : ""), [pathname]);
   const routePermissionRule = useMemo(
     () => resolveRoutePermissionRule(pathname, ADMIN_ROUTE_PERMISSION_RULES),
     [pathname],
@@ -79,7 +79,9 @@ export function Guard(props: GuardProps) {
       setLoadError(null);
 
       if (!resolvedSession) {
-        router.replace(`/login${next}`);
+        router.replace(
+          buildLoginRedirectPath(`${window.location.pathname}${window.location.search}${window.location.hash}`),
+        );
         setGuardState({ session: null, isChecking: false });
         return;
       }
@@ -116,7 +118,6 @@ export function Guard(props: GuardProps) {
     };
   }, [
     isChecking,
-    next,
     pathname,
     props.unauthorizedRedirectPath,
     requiredPermissions,

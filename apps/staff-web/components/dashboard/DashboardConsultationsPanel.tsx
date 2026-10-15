@@ -8,6 +8,7 @@ import { ListBoard } from "@/components/common/ListBoard";
 import { formatKoreaDateTime } from "@/lib/common/date-time";
 import type { DashboardWork } from "@/lib/dashboard/types";
 import { formatWaitingDuration, HOSPITAL_CHATBOT_CONSULTATION_STATUSES } from "@/lib/hospital-chatbot/consultations";
+import { useUnreadNotificationRows } from "@/hooks/notification/useUnreadNotificationRows";
 
 export function DashboardConsultationsPanel({
   chat,
@@ -20,6 +21,7 @@ export function DashboardConsultationsPanel({
 }) {
   const [statusFilter, setStatusFilter] = useState<"WAITING" | "CONNECTED">("WAITING");
   const rows = chat.rows.filter((row) => row.status === statusFilter);
+  const unreadRowClass = useUnreadNotificationRows(rows, "hospital_chatbot_consultation");
   const waitingTime = (date: string) =>
     formatWaitingDuration(Math.max(0, (Date.parse(asOf) - Date.parse(date)) / 1000));
 
@@ -63,7 +65,7 @@ export function DashboardConsultationsPanel({
               <li key={row.id}>
                 <Link
                   href={row.href}
-                  className={`flex min-h-28 items-center gap-3.5 px-4 py-4 transition-colors focus-visible:outline-brand-500 ${row.status === "WAITING" ? "bg-brand-25 hover:bg-brand-50" : "hover:bg-gray-50"}`}
+                  className={`flex min-h-28 items-center gap-3.5 px-4 py-4 transition-colors focus-visible:outline-brand-500 ${unreadRowClass(row) ?? "hover:bg-gray-50"}`}
                 >
                   <span className="flex size-14 shrink-0 items-center justify-center rounded-full border border-gray-100 bg-gray-50">
                     <Building2 className="size-6 text-gray-400" aria-hidden="true" />

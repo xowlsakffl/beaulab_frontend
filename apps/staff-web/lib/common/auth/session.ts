@@ -4,16 +4,13 @@ import type { StaffSession } from "@beaulab/types";
 import { api } from "@/lib/common/api";
 import { invalidateListDataCache } from "@/lib/common/list-data-cache";
 import { invalidateRequestCaches } from "@/lib/common/request-cache";
-import { clearNavigationBadgesCache, fetchNavigationBadges } from "@/lib/common/navigation-badges";
 
 const staffSession = createWebSession(api, "staff");
 
 export async function login(payload: { nickname: string; password: string }) {
   const session = await staffSession.login(payload);
-  clearNavigationBadgesCache();
   invalidateListDataCache();
   invalidateRequestCaches();
-  void fetchNavigationBadges(session.profile.id);
   return session;
 }
 
@@ -45,7 +42,6 @@ export async function refreshStaffSession(force = false): Promise<StaffSession |
     if (JSON.stringify(expected) !== JSON.stringify(next)) {
       invalidateListDataCache();
       invalidateRequestCaches();
-      clearNavigationBadgesCache();
       updateStaffSession(next);
     }
     return getSession();
@@ -71,7 +67,6 @@ export function subscribeStaffSession(onChange: () => void): () => void {
 export function clearLocalSession() {
   lastPermissionRefresh = 0;
   sessionStorage.clear("staff");
-  clearNavigationBadgesCache();
   invalidateListDataCache();
   invalidateRequestCaches();
 }

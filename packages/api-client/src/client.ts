@@ -1,5 +1,5 @@
 import type { ActorType, ApiResponse } from "@beaulab/types";
-import { clearLegacyAuthStorage, setSessionTiming } from "@beaulab/auth";
+import { clearLegacyAuthStorage, sessionStorage, setSessionTiming } from "@beaulab/auth";
 import { buildUrl, type Query } from "./url";
 
 /**
@@ -103,12 +103,14 @@ function shouldJsonify(body: unknown): boolean {
 export function createClient(options: CreateClientOptions) {
   const { baseURL, actor, onUnauthorized } = options;
   let csrfToken: string | null = null;
-  let csrfPromise: Promise<string> | null = null;
+  let csrfRevision = -1;
+  let csrfPromise: { revision: number; promise: Promise<string> } | null = null;
 
   async function ensureCsrfToken(): Promise<string> {
-    if (csrfToken) return csrfToken;
-    if (csrfPromise) return csrfPromise;
-    csrfPromise = (async () => {
+    const revision = sessionStorage.revision(actor);
+    if (csrfToken && csrfRevision === revision) return csrfToken;
+    if (csrfPromise?.revision === revision) return csrfPromise.promise;
+    const promise = (async () => {
       const response = await fetch(buildUrl(baseURL, "/auth/csrf"), {
         credentials: "include",
         cache: "no-store",
@@ -117,20 +119,24 @@ export function createClient(options: CreateClientOptions) {
         signal: AbortSignal.timeout(15_000),
       });
       const payload = (await response.json()) as ApiResponse<{ csrf_token: string }>;
+      if (sessionStorage.revision(actor) !== revision) throw new ApiRequestCanceledError();
       if (!response.ok || !payload.success || !payload.data?.csrf_token) {
         throw new Error(
           !payload.success ? payload.error.message : "인증 정보를 확인하지 못했습니다. 다시 시도해 주세요.",
         );
       }
       csrfToken = payload.data.csrf_token;
+      csrfRevision = revision;
       return csrfToken;
     })().finally(() => {
-      csrfPromise = null;
+      if (csrfPromise?.promise === promise) csrfPromise = null;
     });
-    return csrfPromise;
+    csrfPromise = { revision, promise };
+    return promise;
   }
 
   async function requestWithResponse<T>(path: string, opts: RequestOptions = {}): Promise<ApiResponseWithHttp<T>> {
+    const sessionRevision = sessionStorage.revision(actor);
     const { query, body: rawBody, latestKey, skipUnauthorizedHandler, timeoutMs, ...rest } = opts;
 
     const url = buildUrl(baseURL, path, query);
@@ -194,7 +200,8 @@ export function createClient(options: CreateClientOptions) {
       if (!["GET", "HEAD", "OPTIONS"].includes((rest.method ?? "GET").toUpperCase())) {
         headers.set("X-CSRF-TOKEN", await ensureCsrfToken());
       }
-      if (controller.signal.aborted) throw new ApiRequestCanceledError();
+      if (controller.signal.aborted || sessionStorage.revision(actor) !== sessionRevision)
+        throw new ApiRequestCanceledError();
       const res = await fetch(url, {
         ...rest,
         credentials: "include",
@@ -210,6 +217,9 @@ export function createClient(options: CreateClientOptions) {
       }
 
       const payload = (await res.json()) as ApiResponse<T>;
+      // 이전 계정의 지연 응답은 새 세션의 만료 시간·401 처리·화면에 반영하지 않는다.
+      if (controller.signal.aborted || sessionStorage.revision(actor) !== sessionRevision)
+        throw new ApiRequestCanceledError("Stale session response ignored");
       if (res.status === 419 || (res.ok && (path === "/auth/login" || path === "/auth/logout"))) {
         csrfToken = null;
       }
@@ -239,6 +249,7 @@ export function createClient(options: CreateClientOptions) {
         payload,
       };
     } catch (error) {
+      if (sessionStorage.revision(actor) !== sessionRevision) throw new ApiRequestCanceledError();
       if (timedOut) {
         throw new ApiRequestTimeoutError(isMutation);
       }

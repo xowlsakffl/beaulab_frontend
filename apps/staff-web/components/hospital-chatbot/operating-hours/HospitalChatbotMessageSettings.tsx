@@ -119,15 +119,15 @@ export function HospitalChatbotMessageSettings({ mode = "messages" }: { mode?: "
   }
   return (
     <section className="space-y-4" aria-label="상담 문구 설정">
-      <div className="-mx-5 flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 pb-6 md:-mx-9 sm:-mx-6 md:px-9 sm:px-6">
+      <div className="-mx-5 flex min-h-12 flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 pb-4">
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-lg font-semibold text-gray-800">{mode === "macros" ? "매크로 설정" : "안내문구"}</h2>
+          <h2 className="text-sm font-semibold text-gray-800">{mode === "macros" ? "매크로 설정" : "안내문구"}</h2>
           {isDirty && <span className="text-xs text-brand-500">저장되지 않은 변경사항</span>}
         </div>
         {!loading && (
           <div className="flex items-center gap-2">
             {!form && (
-              <Button type="button" variant="outline" onClick={reload}>
+              <Button type="button" variant="outline" size="filter" onClick={reload}>
                 다시 시도
               </Button>
             )}
@@ -135,6 +135,7 @@ export function HospitalChatbotMessageSettings({ mode = "messages" }: { mode?: "
               <Button
                 type="button"
                 variant="brand"
+                size="filter"
                 disabled={!canUpdateOperation || saving || !isDirty}
                 onClick={() => void save()}
               >
@@ -154,8 +155,8 @@ export function HospitalChatbotMessageSettings({ mode = "messages" }: { mode?: "
       ) : form ? (
         <>
           <section hidden={mode === "macros"} className="min-w-0 divide-y divide-gray-200">
-            <div className="grid gap-4 py-6 @min-[700px]:grid-cols-[180px_minmax(0,1fr)] @min-[700px]:gap-8">
-              <label htmlFor="chatbot-welcome" className="pt-2 text-sm font-semibold text-gray-800">
+            <div className="grid gap-4 py-4 @min-[700px]:grid-cols-[160px_minmax(0,1fr)] @min-[700px]:gap-5">
+              <label htmlFor="chatbot-welcome" className="pt-2 text-xs font-medium text-gray-700">
                 챗봇 첫 안내
               </label>
               <div className="min-w-0">
@@ -173,9 +174,9 @@ export function HospitalChatbotMessageSettings({ mode = "messages" }: { mode?: "
                 </p>
               </div>
             </div>
-            <div className="grid gap-4 py-6 @min-[700px]:grid-cols-[180px_minmax(0,1fr)] @min-[700px]:gap-8">
+            <div className="grid gap-4 py-4 @min-[700px]:grid-cols-[160px_minmax(0,1fr)] @min-[700px]:gap-5">
               <div>
-                <label htmlFor="chatbot-connection" className="block pt-2 text-sm font-semibold text-gray-800">
+                <label htmlFor="chatbot-connection" className="block pt-2 text-xs font-medium text-gray-700">
                   상담 연결 인사
                 </label>
               </div>
@@ -211,7 +212,7 @@ export function HospitalChatbotMessageSettings({ mode = "messages" }: { mode?: "
           </section>
           <section hidden={mode === "messages"} className="min-w-0">
             <div className="flex items-center justify-between border-b border-gray-200 py-3">
-              <h3 className="text-base font-semibold text-gray-800">
+              <h3 className="text-sm font-semibold text-gray-800">
                 답변 매크로 <span className="ml-2 text-xs font-normal text-gray-400">{form.macros.length} / 50</span>
               </h3>
               <Button

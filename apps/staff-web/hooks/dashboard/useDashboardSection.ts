@@ -10,7 +10,7 @@ function sessionKey() {
   return session ? `${session.profile.id}:${[...(session.auth?.permissions ?? [])].sort().join(",")}` : "";
 }
 
-export function useDashboardSection<T>(section: "work" | "metrics", startDate?: string, endDate?: string) {
+export function useDashboardSection<T>(section: "work" | "metrics" | "wallet", startDate?: string, endDate?: string) {
   const identity = useSyncExternalStore(subscribeStaffSession, sessionKey, () => "");
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState<{ identity: string; data: T | null; busy: boolean; error: string | null }>({
@@ -39,7 +39,7 @@ export function useDashboardSection<T>(section: "work" | "metrics", startDate?: 
           "/dashboard",
           {
             section,
-            ...(section === "metrics" ? { start_date: startDate, end_date: endDate } : {}),
+            ...(section === "metrics" ? { start_date: startDate, end_date: endDate, include_wallet: 0 } : {}),
           },
           { signal: controller.signal },
         );

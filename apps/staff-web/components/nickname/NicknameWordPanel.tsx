@@ -229,7 +229,7 @@ export function NicknameWordPanel({ type, onChanged }: { type: WordType; onChang
           )}
         </div>
       </div>
-      <ListFilterPanel className="pb-4">
+      <ListFilterPanel className="border-b-0 pb-4">
         <div className="flex flex-wrap items-center gap-3">
           <div className="staff-filter-row w-[160px] shrink-0">
             <span className="staff-filter-inline-label">사용 여부</span>
@@ -294,7 +294,7 @@ export function NicknameWordPanel({ type, onChanged }: { type: WordType; onChang
       )}
 
       {selected.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 px-5 py-3 text-xs">
+        <div className="flex flex-wrap items-center justify-end gap-2 px-5 py-3 text-xs">
           <span className="mr-1 font-medium text-gray-600">{selected.length}개 선택</span>
           <Button
             size="sm"
@@ -318,6 +318,7 @@ export function NicknameWordPanel({ type, onChanged }: { type: WordType; onChang
             type="button"
             title="선택한 단어 삭제"
             aria-label="선택한 단어 삭제"
+            className="border border-input bg-background shadow-xs"
             disabled={disabled}
             onClick={() => {
               setDeleteError(null);
@@ -332,7 +333,7 @@ export function NicknameWordPanel({ type, onChanged }: { type: WordType; onChang
         columns={columns}
         rows={rows}
         getRowKey={(row) => row.id}
-        tableClassName="w-full table-fixed"
+        tableClassName="w-full table-fixed border-t border-gray-200"
         loading={loading}
         loadingVariant="spinner"
         refreshing={refreshing}

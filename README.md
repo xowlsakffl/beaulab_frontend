@@ -1,43 +1,29 @@
-# 뷰랩 - 성형·뷰티 중개 플랫폼 프론트엔드
+# 뷰랩 프론트엔드
 
-뷰랩의 내부 직원 관리자, 병의원 관리자, 사용자 웹을 함께 관리하는 모노레포입니다.
+직원 관리자, 병의원 웹, 사용자 웹과 공통 패키지를 관리하는 Next.js 모노레포입니다. 문서는 인력 채용·인수인계가 아니라 현재 웹 시스템과 UI의 기준을 설명합니다.
 
-**신규 프론트 개발자는 [온보딩 및 업무 안내](doc/README.md)부터 확인합니다.** 실행 환경, 프로젝트 구조, Git 협업, 보안 기준, React Native 앱 착수 순서로 안내합니다.
+- [프론트 기준서](docs/README.md), [구조](docs/architecture.md)
+- [API·세션·권한·캐시](docs/data-access.md), [UI 기준](docs/ui-standards.md), [화면 흐름](docs/screen-flows.md)
+- [챗봇 SDK](docs/chatbot-sdk.md), [실행·검증](docs/development-verification.md), [AGENTS](AGENTS.md)
+- [공통 업무 기준서](https://github.com/beaulab/beaulab_new_dev/blob/master/docs/README.md)
 
-신규 합류자의 우선 업무는 React Native 앱 구현입니다. 현재 RN 앱은 없으며, [앱 착수 계획](doc/mobile-app.md)에 현재 구현과 도입안을 구분해 정리했습니다.
+## 구성
 
-## 현재 구현 범위
+| 앱           | 기본 개발 포트 | 범위                  |
+| ------------ | -------------- | --------------------- |
+| staff-web    | 3000           | 직원 업무 화면        |
+| hospital-web | 3002           | 병의원 계정·인증·챗봇 |
+| user-web     | 3001           | 기본 사용자 인증·계정 |
 
-| 앱             | 역할             | 개발 주소             | 현재 범위                                                     |
-| -------------- | ---------------- | --------------------- | ------------------------------------------------------------- |
-| `staff-web`    | 내부 직원 관리자 | http://localhost:3000 | 병의원·의료진·이벤트·충전금·게시물 등 관리 화면               |
-| `hospital-web` | 병의원 관리자    | http://localhost:3002 | 초대 가입, 이메일 인증, 로그인, 비밀번호 복구, 기본 계정 화면 |
-| `user-web`     | 사용자 웹        | http://localhost:3001 | 세션 로그인과 기본 계정 화면                                  |
+공통 패키지는 api-client, auth, types, ui-admin, hospital-chatbot-sdk입니다. React Native 앱과 별도 뷰티 웹은 현재 없습니다. 사용자 API가 소비자 화면 전체의 완성을 뜻하지 않습니다.
 
-병의원 관리자와 사용자 웹의 본 서비스 화면은 아직 구현하지 않았습니다. 뷰티 관리 등 일부 직원 메뉴도 준비 화면만 있습니다. React Native 앱과 `beauty-web`은 이 저장소에 없습니다.
+## 시작
 
-Next.js 16 / React 19 / TypeScript / pnpm workspace / Turborepo를 사용합니다. 관리자 UI는 Tailwind CSS 4와 `@beaulab/ui-admin`을 공유합니다.
+```bash
+pnpm install --frozen-lockfile
+pnpm --filter staff-web dev
+```
 
-## 개발 문서
+[실행·검증 문서](docs/development-verification.md)에서 API 환경·SDK·검사 범위를 확인합니다. 프론트 실행을 위해 DB 초기화·외부 발송·전체 큐를 자동 실행하지 않습니다.
 
-| 필요한 내용                                  | 문서                                    |
-| -------------------------------------------- | --------------------------------------- |
-| 설치, 실행, 환경변수, 문제 해결              | [개발 시작하기](doc/README.md)          |
-| 앱·패키지 경계, 폴더 역할, 참고 코드         | [구조 안내](doc/architecture.md)        |
-| 목록·폼·공통 UI 작업, 검증 명령              | [화면 개발 규칙](doc/development.md)    |
-| API 호출, 웹 세션, 권한, 캐시, 중복 요청     | [API와 인증](doc/api.md)                |
-| 병의원 계정, 충전금, 이벤트 등 업무별 주의점 | [도메인 주의사항](doc/domain-pages.md)  |
-| 병의원관리자 챗봇·상담 요구사항                | [챗봇 PRD](doc/hospital-chatbot-prd.md) |
-
-추가 업무 기준:
-
-- [Git 협업 및 변경 관리](doc/git-workflow.md): 브랜치·커밋·PR·충돌·되돌리기
-- [React Native 앱 개발 착수 계획](doc/mobile-app.md): 첫 업무, 앱·웹 공유 범위, 인증·실기기·배포
-- [보안 적용 현황](doc/security-status.md): 현재 보안 적용 사항, 개발·운영 관리 기준, 보완·추후 적용 계획
-
-작업 기록이나 파일별 목록을 별도 문서로 늘리지 않습니다. 동작·계약이 바뀔 때 해당 문서만 코드와 함께 갱신합니다.
-
-## 관련 저장소
-
-- 프론트엔드 원격 저장소: `https://github.com/beaulab/beaulab_new_frontend.git`
-- 백엔드 원격 저장소: `https://github.com/beaulab/beaulab_new_dev.git`
+기술 버전·명령은 [package.json](package.json), 업무 메뉴는 [sidebar-menu](apps/staff-web/components/common/sidebar-menu.tsx)가 기준입니다.

@@ -15,8 +15,10 @@ import {
 } from "@beaulab/ui-admin";
 import { SummaryCardsGrid, SummaryCountCard } from "@/components/common/SummaryCountCard";
 import { DashboardCard } from "@/components/common/DashboardCard";
+import { StatisticsBarRow } from "@/components/common/StatisticsBarRow";
 import { isApiSuccess } from "@beaulab/types";
 import { api } from "@/lib/common/api";
+import { BRAND_CHART_COLOR } from "@/lib/common/chart-colors";
 import {
   formatChange,
   orderStatisticsChannels,
@@ -194,6 +196,7 @@ export default function AccountUserStatistics() {
               <>
                 <LineChartOne
                   height={VISIT_CHART_HEIGHT}
+                  colors={[BRAND_CHART_COLOR]}
                   name="방문자"
                   categories={visits.data.points.map((point) => point.label)}
                   tooltipLabels={visits.data.points.map((point) => point.date)}
@@ -238,20 +241,12 @@ export default function AccountUserStatistics() {
             <ul className="mt-5 space-y-5">
               {channelItems.map((item) => (
                 <li key={item.channel}>
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-medium text-gray-700">
-                      <SignupChannelLabel channel={item.channel} label={item.label} inline />
-                    </span>
-                    <span className="text-gray-500 tabular-nums">
-                      {item.count.toLocaleString("ko-KR")}명 · {item.percentage.toFixed(1)}%
-                    </span>
-                  </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-gray-100" aria-hidden="true">
-                    <div
-                      className="h-full rounded-full bg-brand-500"
-                      style={{ width: `${(item.count / maxChannel) * 100}%` }}
-                    />
-                  </div>
+                  <StatisticsBarRow
+                    label={<SignupChannelLabel channel={item.channel} label={item.label} inline />}
+                    value={`${item.count.toLocaleString("ko-KR")}명 · ${item.percentage.toFixed(1)}%`}
+                    amount={item.count}
+                    maximum={maxChannel}
+                  />
                 </li>
               ))}
             </ul>

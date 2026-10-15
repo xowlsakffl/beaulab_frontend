@@ -35,9 +35,11 @@ export async function syncMessages(self: HospitalChatbot, consultationId: number
         return;
 
       if (initial) self.hasOlder = result.hasOlder ?? false;
+      const nextCursor = result.items.reduce((latest, message) => Math.max(latest, message.sequence), cursor);
+      // 최초 최근 목록과 이후 REST 응답이 확인한 구간만 동기화 기준으로 삼는다.
+      self.lastSequence = Math.max(self.lastSequence, nextCursor);
       result.items.forEach((message) => acceptMessage(self, message, { silent: true }));
       render(self);
-      const nextCursor = result.items.reduce((latest, message) => Math.max(latest, message.sequence), cursor);
       if (initial || result.items.length < 200 || nextCursor <= cursor) break;
       cursor = nextCursor;
     }
@@ -66,7 +68,9 @@ export function acceptMessage(
 
   self.messages.push(message);
   self.messages.sort((left, right) => left.sequence - right.sequence);
-  self.lastSequence = Math.max(self.lastSequence, message.sequence);
+  for (const item of self.messages) {
+    if (item.sequence === self.lastSequence + 1) self.lastSequence = item.sequence;
+  }
 
   // 낙관적으로 그려 둔 내 메시지는 서버 응답이 오면 치운다.
   if (message.client_message_id !== null) {
@@ -165,6 +169,7 @@ export async function sendMessage(self: HospitalChatbot, retryId?: string): Prom
     if (controller.signal.aborted) return;
 
     acceptMessage(self, message, { silent: true });
+    if (message.sequence > self.lastSequence) void syncMessages(self, consultation.id);
     self.config.onEvent?.({
       type: "message-sent",
       consultationId: message.consultation_id,

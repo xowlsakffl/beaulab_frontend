@@ -21,7 +21,7 @@ import {
   type HospitalEventSortField,
   type HospitalEventSortState,
 } from "@/lib/hospital-event/list";
-import { pendingReviewAllowStatusRowClass } from "@/lib/common/review-status";
+import { useUnreadNotificationRows } from "@/hooks/notification/useUnreadNotificationRows";
 
 function categoryBadges(row: HospitalEventRow) {
   return (
@@ -314,6 +314,7 @@ export function HospitalEventsDataTable({
   onOpenDetail,
   onGoPage,
 }: HospitalEventsDataTableProps) {
+  const unreadRowClass = useUnreadNotificationRows(rows, "hospital_event");
   const columns = React.useMemo(
     () =>
       buildHospitalEventColumns({
@@ -331,8 +332,8 @@ export function HospitalEventsDataTable({
     (row: HospitalEventRow) =>
       row.id === highlightedRowId
         ? "bg-emerald-50/90 transition-colors duration-500"
-        : pendingReviewAllowStatusRowClass(row.allowStatus),
-    [highlightedRowId],
+        : unreadRowClass(row),
+    [highlightedRowId, unreadRowClass],
   );
 
   return (

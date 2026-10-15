@@ -5,6 +5,7 @@ import { monitorWebSession } from "@beaulab/api-client/web";
 import { useGlobalAlert } from "@beaulab/ui-admin";
 import { api } from "@/lib/common/api";
 import { clearLocalSession } from "@/lib/common/auth/session";
+import { buildLoginRedirectPath } from "@/lib/common/navigation/safe-login-path";
 
 export function WebSessionMonitor() {
   const { showAlert, dismissAlert } = useGlobalAlert();
@@ -13,8 +14,9 @@ export function WebSessionMonitor() {
       monitorWebSession(api, "staff", {
         onExpired: () => {
           clearLocalSession();
-          const next = encodeURIComponent(window.location.pathname + window.location.search);
-          window.location.replace(`/login?next=${next}`);
+          window.location.replace(
+            buildLoginRedirectPath(`${window.location.pathname}${window.location.search}${window.location.hash}`),
+          );
         },
         onChanged: () => {
           clearLocalSession();

@@ -1,6 +1,7 @@
 "use client";
 
 import { formatOperationHistoryValue } from "@/lib/common/operation-history";
+import { formatKoreaDateTime } from "@/lib/common/date-time";
 import React from "react";
 
 import { AllowStatusActionButtons, ALLOW_STATUS_BUTTON_CLASS_NAME } from "@/components/common/AllowStatusControls";
@@ -142,9 +143,21 @@ export function HospitalInfoCard({
 
   return (
     <Card className={[hospitalDetailCardClassName, className].filter(Boolean).join(" ")}>
-      <div className="mb-4 flex items-start justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-sm font-bold text-gray-900">병의원정보</h2>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <h2 className="shrink-0 text-sm font-bold text-gray-900">병의원정보</h2>
+          {pendingRequest ? (
+            <p
+              className="min-w-0 flex-1 truncate text-xs text-gray-500"
+              title={`운영중지 신청 · ${pendingRequest.requester?.name || "-"} · ${formatKoreaDateTime(pendingRequest.created_at)}\n사유: ${pendingRequest.reason || "-"}`}
+            >
+              <span className="text-brand-500">운영중지 신청</span>
+              {` · ${pendingRequest.requester?.name || "-"} · `}
+              <time dateTime={pendingRequest.created_at ?? undefined}>
+                {formatKoreaDateTime(pendingRequest.created_at)}
+              </time>
+            </p>
+          ) : null}
           {detail.status && detail.status !== "ACTIVE" ? (
             <StatusValueBadge
               label={labelApprovalStatus(detail.status)}
@@ -159,7 +172,7 @@ export function HospitalInfoCard({
           <Button
             type="button"
             variant="outline"
-            className={ALLOW_STATUS_BUTTON_CLASS_NAME}
+            className={`${ALLOW_STATUS_BUTTON_CLASS_NAME} shrink-0`}
             disabled={cannotChangeStatus}
             onClick={handleStatusAction}
           >

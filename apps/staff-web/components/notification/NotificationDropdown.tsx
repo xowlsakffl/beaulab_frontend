@@ -276,7 +276,7 @@ function NotificationRows({
                     if (opened) onOpen();
                   })
                 }
-                className={`flex w-full gap-3 px-4 py-3 text-left transition-colors hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500 disabled:opacity-60 ${row.readAt ? "" : "bg-brand-50/40"}`}
+                className={`flex w-full gap-3 px-4 py-3 text-left transition-colors hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500 disabled:opacity-60 ${!row.unreadActive ? "" : "bg-brand-50/40"}`}
               >
                 <NotificationItemIcon row={row} />
                 <span className="min-w-0 flex-1 space-y-1">
@@ -284,7 +284,7 @@ function NotificationRows({
                     <span className="block text-xs text-gray-500">{row.typeLabel}</span>
                   )}
                   <span
-                    className={`block text-[13px] break-words ${row.readAt ? "font-medium text-gray-600" : "font-semibold text-gray-900"}`}
+                    className={`block text-[13px] break-words ${!row.unreadActive ? "font-medium text-gray-600" : "font-semibold text-gray-900"}`}
                   >
                     {row.title}
                     {row.eventCount > 1 ? ` (${row.eventCount}건)` : ""}

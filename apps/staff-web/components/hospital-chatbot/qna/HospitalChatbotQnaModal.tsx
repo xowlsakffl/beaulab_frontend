@@ -129,7 +129,7 @@ export function HospitalChatbotQnaModal({
                 </div>
 
                 {error ? (
-                  <p role="alert" className="rounded-lg bg-error-50 px-3 py-2 text-sm text-error-600">
+                  <p role="alert" className="text-xs leading-5 text-error-500">
                     {error}
                   </p>
                 ) : null}
@@ -138,11 +138,11 @@ export function HospitalChatbotQnaModal({
 
             <ModalFooter>
               <div className="flex gap-2">
-                <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
+                <Button type="button" variant="outline" size="filter" onClick={onClose} disabled={busy}>
                   {readOnly ? "닫기" : "취소"}
                 </Button>
                 {!readOnly && (
-                  <Button type="submit" variant="brand" disabled={busy || treeLoading || !!treeError}>
+                  <Button type="submit" variant="brand" size="filter" disabled={busy || treeLoading || !!treeError}>
                     {submitting ? "저장 중..." : "저장"}
                   </Button>
                 )}

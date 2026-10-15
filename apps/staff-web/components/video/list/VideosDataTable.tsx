@@ -1,4 +1,5 @@
 import React from "react";
+import { useUnreadNotificationRows } from "@/hooks/notification/useUnreadNotificationRows";
 import { VideoThumbnail } from "./VideoThumbnail";
 import Link from "next/link";
 import {
@@ -288,6 +289,7 @@ export function VideosDataTable({
   onGoPage,
   onRowClick,
 }: VideosDataTableProps) {
+  const unreadRowClass = useUnreadNotificationRows(rows, "report:hospital_video");
   const columns = React.useMemo(() => buildVideoColumns({ sortState, onToggleSort }), [sortState, onToggleSort]);
 
   return (
@@ -297,7 +299,7 @@ export function VideosDataTable({
       rows={rows}
       getRowKey={(row) => row.id}
       getRowClassName={(row) =>
-        row.id === highlightedRowId ? "bg-emerald-50/90 transition-colors duration-500 " : undefined
+        row.id === highlightedRowId ? "bg-emerald-50/90 transition-colors duration-500 " : unreadRowClass(row)
       }
       loadingVariant="spinner"
       loadingLabel="동영상 목록 불러오는 중"

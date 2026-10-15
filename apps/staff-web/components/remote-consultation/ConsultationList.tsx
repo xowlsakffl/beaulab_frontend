@@ -14,7 +14,7 @@ import {
   type DataTableMeta,
 } from "@beaulab/ui-admin";
 import { formatLocalDateTime } from "@/lib/common/date-time";
-import { pendingReviewAllowStatusRowClass } from "@/lib/common/review-status";
+import { useUnreadNotificationRows } from "@/hooks/notification/useUnreadNotificationRows";
 import { api } from "@/lib/common/api";
 import { useListData } from "@/hooks/common/useListData";
 import { useSyncCurrentPageQuery } from "@/hooks/common/useSyncCurrentPageQuery";
@@ -66,6 +66,7 @@ export default function ConsultationList() {
     errorMessage: "비대면 상담 목록을 불러오지 못했습니다.",
     cacheTtlMs: 0,
   });
+  const unreadRowClass = useUnreadNotificationRows(rows, "remote_consultation");
   const returnTo = `${CONSULTATION_PATH}${serialized ? `?${serialized}` : ""}`;
   const href = (id: number, quotes = false) =>
     `${CONSULTATION_PATH}/${id}${quotes ? "/quotes" : ""}?returnTo=${encodeURIComponent(returnTo)}`;
@@ -172,7 +173,7 @@ export default function ConsultationList() {
           rows={rows}
           meta={meta}
           getRowKey={(r) => r.id}
-          getRowClassName={(r) => pendingReviewAllowStatusRowClass(r.approval_status)}
+          getRowClassName={unreadRowClass}
           loading={loading}
           loadingVariant="spinner"
           loadingLabel="비대면 상담 DB 목록 불러오는 중"

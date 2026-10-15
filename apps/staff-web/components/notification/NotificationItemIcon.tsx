@@ -1,4 +1,5 @@
 import { Bell, CalendarDays, Database, Megaphone, MessagesSquare } from "@beaulab/ui-admin";
+import { notificationReadLabel } from "@/lib/notification/list";
 import type { StaffNotification } from "@/lib/notification/types";
 
 export function NotificationItemIcon({ row }: { row: StaffNotification }) {
@@ -22,10 +23,10 @@ export function NotificationItemIcon({ row }: { row: StaffNotification }) {
   return (
     <span className={`relative flex size-9 shrink-0 items-center justify-center rounded-lg ${colors}`}>
       <Icon className="size-[18px]" aria-hidden />
-      {!row.readAt && (
+      {row.unreadActive && (
         <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-brand-500 ring-2 ring-white" />
       )}
-      <span className="sr-only">{row.readAt ? "읽음" : "안읽음"}</span>
+      <span className="sr-only">{notificationReadLabel(row)}</span>
     </span>
   );
 }

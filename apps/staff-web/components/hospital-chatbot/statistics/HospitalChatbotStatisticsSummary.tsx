@@ -1,21 +1,39 @@
-import { DashboardSummary, type DashboardSummaryItem } from "@/components/common/DashboardSummary";
+import type { ReactNode } from "react";
+import { SummaryCardsGrid, SummaryCountCard } from "@/components/common/SummaryCountCard";
 import {
-  CHATBOT_DASHBOARD_SMALL_SAMPLE,
+  CHATBOT_STATISTICS_SMALL_SAMPLE,
   formatChatbotNumber,
   formatChatbotRatio,
   formatChatbotSeconds,
   formatChatbotTrend,
   usageCollectedForPeriod,
   usageCollectedNote,
-  type ChatbotDashboardOverview,
-  type ChatbotDashboardSeconds,
-} from "@/lib/hospital-chatbot/dashboard";
+  type ChatbotStatisticsOverview,
+  type ChatbotStatisticsSeconds,
+} from "@/lib/hospital-chatbot/statistics";
 
-type HospitalChatbotDashboardSummaryProps = {
-  overview: ChatbotDashboardOverview | null;
+type HospitalChatbotStatisticsSummaryProps = {
+  overview: ChatbotStatisticsOverview | null;
   loading?: boolean;
   liveStale?: boolean;
 };
+
+type StatisticsSummaryItem = { label: string; value: string; description?: ReactNode };
+
+function StatisticsSummary({ items, loading }: { items: StatisticsSummaryItem[]; loading: boolean }) {
+  return (
+    <SummaryCardsGrid
+      variant="board"
+      aria-label="챗봇 통계 요약"
+      aria-busy={loading}
+      className="grid-cols-2 rounded-t-none border-b-0 @min-[1000px]/chatbot-statistics:grid-cols-4"
+    >
+      {items.map((item) => (
+        <SummaryCountCard key={item.label} layout="board" loading={loading} {...item} />
+      ))}
+    </SummaryCardsGrid>
+  );
+}
 
 const PLACEHOLDER_LABELS = [
   "상담 요청",
@@ -28,7 +46,7 @@ const PLACEHOLDER_LABELS = [
   "지금 대기 중",
 ];
 
-function secondsItem(label: string, value: ChatbotDashboardSeconds, hint: string): DashboardSummaryItem {
+function secondsItem(label: string, value: ChatbotStatisticsSeconds, hint: string): StatisticsSummaryItem {
   return {
     label,
     value: formatChatbotSeconds(value.median),
@@ -39,32 +57,26 @@ function secondsItem(label: string, value: ChatbotDashboardSeconds, hint: string
         <span>
           P90 {formatChatbotSeconds(value.p90)}
           {/* 두 건의 중앙값을 통계로 읽으면 안 된다. 표본이 적으면 옆에 적는다. */}
-          {value.sample < CHATBOT_DASHBOARD_SMALL_SAMPLE ? ` · 표본 ${value.sample}건` : ""}
+          {value.sample < CHATBOT_STATISTICS_SMALL_SAMPLE ? ` · 표본 ${value.sample}건` : ""}
         </span>
       ),
   };
 }
 
-export function HospitalChatbotDashboardSummary({
+export function HospitalChatbotStatisticsSummary({
   overview,
   loading = false,
   liveStale = false,
-}: HospitalChatbotDashboardSummaryProps) {
+}: HospitalChatbotStatisticsSummaryProps) {
   if (!overview) {
-    return (
-      <DashboardSummary
-        label="병의원 챗봇 현황 요약"
-        loading={loading}
-        items={PLACEHOLDER_LABELS.map((label) => ({ label, value: "-" }))}
-      />
-    );
+    return <StatisticsSummary loading={loading} items={PLACEHOLDER_LABELS.map((label) => ({ label, value: "-" }))} />;
   }
 
   const { summary, live, funnel, period } = overview;
   const collected = usageCollectedForPeriod(funnel.collectedSince, period.to);
   const collectedNote = usageCollectedNote(funnel.collectedSince, period.from);
 
-  const items: DashboardSummaryItem[] = [
+  const items: StatisticsSummaryItem[] = [
     {
       label: "상담 요청",
       value: `${formatChatbotNumber(summary.requested)}건`,
@@ -93,9 +105,7 @@ export function HospitalChatbotDashboardSummary({
     },
     {
       label: "지금 대기 중",
-      value: (
-        <span className={live.waiting > 0 ? "text-amber-700" : undefined}>{formatChatbotNumber(live.waiting)}건</span>
-      ),
+      value: `${formatChatbotNumber(live.waiting)}건`,
       description:
         live.waiting > 0
           ? `최장 ${formatChatbotSeconds(live.longestWaitingSeconds)}${liveStale ? " · 갱신 실패" : ""}`
@@ -105,5 +115,5 @@ export function HospitalChatbotDashboardSummary({
     },
   ];
 
-  return <DashboardSummary label="병의원 챗봇 현황 요약" loading={loading} items={items} />;
+  return <StatisticsSummary loading={loading} items={items} />;
 }

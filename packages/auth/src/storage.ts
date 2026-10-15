@@ -3,6 +3,7 @@ import type { ActorSessionMap, ActorType } from "@beaulab/types";
 export type SessionTiming = { expires_at: number; idle_expires_at: number };
 const sessions = new Map<ActorType, ActorSessionMap[ActorType]>();
 const timings = new Map<ActorType, SessionTiming>();
+const revisions = new Map<ActorType, number>();
 
 export function clearLegacyAuthStorage(actor: ActorType): void {
   if (typeof window === "undefined") return;
@@ -17,6 +18,12 @@ export function clearLegacyAuthStorage(actor: ActorType): void {
 }
 
 export const sessionStorage = {
+  revision(actor: ActorType): number {
+    return revisions.get(actor) ?? 0;
+  },
+  invalidate(actor: ActorType): void {
+    revisions.set(actor, (revisions.get(actor) ?? 0) + 1);
+  },
   get<TActor extends ActorType>(actor: TActor): ActorSessionMap[TActor] | null {
     if (typeof window === "undefined") return null;
     return (sessions.get(actor) as ActorSessionMap[TActor] | undefined) ?? null;
@@ -27,6 +34,7 @@ export const sessionStorage = {
     sessions.set(actor, session);
   },
   clear(actor: ActorType): void {
+    sessionStorage.invalidate(actor);
     clearLegacyAuthStorage(actor);
     sessions.delete(actor);
     timings.delete(actor);

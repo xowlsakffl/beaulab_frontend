@@ -1,5 +1,8 @@
 export type NotificationStatus = "all" | "unread";
 
+export type NotificationTarget = { target_type: string; target_id: number };
+export type NotificationTargetUnread = NotificationTarget & { unread_count: number };
+
 export type StaffNotification = {
   id: string;
   type: string;
@@ -11,6 +14,7 @@ export type StaffNotification = {
   lastReceivedAt: string;
   lastReceiptId: number;
   readAt: string | null;
+  unreadActive: boolean;
   href: string | null;
   statusLabel: string | null;
   targetAvailable: boolean;
@@ -37,6 +41,7 @@ export type NotificationInbox = {
   rows: StaffNotification[];
   nextCursor: string | null;
   unreadCount: number;
+  menuBadges: import("@/lib/common/navigation-badges").NavigationBadgeMap;
   readAllToken: string | null;
   types: NotificationType[];
 };

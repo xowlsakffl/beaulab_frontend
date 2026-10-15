@@ -1,7 +1,9 @@
 import { isApiSuccess } from "@beaulab/types";
 import { api } from "@/lib/common/api";
 import { notificationHref, notificationTargetLabel } from "./list";
-import type { NotificationApi, NotificationQuery, StaffNotification } from "./types";
+import type { NotificationApi, NotificationQuery, NotificationTarget, NotificationTargetUnread, StaffNotification } from "./types";
+import { announceNotificationRead } from "./view-read";
+import { getSession } from "@/lib/common/auth/session";
 
 type NotificationDto = {
   id: string | number;
@@ -9,6 +11,7 @@ type NotificationDto = {
   title: string;
   event_count: number;
   read_at: string | null;
+  unread_active: boolean;
   created_at: string;
   updated_at: string;
   last_received_at: string | null;
@@ -27,11 +30,23 @@ type ListDto = {
   items: NotificationDto[];
   next_cursor: string | null;
   unread_count: number;
+  menu_badges: import("@/lib/common/navigation-badges").NavigationBadgeMap;
   read_all_token: string | null;
   types: TypeDto[];
 };
 
 export const NOTIFICATION_CURSOR_EXPIRED_MESSAGE = "알림 목록이 변경되어 처음부터 다시 조회합니다.";
+
+export async function getUnreadNotificationTargets(targets: NotificationTarget[], signal: AbortSignal) {
+  // 읽기 전용 POST다. 업무 목록 캐시와 알림 갱신을 다시 무효화하지 않는다.
+  const response = await api.raw<{ targets: NotificationTargetUnread[] }>("/notifications/unread-targets", {
+    method: "POST",
+    body: { targets },
+    signal,
+  });
+  if (!isApiSuccess(response)) throw new Error(response.error.message || "미확인 알림을 불러오지 못했습니다.");
+  return response.data.targets;
+}
 
 function notificationRow(item: NotificationDto, types: TypeDto[] = []): StaffNotification {
   return {
@@ -51,6 +66,7 @@ function notificationRow(item: NotificationDto, types: TypeDto[] = []): StaffNot
     lastReceivedAt: item.last_received_at ?? item.created_at,
     lastReceiptId: item.last_receipt_id ?? 0,
     readAt: item.read_at,
+    unreadActive: item.unread_active ?? item.read_at === null,
     href: item.target_available ? notificationHref(item.target_route) : null,
     statusLabel: notificationTargetLabel(item.target_available, item.target_actionable, item.target_status),
     targetAvailable: item.target_available,
@@ -82,6 +98,7 @@ async function list(query: NotificationQuery, signal: AbortSignal) {
     rows,
     nextCursor: data.next_cursor,
     unreadCount: data.unread_count,
+    menuBadges: data.menu_badges ?? {},
     readAllToken: data.read_all_token,
     types,
     meta: { nextCursor: data.next_cursor, readAllToken: data.read_all_token, types },
@@ -100,11 +117,13 @@ export const notificationApi: NotificationApi = {
       },
     );
     if (!isApiSuccess(response)) throw new Error(response.error.message || "읽음 처리하지 못했습니다.");
+    announceNotificationRead(String(getSession()?.profile.id ?? ""));
     return notificationRow(response.data.notification);
   },
   async markAllRead(token) {
     const response = await api.post("/notifications/read-all", { read_all_token: token });
     if (!isApiSuccess(response)) throw new Error(response.error.message || "모두 읽음 처리하지 못했습니다.");
+    announceNotificationRead(String(getSession()?.profile.id ?? ""));
   },
   async getPreferences(signal) {
     const response = await api.get<{ preferences: TypeDto[] }>("/notifications/preferences", undefined, { signal });

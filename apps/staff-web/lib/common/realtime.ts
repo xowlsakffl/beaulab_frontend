@@ -1,5 +1,6 @@
 import Echo from "laravel-echo";
 import Pusher from "pusher-js";
+import { ApiRequestCanceledError, getWebSessionRevision } from "@beaulab/api-client/web";
 
 /**
  * Reverb 연결을 앱당 한 번만 만든다.
@@ -16,22 +17,27 @@ const STAFF_BASE = "/api/v1/staff";
 
 let client: EchoClient | null = null;
 let csrfToken: string | null = null;
+let csrfRevision = -1;
 
 async function ensureCsrfToken(): Promise<string> {
-  if (csrfToken) return csrfToken;
+  const revision = getWebSessionRevision("staff");
+  if (csrfToken && csrfRevision === revision) return csrfToken;
 
   const response = await fetch(`${STAFF_BASE}/auth/csrf`, {
     credentials: "include",
     cache: "no-store",
     referrerPolicy: "strict-origin",
     headers: { Accept: "application/json", "X-Beaulab-Client": "web" },
+    signal: AbortSignal.timeout(15_000),
   });
 
   const payload = (await response.json()) as { data?: { csrf_token?: string } };
+  if (getWebSessionRevision("staff") !== revision) throw new ApiRequestCanceledError();
   const token = payload.data?.csrf_token;
   if (!response.ok || !token) throw new Error("CSRF 토큰을 받지 못했습니다.");
 
   csrfToken = token;
+  csrfRevision = revision;
   return token;
 }
 
@@ -69,9 +75,11 @@ export function realtime(): EchoClient | null {
     enabledTransports: ["ws", "wss"],
     authorizer: (channel: { name: string }) => ({
       authorize(socketId: string, callback: (error: Error | null, data: { auth: string } | null) => void): void {
+        const revision = getWebSessionRevision("staff");
         void (async () => {
           try {
             const token = await ensureCsrfToken();
+            if (getWebSessionRevision("staff") !== revision) throw new ApiRequestCanceledError();
             const response = await fetch(`${STAFF_BASE}/broadcasting/auth`, {
               method: "POST",
               credentials: "include",
@@ -84,7 +92,9 @@ export function realtime(): EchoClient | null {
                 "X-CSRF-TOKEN": token,
               },
               body: JSON.stringify({ socket_id: socketId, channel_name: channel.name }),
+              signal: AbortSignal.timeout(15_000),
             });
+            if (getWebSessionRevision("staff") !== revision) throw new ApiRequestCanceledError();
 
             if (!response.ok) {
               // 토큰이 만료됐을 수 있다. 다음 시도에서 다시 받아 온다.
@@ -92,7 +102,9 @@ export function realtime(): EchoClient | null {
               throw new Error(`채널 인가에 실패했습니다 (${response.status})`);
             }
 
-            callback(null, (await response.json()) as { auth: string });
+            const payload = (await response.json()) as { auth: string };
+            if (getWebSessionRevision("staff") !== revision) throw new ApiRequestCanceledError();
+            callback(null, payload);
           } catch (error) {
             callback(error instanceof Error ? error : new Error("채널 인가에 실패했습니다."), null);
           }

@@ -2,6 +2,7 @@ import React from "react";
 import { Building2, RefreshCw, SpinnerBlock, StatusValueBadge } from "@beaulab/ui-admin";
 import { formatWaitingDuration, type HospitalChatbotConsultationRow } from "@/lib/hospital-chatbot/consultations";
 import { useHospitalChatbotPresence } from "@/hooks/hospital-chatbot/useHospitalChatbotPresence";
+import { useUnreadNotificationRows } from "@/hooks/notification/useUnreadNotificationRows";
 
 type Props = {
   rows: HospitalChatbotConsultationRow[];
@@ -31,11 +32,13 @@ function relativeTime(value: string | null | undefined, now: number): string {
 function ListItem({
   row,
   selected,
+  unreadClassName,
   onSelect,
   now,
 }: {
   row: HospitalChatbotConsultationRow;
   selected: boolean;
+  unreadClassName: string | undefined;
   now: number;
   onSelect: Props["onSelect"];
 }) {
@@ -53,7 +56,7 @@ function ListItem({
       <button
         type="button"
         aria-current={selected ? "true" : undefined}
-        className={`flex min-h-28 w-full items-center gap-3.5 px-4 py-4 text-left transition-colors focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:outline-none focus-visible:ring-inset ${selected ? "bg-brand-50" : row.status === "WAITING" ? "bg-brand-25 hover:bg-brand-50" : "hover:bg-gray-50"}`}
+        className={`flex min-h-28 w-full items-center gap-3.5 px-4 py-4 text-left transition-colors focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:outline-none focus-visible:ring-inset ${selected ? "bg-brand-50" : unreadClassName ?? "hover:bg-gray-50"}`}
         onClick={() => onSelect(row)}
       >
         <span className="relative block size-14 shrink-0">
@@ -132,6 +135,7 @@ export function HospitalChatbotConsultationList({
   onRefresh,
   onScroll,
 }: Props) {
+  const unreadRowClass = useUnreadNotificationRows(rows, "hospital_chatbot_consultation");
   const sentinel = React.useRef<HTMLDivElement>(null);
   const [now, setNow] = React.useState(() => Date.now());
   React.useEffect(() => {
@@ -176,7 +180,14 @@ export function HospitalChatbotConsultationList({
         <>
           <ul className="shrink-0 divide-y divide-gray-100">
             {rows.map((row) => (
-              <ListItem now={now} key={row.id} row={row} selected={selectedId === row.id} onSelect={onSelect} />
+              <ListItem
+                now={now}
+                key={row.id}
+                row={row}
+                selected={selectedId === row.id}
+                unreadClassName={unreadRowClass(row)}
+                onSelect={onSelect}
+              />
             ))}
           </ul>
           {!rows.length && !error && !refreshing && (

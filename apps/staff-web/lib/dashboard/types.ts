@@ -1,3 +1,5 @@
+import type { NotificationTarget } from "@/lib/notification/types";
+
 export type DashboardTask = {
   key: string;
   id: number;
@@ -6,6 +8,7 @@ export type DashboardTask = {
   status: string;
   created_at: string | null;
   href: string;
+  notification_target?: NotificationTarget;
 };
 
 export type DashboardTaskGroup = {
@@ -64,3 +67,5 @@ export type DashboardMetrics = {
     }[];
   } | null;
 };
+
+export type DashboardWallet = Pick<DashboardMetrics, "as_of" | "start_date" | "end_date" | "wallet">;

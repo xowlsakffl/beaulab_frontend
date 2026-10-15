@@ -1,17 +1,18 @@
 import type { DateRange } from "react-day-picker";
 
+import { PASTEL_CHART_COLORS, BRAND_CHART_HEAT_STEPS } from "@/lib/common/chart-colors";
 import { buildPresetDateRange, formatLocalDate, parseDateParam } from "@/lib/common/date-range-filter";
 
 /**
- * 병의원 챗봇 대시보드(대시보드 PRD §8·§9·§12.2).
+ * 챗봇 통계(통계 PRD §8·§9·§12.2).
  *
  * 서버가 한 호출로 화면 전체를 준다. 여기서는 그 응답을 화면이 쓰는 모양으로 바꾸고,
  * 기간을 URL과 오가게 하고, 초·비율을 사람이 읽는 글로 바꾼다.
  */
 
-export type ChatbotDashboardSeconds = { median: number | null; p90: number | null; sample: number };
+export type ChatbotStatisticsSeconds = { median: number | null; p90: number | null; sample: number };
 
-export type ChatbotDashboardOverview = {
+export type ChatbotStatisticsOverview = {
   period: { from: string; to: string };
   summary: {
     requested: number;
@@ -20,21 +21,21 @@ export type ChatbotDashboardOverview = {
     timedOut: number;
     userCanceled: number;
     active: number;
-    waitingSeconds: ChatbotDashboardSeconds;
-    firstResponseSeconds: ChatbotDashboardSeconds;
-    consultationSeconds: ChatbotDashboardSeconds;
+    waitingSeconds: ChatbotStatisticsSeconds;
+    firstResponseSeconds: ChatbotStatisticsSeconds;
+    consultationSeconds: ChatbotStatisticsSeconds;
   };
   live: { waiting: number; longestWaitingSeconds: number | null; checkedAt: string };
   funnel: { collectedSince: string | null; opened: number; qnaViewed: number; requested: number };
-  daily: ChatbotDashboardDailyItem[];
-  heatmap: ChatbotDashboardHeatCell[];
-  topContextQnas: ChatbotDashboardQnaRow[];
+  daily: ChatbotStatisticsDailyItem[];
+  heatmap: ChatbotStatisticsHeatCell[];
+  topContextQnas: ChatbotStatisticsQnaRow[];
   requestedWithoutContext: number;
-  topViewedQnas: ChatbotDashboardQnaRow[];
-  topHospitals: ChatbotDashboardHospitalRow[];
+  topViewedQnas: ChatbotStatisticsQnaRow[];
+  topHospitals: ChatbotStatisticsHospitalRow[];
 };
 
-export type ChatbotDashboardDailyItem = {
+export type ChatbotStatisticsDailyItem = {
   date: string;
   ended: number;
   timedOut: number;
@@ -42,9 +43,9 @@ export type ChatbotDashboardDailyItem = {
   active: number;
 };
 
-export type ChatbotDashboardHeatCell = { dow: number; hour: number; count: number };
+export type ChatbotStatisticsHeatCell = { dow: number; hour: number; count: number };
 
-export type ChatbotDashboardQnaRow = {
+export type ChatbotStatisticsQnaRow = {
   qnaId: number;
   question: string;
   requested: number;
@@ -52,7 +53,7 @@ export type ChatbotDashboardQnaRow = {
   deleted: boolean;
 };
 
-export type ChatbotDashboardHospitalRow = {
+export type ChatbotStatisticsHospitalRow = {
   hospitalId: number;
   name: string;
   requested: number;
@@ -63,7 +64,7 @@ export type ChatbotDashboardHospitalRow = {
 
 type SecondsApi = { median?: number | null; p90?: number | null; sample?: number };
 
-export type ChatbotDashboardOverviewApiData = {
+export type ChatbotStatisticsOverviewApiData = {
   period?: { from?: string; to?: string };
   summary?: {
     requested?: number;
@@ -105,24 +106,24 @@ export type ChatbotDashboardOverviewApiData = {
   }>;
 };
 
-/** 일별 차트의 네 구간. 색각 이상 검증을 통과한 세 색 + 진행 중은 회색. */
-export const CHATBOT_DASHBOARD_SEGMENTS = [
-  { key: "ended", label: "종료", color: "#2a78d6" },
-  { key: "timedOut", label: "대기 초과", color: "#eb6834" },
-  { key: "userCanceled", label: "사용자 취소", color: "#1baf7a" },
-  { key: "active", label: "진행 중", color: "#98a2b3" },
+/** 일별 상담 결과를 공통 파스텔 색상으로 구분한다. */
+export const CHATBOT_STATISTICS_SEGMENTS = [
+  { key: "ended", label: "종료", color: PASTEL_CHART_COLORS.rose },
+  { key: "timedOut", label: "대기 초과", color: PASTEL_CHART_COLORS.peach },
+  { key: "userCanceled", label: "사용자 취소", color: PASTEL_CHART_COLORS.apricot },
+  { key: "active", label: "진행 중", color: PASTEL_CHART_COLORS.lemon },
 ] as const satisfies ReadonlyArray<{
-  key: keyof Omit<ChatbotDashboardDailyItem, "date">;
+  key: keyof Omit<ChatbotStatisticsDailyItem, "date">;
   label: string;
   color: string;
 }>;
 
 /** 히트맵 한 색 5단계. 연할수록 적다. */
-export const CHATBOT_DASHBOARD_HEAT_STEPS = ["#eef2f7", "#b9cdf0", "#7fa6e3", "#2a78d6", "#1b4f9c"] as const;
+export const CHATBOT_STATISTICS_HEAT_STEPS = BRAND_CHART_HEAT_STEPS;
 
-export const CHATBOT_DASHBOARD_DEFAULT_DAYS = 30;
+export const CHATBOT_STATISTICS_DEFAULT_DAYS = 30;
 
-export const CHATBOT_DASHBOARD_MAX_DAYS = 366;
+export const CHATBOT_STATISTICS_MAX_DAYS = 366;
 
 function count(value: unknown): number {
   const number = Number(value ?? 0);
@@ -135,11 +136,21 @@ function nullableCount(value: unknown): number | null {
   return Number.isFinite(number) ? Math.max(0, Math.trunc(number)) : null;
 }
 
-function seconds(value?: SecondsApi): ChatbotDashboardSeconds {
+function seconds(value?: SecondsApi): ChatbotStatisticsSeconds {
   return { median: nullableCount(value?.median), p90: nullableCount(value?.p90), sample: count(value?.sample) };
 }
 
-export function normalizeChatbotDashboardOverview(data: ChatbotDashboardOverviewApiData): ChatbotDashboardOverview {
+export function normalizeChatbotStatisticsLive(
+  data: ChatbotStatisticsOverviewApiData["live"],
+): ChatbotStatisticsOverview["live"] {
+  return {
+    waiting: count(data?.waiting),
+    longestWaitingSeconds: nullableCount(data?.longest_waiting_seconds),
+    checkedAt: data?.checked_at ?? "",
+  };
+}
+
+export function normalizeChatbotStatisticsOverview(data: ChatbotStatisticsOverviewApiData): ChatbotStatisticsOverview {
   return {
     period: { from: data.period?.from ?? "", to: data.period?.to ?? "" },
     summary: {
@@ -153,11 +164,7 @@ export function normalizeChatbotDashboardOverview(data: ChatbotDashboardOverview
       firstResponseSeconds: seconds(data.summary?.first_response_seconds),
       consultationSeconds: seconds(data.summary?.consultation_seconds),
     },
-    live: {
-      waiting: count(data.live?.waiting),
-      longestWaitingSeconds: nullableCount(data.live?.longest_waiting_seconds),
-      checkedAt: data.live?.checked_at ?? "",
-    },
+    live: normalizeChatbotStatisticsLive(data.live),
     funnel: {
       collectedSince: data.funnel?.collected_since ?? null,
       opened: count(data.funnel?.opened),
@@ -203,35 +210,35 @@ export function normalizeChatbotDashboardOverview(data: ChatbotDashboardOverview
 }
 
 /** 기본 기간. 비우면 서버도 같은 값을 쓴다. */
-export function defaultChatbotDashboardRange(): DateRange {
+export function defaultChatbotStatisticsRange(): DateRange {
   return buildPresetDateRange("recent30");
 }
 
 /**
  * URL의 from·to를 기간으로 읽는다. 하나만 있으면 그날 하루, 둘 다 없거나 틀리면 기본값.
  *
- * 뒤집히거나 366일을 넘는 기간도 그대로 돌려준다. 화면이 chatbotDashboardRangeProblem으로 확인해
+ * 뒤집히거나 366일을 넘는 기간도 그대로 돌려준다. 화면이 chatbotStatisticsRangeProblem으로 확인해
  * 기본 30일로 되돌리고 안내한다(§14). 여기서 몰래 바로잡으면 무엇이 잘못됐는지 보이지 않는다.
  */
-export function parseChatbotDashboardRange(params: URLSearchParams): DateRange {
+export function parseChatbotStatisticsRange(params: URLSearchParams): DateRange {
   const from = parseDateParam(params.get("from"));
   const to = parseDateParam(params.get("to"));
-  if (!from && !to) return defaultChatbotDashboardRange();
+  if (!from && !to) return defaultChatbotStatisticsRange();
   return { from: from ?? to, to: to ?? from };
 }
 
 /** 서버가 422로 막을 기간인지. 뒤집힘 → "reversed", 366일 초과 → "too_long", 문제 없으면 null. */
-export function chatbotDashboardRangeProblem(range: DateRange | undefined): "reversed" | "too_long" | null {
-  const query = chatbotDashboardQuery(range);
+export function chatbotStatisticsRangeProblem(range: DateRange | undefined): "reversed" | "too_long" | null {
+  const query = chatbotStatisticsQuery(range);
   const days = (new Date(query.to).getTime() - new Date(query.from).getTime()) / 86_400_000 + 1;
   if (days < 1) return "reversed";
-  if (days > CHATBOT_DASHBOARD_MAX_DAYS) return "too_long";
+  if (days > CHATBOT_STATISTICS_MAX_DAYS) return "too_long";
   return null;
 }
 
 /** 기본 기간이면 URL에 아무것도 남기지 않는다. */
-export function buildChatbotDashboardQueryString(range: DateRange | undefined): string {
-  const defaults = defaultChatbotDashboardRange();
+export function buildChatbotStatisticsQueryString(range: DateRange | undefined): string {
+  const defaults = defaultChatbotStatisticsRange();
   if (!range?.from) return "";
   const from = formatLocalDate(range.from);
   const to = formatLocalDate(range.to ?? range.from);
@@ -242,8 +249,8 @@ export function buildChatbotDashboardQueryString(range: DateRange | undefined): 
 }
 
 /** 서버 요청 파라미터. 기본 기간이어도 명시해 서버 시계와 어긋나지 않게 한다. */
-export function chatbotDashboardQuery(range: DateRange | undefined): { from: string; to: string } {
-  const effective = range?.from ? range : defaultChatbotDashboardRange();
+export function chatbotStatisticsQuery(range: DateRange | undefined): { from: string; to: string } {
+  const effective = range?.from ? range : defaultChatbotStatisticsRange();
   return { from: formatLocalDate(effective.from!), to: formatLocalDate(effective.to ?? effective.from!) };
 }
 
@@ -274,7 +281,7 @@ export function formatChatbotTrend(current: number, previous: number): string | 
 }
 
 /** 표본이 적으면 숫자 옆에 적는다. 두 건 중앙값을 통계로 읽으면 안 된다. */
-export const CHATBOT_DASHBOARD_SMALL_SAMPLE = 10;
+export const CHATBOT_STATISTICS_SMALL_SAMPLE = 10;
 
 export function formatChatbotNumber(value: number): string {
   return value.toLocaleString("ko-KR");
@@ -297,14 +304,4 @@ export function usageCollectedNote(collectedSince: string | null, periodFrom: st
   return `${collectedSince}부터 수집`;
 }
 
-export const CHATBOT_DASHBOARD_WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"] as const;
-
-/** 히트맵 색 단계. 최대값 대비 비율로 5단계. 0은 가장 연한 색. */
-export function heatStep(value: number, max: number): (typeof CHATBOT_DASHBOARD_HEAT_STEPS)[number] {
-  if (value <= 0 || max <= 0) return CHATBOT_DASHBOARD_HEAT_STEPS[0];
-  const ratio = value / max;
-  if (ratio < 0.3) return CHATBOT_DASHBOARD_HEAT_STEPS[1];
-  if (ratio < 0.55) return CHATBOT_DASHBOARD_HEAT_STEPS[2];
-  if (ratio < 0.8) return CHATBOT_DASHBOARD_HEAT_STEPS[3];
-  return CHATBOT_DASHBOARD_HEAT_STEPS[4];
-}
+export const CHATBOT_STATISTICS_WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"] as const;

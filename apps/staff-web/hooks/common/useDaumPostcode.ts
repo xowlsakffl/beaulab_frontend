@@ -67,6 +67,36 @@ declare global {
 let postcodeScriptPromise: Promise<void> | null = null;
 let kakaoMapScriptPromise: Promise<void> | null = null;
 
+function loadAddressScript(id: string, src: string): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    const existing = document.getElementById(id) as HTMLScriptElement | null;
+    const script = existing ?? document.createElement("script");
+    const cleanup = () => {
+      clearTimeout(timer);
+      script.removeEventListener("load", onLoad);
+      script.removeEventListener("error", onError);
+    };
+    const onLoad = () => {
+      cleanup();
+      resolve();
+    };
+    const onError = () => {
+      cleanup();
+      if (!existing) script.remove();
+      reject(new Error("주소 검색을 불러오지 못했습니다. 다시 시도해 주세요."));
+    };
+    const timer = setTimeout(onError, 15_000);
+    script.addEventListener("load", onLoad, { once: true });
+    script.addEventListener("error", onError, { once: true });
+    if (!existing) {
+      script.id = id;
+      script.src = src;
+      script.async = true;
+      document.head.appendChild(script);
+    }
+  });
+}
+
 function loadDaumPostcodeScript(): Promise<void> {
   if (typeof window === "undefined") {
     return Promise.reject(new Error("Daum postcode is only available in the browser."));
@@ -80,25 +110,7 @@ function loadDaumPostcodeScript(): Promise<void> {
     return postcodeScriptPromise;
   }
 
-  postcodeScriptPromise = new Promise<void>((resolve, reject) => {
-    const existingScript = document.getElementById(DAUM_POSTCODE_SCRIPT_ID) as HTMLScriptElement | null;
-
-    if (existingScript) {
-      existingScript.addEventListener("load", () => resolve(), { once: true });
-      existingScript.addEventListener("error", () => reject(new Error("Failed to load Daum postcode script.")), {
-        once: true,
-      });
-      return;
-    }
-
-    const script = document.createElement("script");
-    script.id = DAUM_POSTCODE_SCRIPT_ID;
-    script.src = DAUM_POSTCODE_SCRIPT_SRC;
-    script.async = true;
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error("Failed to load Daum postcode script."));
-    document.head.appendChild(script);
-  }).catch((error) => {
+  postcodeScriptPromise = loadAddressScript(DAUM_POSTCODE_SCRIPT_ID, DAUM_POSTCODE_SCRIPT_SRC).catch((error) => {
     postcodeScriptPromise = null;
     throw error;
   });
@@ -120,7 +132,9 @@ function initializeKakaoMapServices(): Promise<void> {
   }
 
   return new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("지도 서비스를 불러오지 못했습니다. 다시 시도해 주세요.")), 15_000);
     window.kakao?.maps?.load(() => {
+      clearTimeout(timer);
       if (window.kakao?.maps?.services?.Geocoder) {
         resolve();
         return;
@@ -148,34 +162,11 @@ function loadKakaoMapScript(): Promise<void> {
     return kakaoMapScriptPromise;
   }
 
-  kakaoMapScriptPromise = new Promise<void>((resolve, reject) => {
-    const initialize = () => {
-      void initializeKakaoMapServices().then(resolve).catch(reject);
-    };
-
-    const existingScript = document.getElementById(KAKAO_MAP_SCRIPT_ID) as HTMLScriptElement | null;
-
-    if (existingScript) {
-      if (window.kakao?.maps?.load) {
-        initialize();
-        return;
-      }
-
-      existingScript.addEventListener("load", initialize, { once: true });
-      existingScript.addEventListener("error", () => reject(new Error("Failed to load Kakao map script.")), {
-        once: true,
-      });
-      return;
-    }
-
-    const script = document.createElement("script");
-    script.id = KAKAO_MAP_SCRIPT_ID;
-    script.src = getKakaoMapScriptSrc();
-    script.async = true;
-    script.onload = initialize;
-    script.onerror = () => reject(new Error("Failed to load Kakao map script."));
-    document.head.appendChild(script);
-  }).catch((error) => {
+  kakaoMapScriptPromise = (
+    window.kakao?.maps?.load
+      ? initializeKakaoMapServices()
+      : loadAddressScript(KAKAO_MAP_SCRIPT_ID, getKakaoMapScriptSrc()).then(initializeKakaoMapServices)
+  ).catch((error) => {
     kakaoMapScriptPromise = null;
     throw error;
   });
@@ -264,7 +255,9 @@ export function useDaumPostcode() {
     const geocoder = new window.kakao.maps.services.Geocoder();
 
     return await new Promise<{ latitude: string; longitude: string }>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("주소 좌표를 찾지 못했습니다. 다시 시도해 주세요.")), 15_000);
       geocoder.addressSearch(address, (result, status) => {
+        clearTimeout(timer);
         if (status !== window.kakao?.maps?.services?.Status.OK || !result[0]) {
           reject(new Error("주소 좌표를 찾지 못했습니다."));
           return;

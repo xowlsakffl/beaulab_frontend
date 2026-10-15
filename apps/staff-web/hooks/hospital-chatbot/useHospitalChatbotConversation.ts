@@ -6,6 +6,7 @@ import { isApiSuccess } from "@beaulab/types";
 import { useGlobalAlert } from "@beaulab/ui-admin";
 import { api, isApiRequestCanceledError } from "@/lib/common/api";
 import { getSession } from "@/lib/common/auth/session";
+import { announceNotificationRead } from "@/lib/notification/view-read";
 import { useHospitalChatbotPermissions } from "./useHospitalChatbotPermissions";
 import { realtime } from "@/lib/common/realtime";
 import {
@@ -80,7 +81,7 @@ export function useHospitalChatbotConversation({
   React.useLayoutEffect(() => {
     onLoadedRef.current = onLoaded;
   }, [onLoaded]);
-  // 폴링 콜백이 매번 새 함수를 보지 않도록 최신 순번만 ref로 들고 있는다.
+  // 내 전송 응답의 최대 순번이 아니라 REST 조회가 확인한 순번이다.
   const lastSequenceRef = React.useRef(0);
   const messageLoadVersion = React.useRef(0);
   const initializing = React.useRef(true);
@@ -126,7 +127,6 @@ export function useHospitalChatbotConversation({
     }
     const merged = mergeMessages(messagesRef.current, incoming);
     messagesRef.current = merged;
-    lastSequenceRef.current = lastSequenceOf(merged);
     setMessages(merged);
   }, []);
 
@@ -151,8 +151,9 @@ export function useHospitalChatbotConversation({
 
         if (afterSequence === 0) setHasOlder(Boolean((response.meta as { has_older?: boolean } | null)?.has_older));
         const page = response.data.map(normalizeHospitalChatbotMessage);
-        acceptMessages(page);
         const nextSequence = lastSequenceOf(page);
+        lastSequenceRef.current = Math.max(lastSequenceRef.current, nextSequence);
+        acceptMessages(page);
         if (firstPage || response.data.length < 200 || nextSequence <= afterSequence) break;
         afterSequence = nextSequence;
       }
@@ -325,6 +326,7 @@ export function useHospitalChatbotConversation({
         );
         if (disposed || !isApiSuccess(response)) return;
         readSequence.current = sequence;
+        if (currentStaffId !== null) announceNotificationRead(String(currentStaffId));
         window.dispatchEvent(
           new CustomEvent("hospital-chatbot:read", {
             detail: { id: consultationId, count: response.data.unread_count },
@@ -348,7 +350,7 @@ export function useHospitalChatbotConversation({
       window.removeEventListener("focus", resume);
       document.removeEventListener("visibilitychange", resume);
     };
-  }, [consultationId, messages, loading, atBottom]);
+  }, [consultationId, messages, loading, atBottom, currentStaffId]);
 
   const send = React.useCallback(async () => {
     const content = draft.trim();
@@ -382,6 +384,7 @@ export function useHospitalChatbotConversation({
       setDraft("");
       scrollToLatest();
       acceptMessages([normalizeHospitalChatbotMessage(response.data)]);
+      void loadMessages().catch(ignoreRefreshFailure);
     } catch (error) {
       if (isApiRequestCanceledError(error)) return;
       showAlert({ variant: "error", title: "전송 실패", message: "메시지를 보내는 중 오류가 발생했습니다." });
@@ -389,7 +392,7 @@ export function useHospitalChatbotConversation({
       sendPending.current = false;
       setSending(false);
     }
-  }, [consultationId, draft, canSend, showAlert, acceptMessages, scrollToLatest]);
+  }, [consultationId, draft, canSend, showAlert, acceptMessages, scrollToLatest, loadMessages]);
 
   const runAction = React.useCallback(
     async (action: "claim" | "end") => {

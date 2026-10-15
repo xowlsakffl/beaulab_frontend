@@ -70,7 +70,7 @@ export function HospitalChatbotConsultationFilters({
       aria-label="상담 조건"
       className="absolute top-full right-0 z-40 w-[360px] max-w-[calc(100vw-32px)] space-y-4 rounded-lg border border-gray-200 bg-white p-4 shadow-lg"
     >
-      <div className="grid grid-cols-[72px_minmax(0,1fr)] items-center gap-3">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2">
         <span className={labelClass}>요청 기간</span>
         <DateRangeFilterDropdown
           label="요청 기간"
@@ -92,10 +92,10 @@ export function HospitalChatbotConsultationFilters({
       </div>
 
       <div className="flex flex-wrap justify-end gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={onReset}>
+        <Button type="button" variant="outline" size="filter" onClick={onReset}>
           초기화
         </Button>
-        <Button type="button" variant="brand" size="sm" onClick={onApply}>
+        <Button type="button" variant="brand" size="filter" onClick={onApply}>
           적용
         </Button>
       </div>
