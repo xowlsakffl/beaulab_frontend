@@ -47,6 +47,7 @@ type SignInFormProps = {
   signUpHref?: string;
   hideSocialButtons?: boolean;
   errorMessage?: string | null;
+  children?: React.ReactNode;
   onSubmit?: (values: SignInFormValues) => Promise<void> | void;
 };
 
@@ -61,6 +62,7 @@ export function SignInForm({
   forgotPasswordHref = "/reset-password",
   hideSocialButtons = false,
   errorMessage,
+  children,
   onSubmit,
 }: SignInFormProps) {
   const formId = useId();
@@ -169,6 +171,12 @@ export function SignInForm({
               </p>
             ) : null}
           </div>
+          {children}
+          <div>
+            <Button type="submit" variant="brand" className="w-full" size="auth" disabled={isSubmitting}>
+              {isSubmitting ? "로그인 중..." : submitText}
+            </Button>
+          </div>
           {forgotPasswordHref ? (
             <div className="-mt-2 flex items-center justify-end">
               <Link href={forgotPasswordHref} className="text-sm text-brand-500 hover:text-brand-600">
@@ -176,11 +184,6 @@ export function SignInForm({
               </Link>
             </div>
           ) : null}
-          <div>
-            <Button type="submit" variant="brand" className="w-full" size="auth" disabled={isSubmitting}>
-              {isSubmitting ? "로그인 중..." : submitText}
-            </Button>
-          </div>
         </div>
       </form>
     </AuthFormPanel>

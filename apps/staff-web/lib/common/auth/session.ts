@@ -4,11 +4,36 @@ import type { StaffSession } from "@beaulab/types";
 import { api } from "@/lib/common/api";
 import { invalidateListDataCache } from "@/lib/common/list-data-cache";
 import { invalidateRequestCaches } from "@/lib/common/request-cache";
+import {
+  isLoginChallenge,
+  isStaffLoginResponse,
+  securityError,
+  type LoginChallenge,
+  type StaffLoginResponse,
+} from "@/lib/account-staff/security";
 
 const staffSession = createWebSession(api, "staff");
 
-export async function login(payload: { nickname: string; password: string }) {
-  const session = await staffSession.login(payload);
+export async function login(
+  payload: { nickname: string; password: string },
+  onChallenge: (challenge: LoginChallenge) => Promise<StaffLoginResponse>,
+) {
+  let session;
+  try {
+    session = await staffSession.login(payload, async (data) => {
+      if (isLoginChallenge(data)) {
+        if (data.method !== "totp" || !/^[A-Za-z0-9_-]{43}$/.test(data.challenge_id))
+          throw new Error("지원하지 않는 인증 요청입니다. 다시 로그인해 주세요.");
+        const completed = await onChallenge(data);
+        if (!isStaffLoginResponse(completed)) throw new Error("로그인 인증을 완료하지 못했습니다.");
+        return completed;
+      }
+      if (!isStaffLoginResponse(data)) throw new Error("계정 정보를 확인하지 못했습니다.");
+      return data;
+    });
+  } catch (error) {
+    throw new Error(securityError(error));
+  }
   invalidateListDataCache();
   invalidateRequestCaches();
   return session;

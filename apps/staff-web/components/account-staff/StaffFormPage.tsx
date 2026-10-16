@@ -11,6 +11,7 @@ import {
   SpinnerBlock,
   InputField,
   Label,
+  Mail,
   Modal,
   ModalPanel,
   ModalHeader,
@@ -57,19 +58,24 @@ export function StaffFormPage({ id }: { id?: number }) {
   const [options, setOptions] = React.useState<StaffOptions | null>(null);
   const [originalRole, setOriginalRole] = React.useState<string | null>(null);
   const [loadError, setLoadError] = React.useState<string | null>(null);
-  const [error, setError] = React.useState<string | null>(null);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [saving, setSaving] = React.useState(false);
   const [pendingRole, setPendingRole] = React.useState<string | null>(null);
   const [pendingStatus, setPendingStatus] = React.useState<string | null>(null);
   const [statusSaving, setStatusSaving] = React.useState(false);
   const [statusError, setStatusError] = React.useState<string | null>(null);
+  const [invitation, setInvitation] = React.useState<Pick<
+    StaffRow,
+    "invitation_status" | "invitation_delivery_status" | "invitation_expires_at"
+  > | null>(null);
+  const [sending, setSending] = React.useState(false);
+  const invitationRequestRef = React.useRef(false);
+  const [invitationError, setInvitationError] = React.useState<string | null>(null);
   const statusRequestRef = React.useRef(false);
-  const busy = saving || statusSaving;
+  const busy = saving || statusSaving || sending;
   const auth = getSession()?.auth;
   const canManage = hasPermission(auth, MANAGE_PERMISSIONS);
   const canSave = hasPermission(auth, id ? "beaulab.staff.update" : "beaulab.staff.create") && (!!id || canManage);
-  const errorRef = React.useRef<HTMLDivElement>(null);
   const permissionErrorRef = React.useRef<HTMLParagraphElement>(null);
   const permissionError = Object.entries(errors).find(([key, message]) => isPermissionField(key) && message)?.[1];
   React.useEffect(() => {
@@ -86,6 +92,7 @@ export function StaffFormPage({ id }: { id?: number }) {
         if (response && isApiSuccess(response)) {
           setForm(staffFormFromRow(response.data));
           setOriginalRole(response.data.role);
+          setInvitation(response.data);
         } else
           setForm({
             ...EMPTY_STAFF_FORM,
@@ -99,10 +106,10 @@ export function StaffFormPage({ id }: { id?: number }) {
     return () => controller.abort();
   }, [id]);
   React.useEffect(() => {
-    const target = error ? errorRef.current : permissionError ? permissionErrorRef.current : null;
+    const target = permissionError ? permissionErrorRef.current : null;
     target?.scrollIntoView({ block: "center", behavior: "smooth" });
     target?.focus({ preventScroll: true });
-  }, [error, permissionError]);
+  }, [permissionError]);
   const change = <K extends keyof StaffForm>(key: K, value: StaffForm[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
     setErrors((prev) =>
@@ -128,7 +135,6 @@ export function StaffFormPage({ id }: { id?: number }) {
       return;
     }
     setSaving(true);
-    setError(null);
     try {
       const payload = staffPayload(form, !!id, canManage);
       const response = id
@@ -138,25 +144,56 @@ export function StaffFormPage({ id }: { id?: number }) {
         const details = response.error.details as { errors?: Record<string, string[]> } | undefined;
         const fields = Object.fromEntries(Object.entries(details?.errors ?? {}).map(([key, value]) => [key, value[0]]));
         setErrors(fields);
-        setError(
-          Object.keys(fields).length
-            ? (Object.entries(fields).find(([key]) => !isPermissionField(key))?.[1] ?? null)
-            : response.error.message,
-        );
+        const unplacedError = Object.entries(fields).find(([key]) => !isPermissionField(key) && !(key in form))?.[1];
+        if (!Object.keys(fields).length || unplacedError)
+          showAlert({ variant: "error", title: "직원 저장 실패", message: unplacedError ?? response.error.message });
         return;
       }
       showAlert({
         variant: "success",
-        title: id ? "직원 수정 완료" : "직원 등록 완료",
-        message: "직원 정보를 저장했습니다.",
+        title: id ? "직원 수정 완료" : "초대 메일 발송 요청",
+        message: id ? "직원 정보를 저장했습니다." : "직원 정보를 저장하고 초대 메일 발송을 요청했습니다.",
       });
       const target = new URL(returnTo, window.location.origin);
       target.searchParams.set("highlight", String(response.data.id));
       router.push(`${target.pathname}${target.search}`);
     } catch (e) {
-      setError(staffError(e));
+      showAlert({ variant: "error", title: "직원 저장 실패", message: staffError(e) });
     } finally {
       setSaving(false);
+    }
+  }
+  async function sendInvitation() {
+    if (!id || !canSave || !canManage || busy || invitationRequestRef.current) return;
+    invitationRequestRef.current = true;
+    setSending(true);
+    setInvitationError(null);
+    let accepted = false;
+    try {
+      const response = await api.post<{ completed: true }>(`/staffs/${id}/invitation`, {});
+      if (!response.success) throw new Error(response.error.message);
+      if (!response.data.completed) throw new Error("발송 요청 결과를 확인하지 못했습니다.");
+      accepted = true;
+      showAlert({
+        variant: "success",
+        title: "초대 메일 발송 요청",
+        message: "저장된 이메일 주소로 초대 메일 발송을 요청했습니다.",
+      });
+      const detail = await api.get<StaffRow>(`/staffs/${id}`);
+      if (detail.success) setInvitation(detail.data);
+      else
+        setInvitationError(
+          "발송 요청은 접수되었지만 상태를 갱신하지 못했습니다. 다시 발송하기 전에 새로고침해 주세요.",
+        );
+    } catch (failure) {
+      setInvitationError(
+        accepted
+          ? "발송 요청은 접수되었지만 상태를 갱신하지 못했습니다. 다시 발송하기 전에 새로고침해 주세요."
+          : staffError(failure),
+      );
+    } finally {
+      invitationRequestRef.current = false;
+      setSending(false);
     }
   }
   async function changeStatus() {
@@ -225,18 +262,13 @@ export function StaffFormPage({ id }: { id?: number }) {
     ["nickname", "직원 ID", !id],
     ["password", id ? "새 비밀번호" : "비밀번호", !id],
     ["password_confirmation", "비밀번호 확인", !id],
-    ["phone", "전화번호", true],
-    ["email", "이메일", false],
+    ["phone", "전화번호", false],
+    ["email", "이메일", true],
     ["department", "부서", false],
     ["job_title", "직급", false],
   ] as const;
   return (
     <form id="staff-form" autoComplete="off" onSubmit={(event) => void save(event)} className="min-w-0 space-y-4">
-      {error && (
-        <div ref={errorRef} tabIndex={-1} role="alert" className="text-sm text-error-500">
-          {error}
-        </div>
-      )}
       <Card as="section" className="min-w-0 rounded-xl p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
           <h2 className="text-sm font-bold text-gray-900">기본정보</h2>
@@ -252,52 +284,82 @@ export function StaffFormPage({ id }: { id?: number }) {
             />
           )}
         </div>
+        {!id && (
+          <p className="mb-4 text-xs leading-5 text-gray-500">
+            생성 시 입력한 이메일로 계정 초대 링크를 보냅니다. 직원이 직접 비밀번호를 설정하며, 2단계 인증 사용 시 인증
+            앱도 등록합니다.
+          </p>
+        )}
         <div className="grid min-w-0 grid-cols-4 gap-x-6 gap-y-3">
-          {fields.map(([key, label, required]) => (
-            <div key={key} className="grid min-w-0 grid-cols-[5.5rem_minmax(0,1fr)] items-start gap-3">
-              <Label
-                htmlFor={key === "nickname" && id ? undefined : `staff-${key}`}
-                className="mb-0 pt-1.5 text-xs font-semibold text-gray-500"
-              >
-                <span id={`staff-${key}-label`}>{label}</span>
-                {required && <span className="ml-0.5 text-brand-500">*</span>}
-              </Label>
-              <div className="min-w-0">
-                {key === "nickname" && id ? (
-                  <p
-                    id="staff-nickname"
-                    aria-labelledby="staff-nickname-label"
-                    className="flex min-h-8 items-center text-[13px] leading-5 break-all text-gray-800"
-                  >
-                    {form.nickname}
-                  </p>
-                ) : (
-                  <InputField
-                    id={`staff-${key}`}
-                    name={key}
-                    type={
-                      key.startsWith("password")
-                        ? "password"
-                        : key === "email"
-                          ? "email"
-                          : key === "phone"
-                            ? "tel"
-                            : "text"
-                    }
-                    autoComplete={key.startsWith("password") ? "new-password" : "off"}
-                    placeholder={id && key.startsWith("password") ? "변경 시 입력" : undefined}
-                    value={form[key]}
-                    disabled={!canSave || busy}
-                    maxLength={key.startsWith("password") ? 72 : 100}
-                    error={!!errors[key]}
-                    hint={errors[key]}
-                    onChange={(e) => change(key, e.target.value)}
-                  />
-                )}
+          {fields
+            .filter(([key]) => !!id || !key.startsWith("password"))
+            .map(([key, label, required]) => (
+              <div key={key} className="grid min-w-0 grid-cols-[5.5rem_minmax(0,1fr)] items-start gap-3">
+                <Label
+                  htmlFor={key === "nickname" && id ? undefined : `staff-${key}`}
+                  className="mb-0 pt-1.5 text-xs font-semibold text-gray-500"
+                >
+                  <span id={`staff-${key}-label`}>{label}</span>
+                  {required && <span className="ml-0.5 text-brand-500">*</span>}
+                </Label>
+                <div className="min-w-0">
+                  {key === "nickname" && id ? (
+                    <p
+                      id="staff-nickname"
+                      aria-labelledby="staff-nickname-label"
+                      className="flex min-h-8 items-center text-[13px] leading-5 break-all text-gray-800"
+                    >
+                      {form.nickname}
+                    </p>
+                  ) : (
+                    <InputField
+                      id={`staff-${key}`}
+                      name={key}
+                      type={
+                        key.startsWith("password")
+                          ? "password"
+                          : key === "email"
+                            ? "email"
+                            : key === "phone"
+                              ? "tel"
+                              : "text"
+                      }
+                      autoComplete={key.startsWith("password") ? "new-password" : "off"}
+                      placeholder={id && key.startsWith("password") ? "변경 시 입력" : undefined}
+                      value={form[key]}
+                      aria-required={required}
+                      disabled={!canSave || busy}
+                      maxLength={key.startsWith("password") ? 72 : 100}
+                      error={!!errors[key]}
+                      hint={errors[key]}
+                      onChange={(e) => change(key, e.target.value)}
+                    />
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
         </div>
+        {id && invitation?.invitation_status === "pending" && (
+          <div className="mt-4 flex flex-col items-end gap-2">
+            {canSave && canManage && (
+              <Button
+                type="button"
+                variant="outline"
+                size="filter"
+                disabled={busy}
+                onClick={() => void sendInvitation()}
+              >
+                <Mail className="size-3.5" />
+                {sending ? "발송 요청 중..." : "초대 메일 재전송"}
+              </Button>
+            )}
+            {invitationError && (
+              <p role="alert" className="text-xs text-error-500">
+                {invitationError}
+              </p>
+            )}
+          </div>
+        )}
       </Card>
       <Card as="section" className="min-w-0 rounded-xl p-0">
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">

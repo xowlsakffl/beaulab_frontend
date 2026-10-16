@@ -225,7 +225,9 @@ export function createClient(options: CreateClientOptions) {
       }
       const expires = res.headers.get("X-Session-Expires-At");
       const idleExpires = res.headers.get("X-Session-Idle-Expires-At");
-      if (expires && idleExpires) {
+      // 미인증 절차의 응답 헤더는 세션으로 취급하지 않는다. 로그인 완료 시 세션 어댑터가 설정한다.
+      const preAuth = /^\/auth\/(?:login|two-factor|recovery|invitation\/[^/]+|enrollment\/complete)$/.test(path);
+      if (expires && idleExpires && !preAuth) {
         setSessionTiming(actor, { expires_at: Number(expires), idle_expires_at: Number(idleExpires) });
       }
 

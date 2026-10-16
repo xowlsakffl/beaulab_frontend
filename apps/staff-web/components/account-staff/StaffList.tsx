@@ -142,6 +142,21 @@ export function StaffList() {
           );
         if (key === "created_at" || key === "updated_at")
           return <span className="whitespace-nowrap">{staffDate(row[key])}</span>;
+        if (key === "email")
+          return (
+            <div className="space-y-1 break-all">
+              <span>{row.email || "-"}</span>
+              {row.invitation_status === "pending" && (
+                <p
+                  className={
+                    row.invitation_delivery_status === "failed" ? "text-xs text-error-500" : "text-xs text-gray-500"
+                  }
+                >
+                  {row.invitation_delivery_status === "failed" ? "초대 메일 발송 실패" : "초대 수락 대기"}
+                </p>
+              )}
+            </div>
+          );
         return <span className="break-words">{row[key] || "-"}</span>;
       },
     })),

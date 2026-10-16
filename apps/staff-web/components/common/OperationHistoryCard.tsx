@@ -136,7 +136,7 @@ export function OperationHistoryCard({
         </p>
       ) : null}
       <div
-        className={`max-h-64 overflow-y-auto ${hasHistories ? "border-t border-gray-200" : ""} ${loading && hasHistories ? "pointer-events-none opacity-60" : ""}`}
+        className={`max-h-64 overflow-y-auto ${loading && hasHistories ? "pointer-events-none opacity-60" : ""}`}
         aria-busy={loading}
       >
         <DataTable

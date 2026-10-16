@@ -18,11 +18,15 @@ type ProfileResponse<A extends ActorType> = {
   auth?: Partial<ActorAuthorization>;
 };
 
+export type WebLoginResponse<A extends ActorType> = Partial<Record<A, ActorSessionMap[A]["profile"]>> &
+  Omit<ProfileResponse<A>, "profile"> & { session: SessionTiming };
+
 export function getWebSessionRevision(actor: ActorType): number {
   return sessionStorage.revision(actor);
 }
 
 export function createWebSession<A extends ActorType>(client: Client, actor: A) {
+  type LoginResponse = WebLoginResponse<A>;
   let pending: { revision: number; promise: Promise<ActorSessionMap[A] | null> } | null = null;
   let authChange: Promise<unknown> | null = null;
   function changeAuth<T>(action: () => Promise<T>): Promise<T> {
@@ -77,19 +81,24 @@ export function createWebSession<A extends ActorType>(client: Client, actor: A) 
       }
       return pending.promise;
     },
-    async login(credentials: { nickname?: string; email?: string; password: string }): Promise<ActorSessionMap[A]> {
+    async login(
+      credentials: { nickname?: string; email?: string; password: string },
+      continueLogin?: (data: unknown) => Promise<LoginResponse>,
+    ): Promise<ActorSessionMap[A]> {
       return changeAuth(async () => {
-        type LoginResponse = Partial<Record<A, ActorSessionMap[A]["profile"]>> &
-          Omit<ProfileResponse<A>, "profile"> & { session: SessionTiming };
+        const revision = sessionStorage.revision(actor);
         const response = await client.post<LoginResponse>("/auth/login", credentials, undefined, {
           skipUnauthorizedHandler: true,
         });
         if (!response.success || !response.data) throw response;
-        const profile = response.data[actor];
+        const data = continueLogin ? await continueLogin(response.data) : response.data;
+        if (sessionStorage.revision(actor) !== revision)
+          throw new Error("로그인 상태가 변경되었습니다. 다시 시도해 주세요.");
+        const profile = data[actor];
         if (!profile) throw new Error("계정 정보를 확인하지 못했습니다.");
         sessionStorage.clear(actor);
-        setSessionTiming(actor, response.data.session);
-        const session = save({ ...response.data, profile });
+        setSessionTiming(actor, data.session);
+        const session = save({ ...data, profile });
         broadcastAuthChange(actor);
         return session;
       });

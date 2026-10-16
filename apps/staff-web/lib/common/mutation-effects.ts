@@ -87,6 +87,9 @@ export function getMutationEffects(path: string): MutationEffects {
   const resource = pathname.split("/").filter(Boolean)[0];
   if (resource === "profile") return { scopes: ["staffs"], navigationBadges: false };
   if (resource === "password") return { scopes: [], navigationBadges: false };
+  if (resource === "security") return { scopes: ["staffs"], navigationBadges: false };
+  if (resource === "developer-tools") return { scopes: [], navigationBadges: false };
+  if (resource === "app-versions") return { scopes: ["app-versions"], navigationBadges: false };
   if (resource === "notifications") return { scopes: ["notifications"], navigationBadges: false };
   if (/^\/hospital-chatbot\/consultations\/[^/]+\/read$/.test(pathname))
     return { scopes: ["notifications"], navigationBadges: false };

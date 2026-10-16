@@ -6,10 +6,12 @@ import { useTableHeaderFollow } from "../../tables/useTableHeaderFollow";
 interface TableProps extends React.TableHTMLAttributes<HTMLTableElement> {
   children: ReactNode;
   stickyHeader?: boolean;
+  lastRowBorder?: boolean;
 }
 
 interface TableHeaderProps extends React.HTMLAttributes<HTMLTableSectionElement> {
   children: ReactNode;
+  topBorder?: boolean;
 }
 
 interface TableBodyProps extends React.HTMLAttributes<HTMLTableSectionElement> {
@@ -26,13 +28,13 @@ interface TableCellProps
   isHeader?: boolean;
 }
 
-const Table: React.FC<TableProps> = ({ children, className, stickyHeader = false, ...props }) => {
+const Table: React.FC<TableProps> = ({ children, className, stickyHeader = false, lastRowBorder = true, ...props }) => {
   const ref = React.useRef<HTMLTableElement>(null);
   useTableHeaderFollow(ref, stickyHeader);
   return (
     <table
       ref={ref}
-      className={`isolate min-w-full [&>tbody>tr:last-child>td]:border-b [&>tbody>tr:last-child>td]:border-gray-200 ${className ?? ""}`}
+      className={`isolate min-w-full ${lastRowBorder ? "[&>tbody>tr:last-child>td]:border-b [&>tbody>tr:last-child>td]:border-gray-200" : ""} ${className ?? ""}`}
       {...props}
     >
       {children}
@@ -40,11 +42,11 @@ const Table: React.FC<TableProps> = ({ children, className, stickyHeader = false
   );
 };
 
-const TableHeader: React.FC<TableHeaderProps> = ({ children, className, ...props }) => {
+const TableHeader: React.FC<TableHeaderProps> = ({ children, className, topBorder = false, ...props }) => {
   return (
     <thead
       {...props}
-      className={`relative z-20 border-b-0 bg-white text-xs after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-gray-200 after:content-[''] ${className ?? ""}`}
+      className={`relative z-20 border-b-0 bg-white text-xs after:pointer-events-none after:absolute after:inset-x-0 after:content-[''] [&>tr>th]:h-10 [&>tr>th]:py-1 ${topBorder ? "after:inset-y-0 after:border-y after:border-gray-200" : "after:bottom-0 after:h-px after:bg-gray-200"} ${className ?? ""}`}
       style={{ ...props.style, transform: "translateY(var(--table-header-offset, 0px))" }}
     >
       {children}

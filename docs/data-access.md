@@ -12,6 +12,10 @@
 
 로그인·로그아웃·세션 교체마다 actor 세대를 바꿉니다. 이전 세대의 프로필·401·CSRF·다운로드·실시간 응답이 새 계정 상태를 지우거나 복구하지 않게 합니다. 로그인·로그아웃 변경 작업도 어댑터 안에서 순서를 관리합니다.
 
+직원 `/auth/login` 입력은 `nickname,password`를 유지합니다. `two_factor_required:true` 응답은 로그인 완료가 아니며 `challenge_id,expires_at,method:totp,recovery_available`을 메모리의 화면 상태로만 보관합니다. `/auth/two-factor`에 `challenge_id,code`를 보내 정상 로그인 응답을 받은 뒤에만 공유 세션 어댑터가 프로필·세션 시각을 설정합니다. 취소·화면 이탈은 대기 중인 로그인 절차를 거절합니다. 비밀번호·challenge·등록 키·복구 코드를 URL·브라우저 저장소·로그에 남기지 않습니다.
+
+`/auth/recovery`는 `challenge_id,recovery_code`로 재등록을 시작할 뿐 세션을 만들지 않습니다. 초대·메일 재등록은 `/staff-invitation#token=...`에서 fragment를 읽은 즉시 주소창에서 제거하고 `/auth/invitation/inspect`와 `/auth/invitation/start`의 POST 본문으로만 전달합니다. 재등록은 현재 비밀번호를 사용하며 비밀번호 재설정이 아닙니다. `/auth/enrollment/complete` 성공도 자동 로그인하지 않습니다.
+
 로그아웃 통신 실패를 성공으로 처리하지 않습니다. 인증 변경 후 이전 계정의 목록·옵션 캐시를 폐기하고 다른 탭에도 알립니다. 브라우저 쿠키를 서버 간 요청에 임의 복사하지 않습니다.
 
 ## 오류와 재시도

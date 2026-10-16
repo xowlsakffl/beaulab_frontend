@@ -303,7 +303,6 @@ export function HospitalWalletsDataTable({
 
   return (
     <DataTable
-      headerClassName="border-b border-gray-200"
       tableClassName="w-[1120px] min-w-[1120px] table-fixed"
       columns={columns}
       rows={rows}

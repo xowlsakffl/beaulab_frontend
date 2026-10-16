@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { FormNoticeList } from "@/components/common/FormNoticeList";
 import type { CategorySelectorItem, CategorySelectorLoadParams } from "@beaulab/ui-admin";
 import {
   Card,
@@ -274,10 +275,13 @@ export function CategoryDoctorPickerCard({
         </div>
       )}
       {loadError ? <p className="mt-2 text-xs text-error-500">{loadError}</p> : null}
-      <div className="mt-4 rounded-xl bg-gray-50 px-3 py-3 text-xs leading-5 text-gray-600">
-        * 이벤트 접수는 병의원 기준 3시간 정도 소요될 수 있습니다.
-        <br />* 이벤트명 및 지정한 카테고리를 등록 후 검수 단계에서 운영자에 의해 변경될 수 있습니다.
-      </div>
+      <FormNoticeList
+        className="mt-4"
+        items={[
+          "이벤트 접수는 병의원 기준 3시간 정도 소요될 수 있습니다.",
+          "이벤트명 및 지정한 카테고리는 등록 후 검수 단계에서 운영자에 의해 변경될 수 있습니다.",
+        ]}
+      />
     </Card>
   );
 }

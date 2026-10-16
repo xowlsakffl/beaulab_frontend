@@ -29,16 +29,22 @@ export function HospitalVerifiedAccountContactEditCard({
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
-            variant="brand"
-            size="sm"
+            variant="outline"
+            size="filter"
             disabled={!onOpenAccountInvitation}
             onClick={onOpenAccountInvitation}
           >
-            <Mail className="size-4" />
+            <Mail className="size-3.5" />
             계정 생성 이메일
           </Button>
-          <Button type="button" variant="brand" size="sm" disabled={!onOpenPasswordReset} onClick={onOpenPasswordReset}>
-            <Send className="size-4" />
+          <Button
+            type="button"
+            variant="outline"
+            size="filter"
+            disabled={!onOpenPasswordReset}
+            onClick={onOpenPasswordReset}
+          >
+            <Send className="size-3.5" />
             비밀번호 재설정 링크
           </Button>
         </div>

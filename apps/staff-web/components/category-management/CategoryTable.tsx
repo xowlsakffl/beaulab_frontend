@@ -185,49 +185,51 @@ export function CategoryTable({
   ];
 
   return (
-    <DataTable
-      variant="embedded"
-      stickyHeader
-      hideFooterSummary
-      columns={columns}
-      rows={rows}
-      getRowKey={(row) => row.id}
-      tableClassName="w-full table-fixed"
-      emptyText={emptyText}
-      emptyTextClassName="text-xs"
-      onRowClick={
-        hierarchical
-          ? (row) => {
-              if (!saving) onSelect(row);
+    <div className="-mb-px">
+      <DataTable
+        variant="embedded"
+        stickyHeader
+        hideFooterSummary
+        columns={columns}
+        rows={rows}
+        getRowKey={(row) => row.id}
+        tableClassName="w-full table-fixed"
+        emptyText={emptyText}
+        emptyTextClassName="text-xs"
+        onRowClick={
+          hierarchical
+            ? (row) => {
+                if (!saving) onSelect(row);
+              }
+            : undefined
+        }
+        getRowClassName={(row) =>
+          [
+            "transition-colors duration-500 motion-reduce:transition-none hover:bg-gray-50",
+            row.id === highlightedId
+              ? "bg-emerald-50/90 hover:bg-emerald-50/90"
+              : row.id === selectedId
+                ? "bg-brand-50 hover:bg-brand-50"
+                : "",
+            dropId === row.id ? tableDropIndicatorClassName("before") : "",
+          ].join(" ")
+        }
+        getRowProps={(row) => ({
+          onDragOver: (event) => {
+            const source = rows.find((item) => item.id === dragId.current);
+            if (!saving && source && source.parent_id === row.parent_id && source.group_code === row.group_code) {
+              event.preventDefault();
+              setDropId(row.id);
             }
-          : undefined
-      }
-      getRowClassName={(row) =>
-        [
-          "transition-colors duration-500 motion-reduce:transition-none hover:bg-gray-50",
-          row.id === highlightedId
-            ? "bg-emerald-50/90 hover:bg-emerald-50/90"
-            : row.id === selectedId
-              ? "bg-brand-50 hover:bg-brand-50"
-              : "",
-          dropId === row.id ? tableDropIndicatorClassName("before") : "",
-        ].join(" ")
-      }
-      getRowProps={(row) => ({
-        onDragOver: (event) => {
-          const source = rows.find((item) => item.id === dragId.current);
-          if (!saving && source && source.parent_id === row.parent_id && source.group_code === row.group_code) {
+          },
+          onDrop: (event) => {
             event.preventDefault();
-            setDropId(row.id);
-          }
-        },
-        onDrop: (event) => {
-          event.preventDefault();
-          if (!saving && dragId.current) onReorder(rows, dragId.current, row.id);
-          dragId.current = null;
-          setDropId(null);
-        },
-      })}
-    />
+            if (!saving && dragId.current) onReorder(rows, dragId.current, row.id);
+            dragId.current = null;
+            setDropId(null);
+          },
+        })}
+      />
+    </div>
   );
 }

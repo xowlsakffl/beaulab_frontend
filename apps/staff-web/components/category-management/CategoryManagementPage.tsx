@@ -311,7 +311,11 @@ function CategoryBoard({ section, onBusyChange }: { section: CategorySection; on
   };
   return (
     <div className="@container/category-board min-w-0 rounded-lg border border-gray-200 bg-white" aria-busy={saving}>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 py-4">
+      <div
+        className={`flex flex-wrap items-center justify-between gap-3 px-5 py-4 ${
+          !state || error || (!section.flat && !query.trim()) ? "border-b border-gray-200" : ""
+        }`}
+      >
         <div className="min-w-0">
           <h3 className="flex min-h-10 items-center gap-2 text-sm font-bold text-gray-900">
             {section.label}
@@ -383,7 +387,7 @@ function CategoryBoard({ section, onBusyChange }: { section: CategorySection; on
               return (
                 <section key={level} className="min-w-0">
                   {!section.flat && (
-                    <header className="flex min-h-12 items-center justify-between border-b border-gray-200 px-3 py-2">
+                    <header className="flex min-h-12 items-center justify-between px-3 py-2">
                       <h3 className="text-xs font-medium text-gray-700">
                         {["대분류", "중분류", "소분류"][level]}{" "}
                         <span className="ml-1 font-normal text-gray-400">{siblings.length}</span>

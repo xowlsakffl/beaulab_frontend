@@ -39,8 +39,8 @@ export function DataTableSortHeader({
       onClick={onClick}
       className={cn(
         className,
-        indicator === "triangles" && "h-7 w-full justify-between gap-2 text-left font-semibold",
-        "hover:bg-transparent hover:text-inherit",
+        indicator === "triangles" && "w-full justify-between gap-2 text-left font-semibold",
+        "h-7 py-0 hover:bg-transparent hover:text-inherit",
       )}
     >
       {labelClassName ? <span className={labelClassName}>{label}</span> : label}

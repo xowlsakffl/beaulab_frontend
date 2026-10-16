@@ -46,13 +46,16 @@ export function validateStaffForm(form: StaffForm, editing: boolean): Record<str
   if (!form.name.trim()) errors.name = "이름을 입력해 주세요.";
   if (!editing && !/^[a-zA-Z0-9_.-]{3,50}$/.test(form.nickname))
     errors.nickname = "아이디는 영문·숫자·밑줄·점·하이픈으로 3~50자 입력해 주세요.";
-  if (!/^0\d{8,10}$/.test(form.phone.replace(/\D/g, ""))) errors.phone = "전화번호를 확인해 주세요.";
-  if (!editing || form.password) {
+  const phone = form.phone.replace(/[\s()-]/g, "");
+  if (phone && !/^0\d{8,10}$/.test(phone)) errors.phone = "전화번호를 확인해 주세요.";
+  if (editing && (form.password || form.password_confirmation)) {
     const passwordError = staffPasswordError(form.password);
     if (passwordError) errors.password = passwordError;
     if (form.password !== form.password_confirmation) errors.password_confirmation = "비밀번호가 일치하지 않습니다.";
   }
-  if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) errors.email = "이메일을 확인해 주세요.";
+  const email = form.email.trim();
+  if (!email) errors.email = "이메일을 입력해 주세요.";
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = "이메일을 확인해 주세요.";
   return errors;
 }
 export function staffPasswordError(password: string): string | null {
@@ -65,10 +68,10 @@ export function staffPayload(form: StaffForm, editing: boolean, canManage: boole
     name: form.name.trim(),
     department: form.department.trim() || null,
     job_title: form.job_title.trim() || null,
-    phone: form.phone.replace(/\D/g, ""),
-    email: form.email.trim() || null,
+    phone: form.phone.replace(/[\s()-]/g, "") || null,
+    email: form.email.trim(),
     role: form.role,
-    ...(form.password ? { password: form.password, password_confirmation: form.password_confirmation } : {}),
+    ...(editing && form.password ? { password: form.password, password_confirmation: form.password_confirmation } : {}),
   };
   return editing
     ? {

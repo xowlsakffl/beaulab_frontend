@@ -21,6 +21,7 @@ import { formatKoreaDateTime } from "@/lib/common/date-time";
 import { profileFieldErrors, type MyProfileResponse, type MyStaffProfile } from "@/lib/account-staff/profile";
 import { staffError } from "@/lib/account-staff/api";
 import { ProfilePasswordModal } from "@/components/account-staff/ProfilePasswordModal";
+import { ProfileSecuritySection } from "@/components/account-staff/ProfileSecuritySection";
 import { NotificationSettingsModal } from "@/components/notification/NotificationSettingsModal";
 import { useStaffNotifications } from "@/components/notification/NotificationProvider";
 import { ListBoard } from "@/components/common/ListBoard";
@@ -99,7 +100,7 @@ export default function ProfilePageClient() {
     const nextErrors: Record<string, string> = {};
     if (!name) nextErrors.name = "이름을 입력해 주세요.";
     else if (name.length > 100) nextErrors.name = "이름은 100자 이내로 입력해 주세요.";
-    if (phone !== (profile.phone ?? "") && !/^0[0-9]{8,10}$/.test(phone))
+    if (phone !== (profile.phone ?? "") && phone && !/^0[0-9]{8,10}$/.test(phone))
       nextErrors.phone = "전화번호를 확인해 주세요.";
     setErrors(nextErrors);
     setSaveError(null);
@@ -117,7 +118,7 @@ export default function ProfilePageClient() {
       const response = await api.patch<{ profile: MyStaffProfile }>("/profile", {
         version: profile.version,
         ...(name !== profile.name ? { name } : {}),
-        ...(phone !== (profile.phone ?? "") ? { phone } : {}),
+        ...(phone !== (profile.phone ?? "") ? { phone: phone || null } : {}),
       });
       if (!isApiSuccess(response)) {
         if (mounted.current) {
@@ -148,13 +149,13 @@ export default function ProfilePageClient() {
 
   if (loading)
     return (
-      <ListBoard>
+      <ListBoard className="mx-auto w-full max-w-4xl">
         <SpinnerBlock className="min-h-[40vh]" label="내 정보 불러오는 중" />
       </ListBoard>
     );
   if (loadError || !profile)
     return (
-      <ListBoard className="flex min-h-[40vh] flex-col items-center justify-center gap-4">
+      <ListBoard className="mx-auto flex min-h-[40vh] w-full max-w-4xl flex-col items-center justify-center gap-4">
         <p role="alert" className="text-sm text-error-500">
           {loadError ?? "내 정보를 불러오지 못했습니다."}
         </p>
@@ -179,7 +180,7 @@ export default function ProfilePageClient() {
       .slice(0, 2) || "?";
 
   return (
-    <ListBoard>
+    <ListBoard className="mx-auto w-full max-w-4xl">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200 px-5 py-5">
         <div className="flex min-w-0 items-center gap-3">
           <span
@@ -316,6 +317,7 @@ export default function ProfilePageClient() {
               </Button>
             </div>
           )}
+          <ProfileSecuritySection />
           <div className="flex items-center justify-between gap-4 py-4">
             <span className="flex items-center gap-3 text-sm text-gray-700">
               <Bell className="size-4 text-brand-500" aria-hidden />
@@ -354,7 +356,7 @@ function ProfileField({ label, htmlFor, children }: { label: string; htmlFor?: s
       {htmlFor ? (
         children
       ) : (
-        <p className="flex min-h-8 items-center text-sm break-words text-gray-800">{children || "-"}</p>
+        <p className="min-h-8 py-1 text-sm leading-6 break-words text-gray-800">{children || "-"}</p>
       )}
     </div>
   );

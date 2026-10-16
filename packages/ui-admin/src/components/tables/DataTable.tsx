@@ -61,7 +61,7 @@ type DataTableProps<T> = {
 
 const DEFAULT_HEADER_CELL = "px-3 text-left";
 const HEADER_CELL_STYLE =
-  "border-r border-gray-200 bg-white py-2 align-middle font-semibold text-theme-xs text-gray-600 last:border-r-0";
+  "h-10 border-r border-gray-200 bg-white py-1 align-middle font-semibold text-theme-xs text-gray-600 last:border-r-0";
 const BODY_CELL_STYLE = "border-r border-gray-100 py-3 align-middle last:border-r-0";
 
 function idColumnSpacing(key: string) {
@@ -267,6 +267,8 @@ export function DataTable<T>({
     fillHeight && (Boolean(error) || rows.length === 0 || (loading && loadingVariant === "spinner"));
   const shouldShowFooter =
     Boolean(meta) || footerLeft !== undefined || footerCenter !== undefined || footerRight !== undefined;
+  const showHeader = !hideHeaderWhenEmpty || rows.length > 0;
+  const hasHeading = Boolean(title || description || rightActions);
   const handlePageChange = onGoPage ?? (() => undefined);
   const scrollContainerRef = React.useRef<HTMLDivElement | null>(null);
   const onRowClickRef = React.useRef(onRowClick);
@@ -337,24 +339,38 @@ export function DataTable<T>({
   return (
     <div
       data-slot="data-table"
+      data-variant={variant}
+      data-has-header={showHeader}
+      data-has-preamble={Boolean(toolbar) || hasHeading}
+      data-has-footer={shouldShowFooter}
       className={cn(
         "@container/data-table relative overflow-hidden bg-white",
         fillHeight && "flex min-h-0 flex-1 flex-col",
-        variant === "card" ? "rounded-lg border border-gray-200" : "rounded-b-lg",
+        variant === "card" ? "rounded-lg border-x border-b border-gray-200" : "rounded-b-lg",
+        variant === "card" && (Boolean(toolbar) || hasHeading || !showHeader) && "border-t",
       )}
     >
-      {toolbar && <div className="border-b border-gray-200 px-4 py-4">{toolbar}</div>}
-      {(title || description || rightActions) && (
+      {toolbar && (
         <div
+          data-slot="data-table-toolbar"
+          className={cn("px-4 py-4", (hasHeading || !showHeader) && "border-b border-gray-200")}
+        >
+          {toolbar}
+        </div>
+      )}
+      {hasHeading && (
+        <div
+          data-slot="data-table-heading"
           className={cn(
-            "flex items-center justify-between gap-3 border-b border-gray-200 px-4 py-4 sm:px-4",
+            "flex items-center justify-between gap-3 px-4 py-4 sm:px-4",
+            !showHeader && "border-b border-gray-200",
             headerClassName,
           )}
         >
           <div className="flex shrink-0 items-center gap-3">
             {title || description ? (
               <div>
-                {title ? <h3 className="text-base font-semibold text-gray-800">{title}</h3> : null}
+                {title ? <h3 className="text-sm font-bold text-gray-900">{title}</h3> : null}
                 {description ? <p className="mt-1 text-theme-xs text-gray-500">{description}</p> : null}
               </div>
             ) : null}
@@ -364,18 +380,20 @@ export function DataTable<T>({
         </div>
       )}
 
-      <div className={cn("relative", fillHeight && "flex min-h-0 flex-1 flex-col")}>
+      <div data-slot="data-table-content" className={cn("relative", fillHeight && "flex min-h-0 flex-1 flex-col")}>
         <div
           ref={scrollContainerRef}
           className={cn("max-w-full overflow-x-auto", fillHeight && "flex min-h-0 flex-1 flex-col")}
           style={{ WebkitOverflowScrolling: "touch" }}
         >
           <Table
+            data-slot="data-table-grid"
             className={cn(tableClassName ?? "w-max min-w-full", fillTableHeight && "h-full flex-1")}
             stickyHeader={stickyHeader}
+            lastRowBorder={showHeader && (variant === "embedded" || shouldShowFooter)}
           >
-            {(!hideHeaderWhenEmpty || rows.length > 0) && (
-              <TableHeader className={fillTableHeight ? "h-8" : undefined}>
+            {showHeader && (
+              <TableHeader topBorder className={fillTableHeight ? "h-10" : undefined}>
                 <TableRow>
                   {columns.map((column) => (
                     <TableCell
@@ -421,7 +439,7 @@ export function DataTable<T>({
 
       {shouldShowFooter ? (
         hasCustomFooterLayout ? (
-          <div className="grid gap-3 border-t border-gray-100 px-5 py-3 @min-[960px]/data-table:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @min-[960px]/data-table:items-center @min-[960px]/data-table:px-6">
+          <div className="grid gap-3 px-5 py-3 @min-[960px]/data-table:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @min-[960px]/data-table:items-center @min-[960px]/data-table:px-6">
             <div className="min-w-0">
               {footerLeft === undefined ? (hideFooterSummary ? null : defaultFooterSummary) : footerLeft}
             </div>
@@ -431,7 +449,7 @@ export function DataTable<T>({
             <div className="justify-self-end empty:hidden @min-[960px]/data-table:block">{footerRight}</div>
           </div>
         ) : meta ? (
-          <div className="grid gap-3 border-t border-gray-100 px-5 py-3 @min-[960px]/data-table:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @min-[960px]/data-table:items-center @min-[960px]/data-table:px-6">
+          <div className="grid gap-3 px-5 py-3 @min-[960px]/data-table:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @min-[960px]/data-table:items-center @min-[960px]/data-table:px-6">
             <div className="min-w-0">{defaultFooterSummary}</div>
             <div className="max-w-full justify-self-center">{defaultFooterPagination}</div>
             <div className="hidden @min-[960px]/data-table:block" />

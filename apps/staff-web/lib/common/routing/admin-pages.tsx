@@ -106,7 +106,7 @@ export const ADMIN_PAGE_DEFINITIONS: AdminPageDefinition[] = [
   },
   {
     slug: ["wallet-manage", "hospitals"],
-    title: "병의원 충전금 관리",
+    title: "충전금 관리",
     group: "충전금",
   },
   {

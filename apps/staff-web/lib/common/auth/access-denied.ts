@@ -53,6 +53,7 @@ const PAGE_RESOURCES: Record<string, string[]> = {
   "/hospital-chatbot/qnas": ["/hospital-chatbot/qnas", "/hospital-chatbot/qnas/tree"],
   "/hospital-chatbot/operating-hours": ["/hospital-chatbot/operating-hours", "/hospital-chatbot/message-settings"],
   "/admin-settings/staff": ["/staffs"],
+  "/admin-settings/security": ["/security"],
   "/admin-settings/db-pricing": ["/consultation-pricing"],
   "/admin-settings/ad-pricing": ["/ad-pricing"],
   "/category-hashtag-manage/categories": ["/categories/management", "/category-topics"],

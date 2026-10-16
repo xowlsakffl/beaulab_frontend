@@ -205,12 +205,12 @@ export function HospitalEntryAllowStatusReadonlyCard({
         </div>
         <Button
           type="button"
-          variant="brand"
-          size="sm"
+          variant="outline"
+          size="filter"
           disabled={!onOpenAccountInvitation}
           onClick={onOpenAccountInvitation}
         >
-          <Mail className="size-4" />
+          <Mail className="size-3.5" />
           계정 생성 이메일
         </Button>
       </div>

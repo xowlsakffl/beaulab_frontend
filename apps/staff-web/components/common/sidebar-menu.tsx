@@ -4,6 +4,7 @@ import type { NavigationBadgeMap } from "@/lib/common/navigation-badges";
 import {
   type SidebarNavItem,
   Bell,
+  CodeXml,
   Database,
   Hospital,
   LayoutDashboard,
@@ -27,6 +28,7 @@ type AppNavItem = {
   icon: React.ReactNode;
   path?: StaticAdminRoutePath;
   subItems?: AppNavSubItem[];
+  permissionItems?: { name: string; permissions: string[] }[];
 } & VisibilityRule;
 
 type SidebarMenu = {
@@ -77,7 +79,7 @@ const hospitalDomainMenu: { main: AppNavItem[]; others: AppNavItem[] } = {
       subItems: [
         routeSubItem({ name: "충전금 현황", path: "/wallet-manage/deposits" }),
         routeSubItem({ name: "충전금 내역", path: "/wallet-manage/history" }),
-        routeSubItem({ name: "병의원 충전금 관리", path: "/wallet-manage/hospitals" }),
+        routeSubItem({ name: "충전금 관리", path: "/wallet-manage/hospitals" }),
       ],
     },
     {
@@ -173,6 +175,7 @@ const hospitalDomainMenu: { main: AppNavItem[]; others: AppNavItem[] } = {
       name: "운영 관리",
       subItems: [
         routeSubItem({ name: "직원 관리", path: "/admin-settings/staff" }),
+        routeSubItem({ name: "보안 설정", path: "/admin-settings/security" }),
         routeSubItem({ name: "상담신청 단가", path: "/admin-settings/db-pricing" }),
         routeSubItem({ name: "광고비용 설정", path: "/admin-settings/ad-pricing" }),
       ],
@@ -185,6 +188,13 @@ const hospitalDomainMenu: { main: AppNavItem[]; others: AppNavItem[] } = {
         routeSubItem({ name: "금지어 설정", path: "/admin-settings/harmful-words" }),
         routeSubItem({ name: "자동 닉네임 설정", path: "/admin-settings/nicknames" }),
       ],
+    },
+    {
+      icon: <CodeXml className={iconClass} />,
+      name: "개발자 설정",
+      path: "/developer-settings",
+      requiredPermissions: getStaticRoutePermissions("/developer-settings"),
+      permissionItems: [{ name: "개발자 설정", permissions: ["beaulab.developer_setting.manage"] }],
     },
   ],
 };
@@ -250,10 +260,12 @@ export function getStaffPermissionMenus() {
   return [hospitalDomainMenu, beautyDomainMenu].flatMap((domain) =>
     [...domain.main, ...domain.others].map((group) => ({
       name: group.name,
-      items: (group.subItems ?? []).map((item) => ({
-        name: item.name,
-        permissions: item.requiredPermissions ?? [],
-      })),
+      items:
+        group.permissionItems ??
+        (group.subItems ?? []).map((item) => ({
+          name: item.name,
+          permissions: item.requiredPermissions ?? [],
+        })),
     })),
   );
 }
@@ -362,7 +374,8 @@ export function resolveStaffSidebarDomain(pathname: string | null): StaffSidebar
     pathname.startsWith("/content-manage") ||
     pathname.startsWith("/category-hashtag-manage") ||
     pathname.startsWith("/statistics-manage") ||
-    pathname.startsWith("/admin-settings")
+    pathname.startsWith("/admin-settings") ||
+    pathname.startsWith("/developer-settings")
   ) {
     return "hospital";
   }

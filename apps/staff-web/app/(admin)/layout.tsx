@@ -44,6 +44,7 @@ function AdminLayoutInner({ children }: AdminLayoutProps) {
   const isDashboardPage = pathname === "/hospital-dashboard/dashboard" || pathname === "/hospital-chatbot/statistics";
   const isFluidPage =
     pathname === "/category-hashtag-manage/categories" ||
+    pathname.startsWith("/developer-settings") ||
     pathname === "/notifications" ||
     pathname === "/access-denied";
   const session = React.useSyncExternalStore(subscribeStaffSession, getSession, () => null);

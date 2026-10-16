@@ -99,7 +99,7 @@ export function DashboardWalletPanel({
           tabIndex={0}
           role="region"
           aria-label="포인트 거래 목록"
-          className="min-h-0 flex-1 overflow-auto overscroll-contain border-t border-gray-200 focus-visible:outline-brand-500 [&_[data-slot=data-table]>div>div]:overflow-visible [&>[data-slot=data-table]]:overflow-visible [&>[data-slot=data-table]]:rounded-none"
+          className="min-h-0 flex-1 overflow-auto overscroll-contain focus-visible:outline-brand-500 [&_[data-slot=data-table]>div>div]:overflow-visible [&>[data-slot=data-table]]:overflow-visible [&>[data-slot=data-table]]:rounded-none"
         >
           <DataTable
             variant="embedded"

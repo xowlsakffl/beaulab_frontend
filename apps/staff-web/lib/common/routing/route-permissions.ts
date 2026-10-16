@@ -21,6 +21,8 @@ export const STATIC_ADMIN_ROUTE_PERMISSIONS = {
   "/notifications": [],
   "/access-denied": [],
   "/admin-settings/profile": [],
+  "/admin-settings/security": ["beaulab.staff_security.manage"],
+  "/developer-settings": ["beaulab.developer_setting.manage"],
   "/admin-settings/harmful-words": ["beaulab.harmful_word.show", "beaulab.harmful_word.manage"],
   "/admin-settings/nicknames": ["beaulab.nickname.show", "beaulab.nickname.manage"],
   "/admin-settings/staff": ["beaulab.staff.show"],

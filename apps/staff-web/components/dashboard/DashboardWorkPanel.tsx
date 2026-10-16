@@ -220,7 +220,7 @@ export function DashboardWorkPanel({ data }: { data: DashboardWork }) {
             tabIndex={0}
             role="region"
             aria-label="업무 목록"
-            className="flex min-h-0 flex-1 flex-col overflow-auto overscroll-contain border-t border-gray-200 focus-visible:outline-brand-500 [&_[data-slot=data-table]>div>div]:overflow-visible [&>[data-slot=data-table]]:shrink-0 [&>[data-slot=data-table]]:overflow-visible [&>[data-slot=data-table]]:rounded-none"
+            className="flex min-h-0 flex-1 flex-col overflow-auto overscroll-contain focus-visible:outline-brand-500 [&_[data-slot=data-table]>div>div]:overflow-visible [&>[data-slot=data-table]]:shrink-0 [&>[data-slot=data-table]]:overflow-visible [&>[data-slot=data-table]]:rounded-none"
           >
             {rows.length ? (
               <DataTable
@@ -237,7 +237,7 @@ export function DashboardWorkPanel({ data }: { data: DashboardWork }) {
                 onRowClick={(row) => router.push(row.href)}
               />
             ) : (
-              <p className="flex flex-1 items-center justify-center p-6 text-sm text-gray-400">
+              <p className="flex flex-1 items-center justify-center border-t border-gray-200 p-6 text-sm text-gray-400">
                 처리할 업무가 없습니다.
               </p>
             )}

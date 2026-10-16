@@ -25,6 +25,9 @@ export type StaffRow = {
   created_at: string;
   updated_at: string;
   permissions?: string[];
+  invitation_status?: "pending" | "completed" | null;
+  invitation_delivery_status?: string | null;
+  invitation_expires_at?: string | null;
 };
 export type PermissionItem = { name: string; group: string; menu: string; action: string };
 export type RoleTemplate = { role: string; permissions: string[]; version: string };
