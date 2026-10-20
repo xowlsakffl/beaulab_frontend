@@ -224,12 +224,18 @@ export function AllowStatusCard({
 
 export function AdminNotesCard({
   notes,
+  meta,
+  page,
+  onPageChange,
   loading,
   error,
   onRetry,
   onAdd,
 }: {
   notes: AdminNoteItem[];
+  meta?: DataTableMeta | null;
+  page?: number;
+  onPageChange?: (page: number) => void;
   loading: boolean;
   error?: string | null;
   onRetry?: () => void;
@@ -238,6 +244,9 @@ export function AdminNotesCard({
   return (
     <CommonAdminNotesCard
       notes={notes}
+      meta={meta}
+      page={page}
+      onPageChange={onPageChange}
       loading={loading}
       error={error}
       onRetry={onRetry}
@@ -263,6 +272,7 @@ export function OperationHistoryCard({
 }) {
   return (
     <CommonOperationHistoryCard
+      compactColumns
       histories={histories}
       meta={meta}
       loading={loading}

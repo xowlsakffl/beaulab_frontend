@@ -6,19 +6,7 @@
 @source "../../../packages/ui-admin/src";
 
 @import "@beaulab/ui-admin/styles/theme.css";
-
-@theme {
-  --breakpoint-*: initial;
-  /* Staff admin is a fixed desktop surface. Small-to-xl variants render as desktop by default. */
-  --breakpoint-2xsm: 0px;
-  --breakpoint-xsm: 0px;
-  --breakpoint-3xl: 2000px;
-  --breakpoint-sm: 0px;
-  --breakpoint-md: 0px;
-  --breakpoint-lg: 0px;
-  --breakpoint-xl: 0px;
-  --breakpoint-2xl: 1536px;
-}
+@import "@beaulab/ui-admin/styles/admin-shell.css";
 
 /*
   The default border color has changed to `currentColor` in Tailwind CSS v4,
@@ -49,16 +37,6 @@
     min-height: 100%;
     @apply font-notosans relative z-1 bg-white font-normal;
   }
-
-  html.admin-shell-scroll-lock,
-  body.admin-shell-scroll-lock {
-    height: 100%;
-    overflow: hidden;
-  }
-}
-
-@utility menu-item {
-  @apply text-theme-sm relative flex w-full items-center gap-3 rounded-lg px-3 py-2 font-medium;
 }
 
 @utility staff-filter-row {
@@ -70,6 +48,41 @@
 }
 
 @layer utilities {
+  /* 직원 게시판에만 적용하며 병의원 앱·필터·페이지 제목의 크기는 유지한다. */
+  .admin-data-table,
+  [data-slot="data-table-footer"] {
+    --text-xs: 11px;
+    --text-sm: 13px;
+    --text-base: 15px;
+    --text-lg: 17px;
+    --text-theme-xs: 11px;
+    --text-theme-sm: 13px;
+    --text-theme-xl: 19px;
+    font-size: var(--text-sm);
+  }
+
+  :is(.admin-data-table, [data-slot="data-table-footer"]) .text-\[13px\]:not(input, textarea, select) {
+    font-size: 12px;
+  }
+
+  :is(.admin-data-table, [data-slot="data-table-footer"]) .text-\[12px\]:not(input, textarea, select) {
+    font-size: 11px;
+  }
+
+  :is(.admin-data-table, [data-slot="data-table-footer"]) .text-\[11px\]:not(input, textarea, select) {
+    font-size: 10px;
+  }
+
+  :is(.admin-data-table, [data-slot="data-table-footer"]) :is(input, textarea, select) {
+    --text-xs: 12px;
+    --text-sm: 14px;
+    --text-base: 16px;
+    --text-lg: 18px;
+    --text-theme-xs: 12px;
+    --text-theme-sm: 14px;
+    --text-theme-xl: 20px;
+  }
+
   .modal :is([data-slot="form-label"], label[for], legend) {
     @apply text-xs font-semibold text-gray-600;
   }
@@ -346,7 +359,6 @@
       width: min(100%, var(--list-search-width, 420px));
       border-left: 0;
       padding-left: 0;
-      border-top: 1px solid var(--color-gray-200);
       padding-block: 16px;
     }
   }
@@ -360,7 +372,6 @@
       width: min(100%, var(--list-search-width, 420px));
       border-left: 0;
       padding-left: 0;
-      border-top: 1px solid var(--color-gray-200);
       padding-block: 16px;
     }
   }
@@ -375,7 +386,6 @@
       width: min(100%, var(--list-search-width, 420px));
       border-left: 0;
       padding-left: 0;
-      border-top: 1px solid var(--color-gray-200);
     }
   }
 
@@ -393,7 +403,6 @@
       width: min(100%, var(--list-search-width));
       border-left: 0;
       padding-left: 0;
-      border-top: 1px solid var(--color-gray-200);
     }
   }
 
@@ -406,7 +415,6 @@
       width: min(100%, var(--list-search-width));
       border-left: 0;
       padding-left: 0;
-      border-top: 1px solid var(--color-gray-200);
     }
   }
 
@@ -426,7 +434,6 @@
       width: min(100%, var(--list-search-width, 420px));
       border-left: 0;
       padding-left: 0;
-      border-top: 1px solid var(--color-gray-200);
     }
   }
 
@@ -509,123 +516,6 @@
       grid-template-columns: minmax(0, 1fr);
     }
   }
-
-  .staff-list-board > [data-slot="data-table"] {
-    border: 0;
-    border-radius: 0;
-  }
-
-  .staff-list-board > [data-slot="data-table"]:last-child {
-    border-radius: 0 0 0.5rem 0.5rem;
-  }
-
-  .staff-list-board
-    > [data-slot="data-table"][data-has-footer="true"]
-    + [data-slot="data-table"][data-has-preamble="true"] {
-    border-top: 1px solid var(--color-gray-200);
-  }
-
-  .staff-list-board > [data-slot="list-filter"]:first-child {
-    border-radius: 0.5rem 0.5rem 0 0;
-  }
-
-  /* 표 헤더가 윗선을 소유하므로 앞 필터·제목 영역의 선을 겹쳐 그리지 않는다. */
-  .border-b:not([data-slot="data-table"]):has(
-      + [data-slot="data-table"][data-has-header="true"][data-has-preamble="false"]
-    ),
-  .staff-list-board
-    > :not([data-slot="data-table"]):has(
-      + [data-slot="data-table"][data-has-header="true"][data-has-preamble="false"]
-    ) {
-    border-bottom-width: 0 !important;
-  }
-
-  .border-t:has(> [data-slot="data-table"][data-has-header="true"][data-has-preamble="false"]:first-child) {
-    border-top-width: 0 !important;
-  }
-
-  .staff-list-board
-    > [data-slot="data-table"][data-has-header="true"]
-    > [data-slot="data-table-content"]
-    > div
-    > [data-slot="data-table-grid"]
-    > tbody
-    > tr:last-child
-    > td {
-    border-bottom: 1px solid var(--color-gray-200);
-  }
-
-  /* 페이지네이션이 없고 카드에 바로 닿는 마지막 표는 카드 아래 선만 사용한다. */
-  .staff-list-board
-    > [data-slot="data-table"][data-has-footer="false"]:last-child
-    > [data-slot="data-table-content"]
-    > div
-    > [data-slot="data-table-grid"]
-    > tbody
-    > tr:last-child
-    > td {
-    border-bottom-width: 0 !important;
-  }
-}
-
-@utility menu-item-active {
-  @apply bg-white/10 text-white;
-}
-
-@utility menu-item-inactive {
-  @apply text-white group-hover:text-white hover:bg-white/10;
-}
-
-@utility menu-item-icon {
-  @apply text-white/80 group-hover:text-white;
-}
-
-@utility menu-item-icon-active {
-  @apply text-white;
-}
-
-@utility menu-item-icon-inactive {
-  @apply text-white/75 group-hover:text-white;
-}
-
-@utility menu-item-text {
-  @apply whitespace-nowrap;
-}
-
-@utility menu-item-arrow {
-  @apply relative;
-}
-
-@utility menu-item-arrow-active {
-  @apply rotate-180 text-white;
-}
-
-@utility menu-item-arrow-inactive {
-  @apply text-white/70 group-hover:text-white;
-}
-
-@utility menu-dropdown-item {
-  @apply text-theme-sm relative flex items-center gap-3 rounded-lg px-3 py-2.5 font-medium whitespace-nowrap;
-}
-
-@utility menu-dropdown-item-active {
-  @apply bg-white/10 text-white;
-}
-
-@utility menu-dropdown-item-inactive {
-  @apply text-[#C9C5D8] hover:bg-white/10 hover:text-white;
-}
-
-@utility menu-dropdown-badge {
-  @apply block rounded-full px-2.5 py-0.5 text-xs font-medium text-white uppercase;
-}
-
-@utility menu-dropdown-badge-active {
-  @apply bg-white/15;
-}
-
-@utility menu-dropdown-badge-inactive {
-  @apply bg-white/10 group-hover:bg-white/15;
 }
 
 @utility no-scrollbar {

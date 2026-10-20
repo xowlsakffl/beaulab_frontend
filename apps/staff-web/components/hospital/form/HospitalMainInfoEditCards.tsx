@@ -1,7 +1,15 @@
 "use client";
 
 import React from "react";
-import { Button, Card, InlineFileSelect, InputField, Select, StatusValueBadge } from "@beaulab/ui-admin";
+import {
+  Button,
+  Card,
+  formatTelephone,
+  InlineFileSelect,
+  InputField,
+  Select,
+  StatusValueBadge,
+} from "@beaulab/ui-admin";
 
 import type { MediaPreviewState } from "@/components/common/MediaPreviewModal";
 import { useObjectUrl } from "@beaulab/ui-admin/hooks";
@@ -139,6 +147,10 @@ export function HospitalMainInfoEditCard({
             value={form.tel}
             placeholder="02-0000-0000"
             onChange={(event) => onFieldChange("tel", event.target.value)}
+            onBlur={(event) => {
+              const formatted = formatTelephone(event.target.value);
+              if (formatted !== event.target.value) onFieldChange("tel", formatted);
+            }}
             error={Boolean(errors.tel)}
             className="bg-white"
           />

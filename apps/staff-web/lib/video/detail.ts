@@ -75,7 +75,6 @@ export type VideoDetailResponse = {
   report_state?: VideoReportState | null;
   categories?: VideoCategoryItem[] | null;
   hashtags?: VideoHashtagItem[] | null;
-  operation_histories?: unknown[] | null;
   created_at?: string | null;
   updated_at?: string | null;
   deleted_at?: string | null;

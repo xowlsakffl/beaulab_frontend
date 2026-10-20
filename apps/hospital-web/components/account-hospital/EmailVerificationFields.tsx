@@ -24,7 +24,7 @@ export function EmailVerificationFields({
               id="account-email"
               name="email"
               type="email"
-              autoComplete="email"
+              autoComplete="off"
               maxLength={254}
               value={flow.email}
               onChange={(event) => flow.changeEmail(event.target.value)}

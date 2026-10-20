@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Card, InputField, Mail, Send, StatusValueBadge } from "@beaulab/ui-admin";
+import { Button, Card, formatMobilePhone, InputField, Mail, Send, StatusValueBadge } from "@beaulab/ui-admin";
 
 import { reviewAllowStatusColor } from "@/lib/common/review-status";
 import { formatHospitalWalletBalance, type AccountHospitalAsset } from "@/lib/hospital/detail";
@@ -178,8 +178,13 @@ function CompactPhoneField({
         name={id}
         type="tel"
         placeholder="010-0000-0000"
+        maxLength={13}
         value={value}
         onChange={(event) => onChange(event.target.value)}
+        onBlur={(event) => {
+          const formatted = formatMobilePhone(event.target.value);
+          if (formatted !== event.target.value) onChange(formatted);
+        }}
         error={Boolean(error)}
         className="bg-white"
       />

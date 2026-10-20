@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
-import { SpinnerBlock } from "@beaulab/ui-admin";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { Button, SpinnerBlock } from "@beaulab/ui-admin";
 import { monitorWebSession } from "@beaulab/api-client/web";
 import type { HospitalSession } from "@beaulab/types";
 import { HospitalSessionContext } from "@/hooks/common/useHospitalSession";
@@ -11,27 +11,46 @@ import { hospitalApi } from "@/lib/common/api";
 
 export function HospitalSessionProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const signingOut = useRef(false);
   const [session, setSession] = useState<HospitalSession | null>(null);
   const [error, setError] = useState("");
   const [warning, setWarning] = useState(0);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
-    void hospitalSession
-      .ensure()
-      .then((value) => {
-        if (!active) return;
-        if (!value) router.replace("/login");
-        else setSession(value);
-      })
-      .catch(() => {
-        if (active) setError("로그인 정보를 확인하지 못했습니다.");
-      });
+    setError("");
+    const refresh = () => {
+      void hospitalSession
+        .ensure(true)
+        .then((value) => {
+          if (!active) return;
+          if (!value) {
+            setSession(null);
+            router.replace("/login");
+          } else {
+            setError("");
+            setSession((previous) => (JSON.stringify(previous) === JSON.stringify(value) ? previous : value));
+          }
+        })
+        .catch(() => {
+          if (active) setError("로그인 정보를 확인하지 못했습니다.");
+        });
+    };
+    refresh();
+    const refreshVisible = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    const timer = window.setInterval(refreshVisible, 60_000);
+    window.addEventListener("focus", refreshVisible);
     return () => {
       active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshVisible);
     };
-  }, [router]);
+  }, [router, pathname, attempt]);
 
   useEffect(() => {
     if (!session) return;
@@ -46,6 +65,8 @@ export function HospitalSessionProvider({ children }: { children: ReactNode }) {
   }, [session]);
 
   const logout = useCallback(async () => {
+    if (signingOut.current) return;
+    signingOut.current = true;
     setIsLoggingOut(true);
     setError("");
     try {
@@ -55,6 +76,7 @@ export function HospitalSessionProvider({ children }: { children: ReactNode }) {
     } catch {
       setError("로그아웃하지 못했습니다. 다시 시도해 주세요.");
     } finally {
+      signingOut.current = false;
       setIsLoggingOut(false);
     }
   }, [router]);
@@ -66,9 +88,12 @@ export function HospitalSessionProvider({ children }: { children: ReactNode }) {
 
   if (!value)
     return error ? (
-      <p role="alert" className="p-8 text-sm text-error-500">
-        {error}
-      </p>
+      <div role="alert" className="flex min-h-dvh flex-col items-center justify-center gap-4 p-8">
+        <p className="text-sm text-error-500">{error}</p>
+        <Button type="button" size="sm" variant="outline" onClick={() => setAttempt((value) => value + 1)}>
+          다시 시도
+        </Button>
+      </div>
     ) : (
       <SpinnerBlock className="min-h-dvh" label="로그인 확인 중" />
     );

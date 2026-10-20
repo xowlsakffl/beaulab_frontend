@@ -56,6 +56,7 @@ export function HospitalAccountInvitationModal({
     meta,
     recipientEmail,
     setRecipientEmail,
+    resetRecipientEmail,
     emailError,
     setEmailError,
     loadError,
@@ -117,7 +118,7 @@ export function HospitalAccountInvitationModal({
                   variant="brand"
                   size="sm"
                   onClick={() => {
-                    setEmailError(null);
+                    resetRecipientEmail();
                     setFlow("send");
                   }}
                 >
@@ -135,6 +136,7 @@ export function HospitalAccountInvitationModal({
                 <InputField
                   id="hospital-account-invitation-email"
                   type="email"
+                  autoComplete="off"
                   value={recipientEmail}
                   placeholder="계정 생성 링크를 받을 이메일을 입력해 주세요."
                   error={Boolean(emailError)}

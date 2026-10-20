@@ -5,6 +5,33 @@
 @source "../../../packages/ui-admin/src";
 
 @import "@beaulab/ui-admin/styles/theme.css";
+@import "@beaulab/ui-admin/styles/admin-shell.css";
+
+@layer utilities {
+  /* 알림 게시판은 직원 관리자 표와 같은 글자 크기를 사용한다. */
+  .hospital-notification-list :is(.admin-data-table, [data-slot="data-table-footer"]) {
+    --text-xs: 11px;
+    --text-sm: 13px;
+    --text-base: 15px;
+    --text-lg: 17px;
+    --text-theme-xs: 11px;
+    --text-theme-sm: 13px;
+    --text-theme-xl: 19px;
+    font-size: var(--text-sm);
+  }
+
+  .hospital-notification-list :is(.admin-data-table, [data-slot="data-table-footer"]) .text-\[13px\] {
+    font-size: 12px;
+  }
+
+  .hospital-notification-list :is(.admin-data-table, [data-slot="data-table-footer"]) .text-\[12px\] {
+    font-size: 11px;
+  }
+
+  .hospital-notification-list :is(.admin-data-table, [data-slot="data-table-footer"]) .text-\[11px\] {
+    font-size: 10px;
+  }
+}
 
 @layer base {
   html,

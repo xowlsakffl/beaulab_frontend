@@ -13,7 +13,7 @@ import {
   STAFF_SIDEBAR_DOMAIN_OPTIONS,
   type StaffSidebarDomain,
 } from "@/components/common/sidebar-menu";
-import { AppHeader, AppSidebar, Switch, UserRound, useGlobalAlert } from "@beaulab/ui-admin";
+import { AdminShell, AppSidebar, Switch, UserRound, useGlobalAlert } from "@beaulab/ui-admin";
 import { WebSessionMonitor } from "@/components/common/WebSessionMonitor";
 import { resolveAdminPageByPath } from "@/lib/common/routing/admin-pages";
 import { PageHeaderExtraProvider } from "@/lib/common/routing/page-header-extra";
@@ -77,16 +77,6 @@ function AdminLayoutInner({ children }: AdminLayoutProps) {
   const headerTitle = resolveHeaderPageTitle(pathname, activeDomain, menuByActor);
   const [pageHeaderExtra, setPageHeaderExtra] = React.useState<ReactNode | null>(null);
 
-  React.useEffect(() => {
-    document.documentElement.classList.add("admin-shell-scroll-lock");
-    document.body.classList.add("admin-shell-scroll-lock");
-
-    return () => {
-      document.documentElement.classList.remove("admin-shell-scroll-lock");
-      document.body.classList.remove("admin-shell-scroll-lock");
-    };
-  }, []);
-
   const handleSignOut = async () => {
     if (signingOut.current) return;
     signingOut.current = true;
@@ -126,50 +116,43 @@ function AdminLayoutInner({ children }: AdminLayoutProps) {
     <NotificationProvider key={String(profile?.id ?? "")} staffId={String(profile?.id ?? "")}>
       <PageHeaderExtraProvider onChange={setPageHeaderExtra}>
         <WebSessionMonitor />
-        <div className="h-dvh w-full overflow-hidden bg-gray-50">
-          <AdminSidebarNavigation
-            permissions={permissions}
-            activeDomain={activeDomain}
-            availableDomains={availableDomains}
-            brandHref={brandHref}
-            onDomainChange={setActiveDomain}
-          />
-          <div className="ml-[290px] flex h-dvh min-w-0 flex-col overflow-hidden">
-            <div className="flex h-full min-w-0 flex-col overflow-x-auto overflow-y-hidden">
-              <div
-                className={`flex h-full flex-col ${isDashboardPage ? "w-full min-w-[640px]" : isFluidPage ? "w-full min-w-0" : "min-w-[1370px]"}`}
-              >
-                <AppHeader
-                  pageTitle={
-                    pathname === "/access-denied"
-                      ? "접근 권한 안내"
-                      : pathname === "/notifications"
-                        ? "전체 알림"
-                        : headerTitle
-                  }
-                  headerActions={
-                    <>
-                      {pageHeaderExtra}
-                      <NotificationDropdown />
-                    </>
-                  }
-                  showSearch={false}
-                  notifications={null}
-                  userMenu={{
-                    name: displayName,
-                    subtitle,
-                    description,
-                    actionItems: [{ label: "내 프로필", href: "/admin-settings/profile", icon: <UserRound /> }],
-                    signOutItem: { label: "로그아웃", onClick: handleSignOut },
-                  }}
-                />
-                <main className="mx-auto min-h-0 w-full max-w-[1800px] flex-1 overflow-y-auto px-4 py-5">
-                  <NotificationPageContent>{children}</NotificationPageContent>
-                </main>
-              </div>
-            </div>
-          </div>
-        </div>
+        <AdminShell
+          contentClassName={isDashboardPage ? "w-full min-w-[640px]" : isFluidPage ? "w-full min-w-0" : undefined}
+          sidebar={
+            <AdminSidebarNavigation
+              permissions={permissions}
+              activeDomain={activeDomain}
+              availableDomains={availableDomains}
+              brandHref={brandHref}
+              onDomainChange={setActiveDomain}
+            />
+          }
+          header={{
+            pageTitle:
+              pathname === "/access-denied"
+                ? "접근 권한 안내"
+                : pathname === "/notifications"
+                  ? "전체 알림"
+                  : headerTitle,
+            headerActions: (
+              <>
+                {pageHeaderExtra}
+                <NotificationDropdown />
+              </>
+            ),
+            showSearch: false,
+            notifications: null,
+            userMenu: {
+              name: displayName,
+              subtitle,
+              description,
+              actionItems: [{ label: "내 프로필", href: "/admin-settings/profile", icon: <UserRound /> }],
+              signOutItem: { label: "로그아웃", onClick: handleSignOut },
+            },
+          }}
+        >
+          <NotificationPageContent>{children}</NotificationPageContent>
+        </AdminShell>
       </PageHeaderExtraProvider>
     </NotificationProvider>
   );

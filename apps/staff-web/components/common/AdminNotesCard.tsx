@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Card, DataTable, type DataTableColumn } from "@beaulab/ui-admin";
+import { Button, Card, DataTable, Pagination, type DataTableColumn, type DataTableMeta } from "@beaulab/ui-admin";
 import { AddCircleButton } from "@/components/common/AddCircleButton";
 
 export type AdminNotesCardItem = {
@@ -12,6 +12,9 @@ export type AdminNotesCardItem = {
 
 type AdminNotesCardProps<TNote extends AdminNotesCardItem> = {
   notes: TNote[];
+  meta?: DataTableMeta | null;
+  page?: number;
+  onPageChange?: (page: number) => void;
   loading?: boolean;
   error?: string | null;
   onRetry?: () => void;
@@ -22,6 +25,9 @@ type AdminNotesCardProps<TNote extends AdminNotesCardItem> = {
 
 export function AdminNotesCard<TNote extends AdminNotesCardItem>({
   notes,
+  meta,
+  page = 1,
+  onPageChange,
   loading = false,
   error = null,
   onRetry,
@@ -73,6 +79,11 @@ export function AdminNotesCard<TNote extends AdminNotesCardItem>({
           hideHeaderWhenEmpty
         />
       </div>
+      {meta && meta.last_page > 1 && onPageChange ? (
+        <div className="flex justify-center pt-3">
+          <Pagination currentPage={page} totalPages={meta.last_page} onPageChange={onPageChange} disabled={loading} />
+        </div>
+      ) : null}
       {!loading && error && onRetry ? (
         <div className="flex justify-center pt-3">
           <Button type="button" size="sm" variant="outline" onClick={onRetry}>

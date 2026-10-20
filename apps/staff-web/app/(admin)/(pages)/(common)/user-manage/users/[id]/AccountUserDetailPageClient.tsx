@@ -89,6 +89,9 @@ export default function AccountUserDetailPageClient() {
   const [user, setUser] = React.useState<AccountUserDetail | null>(null);
   const {
     notes,
+    meta: notesMeta,
+    page: notesPage,
+    setPage: setNotesPage,
     loading: notesLoading,
     error: notesError,
     refresh: fetchNotes,
@@ -258,6 +261,9 @@ export default function AccountUserDetailPageClient() {
           <NotificationSettingsCard user={user} />
           <AdminNotesCard
             notes={notes}
+            meta={notesMeta}
+            page={notesPage}
+            onPageChange={setNotesPage}
             loading={notesLoading}
             error={notesError}
             onRetry={() => void fetchNotes()}

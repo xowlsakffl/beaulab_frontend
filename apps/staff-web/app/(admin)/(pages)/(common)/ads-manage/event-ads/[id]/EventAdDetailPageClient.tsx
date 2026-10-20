@@ -72,6 +72,9 @@ export default function EventAdDetailPageClient() {
   const [previewMedia, setPreviewMedia] = React.useState<MediaPreviewState | null>(null);
   const {
     notes,
+    meta: notesMeta,
+    page: notesPage,
+    setPage: setNotesPage,
     loading: notesLoading,
     error: notesError,
     refresh: fetchNotes,
@@ -276,6 +279,9 @@ export default function EventAdDetailPageClient() {
         <aside className="min-w-0 space-y-4">
           <AdminNotesCard
             notes={notes}
+            meta={notesMeta}
+            page={notesPage}
+            onPageChange={setNotesPage}
             loading={notesLoading}
             error={notesError}
             onRetry={() => void fetchNotes()}

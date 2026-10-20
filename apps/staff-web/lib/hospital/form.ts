@@ -1,4 +1,5 @@
 import type { CategorySelectorSection, MediaCollectionConfig } from "@beaulab/ui-admin";
+import { formatMobilePhone, formatTelephone } from "@beaulab/ui-admin/components/form";
 
 import {
   formatBusinessNumberInput,
@@ -32,7 +33,6 @@ export type HospitalFormValues = {
   longitude: string;
   description: string;
   youtube_link: string;
-  consulting_hours: string;
   operation_hours: HospitalOperationHoursFormValues;
   direction: string;
   business_number: string;
@@ -93,7 +93,6 @@ export const FIELD_NAMES: readonly HospitalFieldName[] = [
   "latitude",
   "longitude",
   "description",
-  "consulting_hours",
   "operation_hours",
   "direction",
   "business_number",
@@ -142,7 +141,6 @@ export const INITIAL_HOSPITAL_FORM: HospitalFormValues = {
   longitude: "",
   description: "",
   youtube_link: "",
-  consulting_hours: "",
   operation_hours: INITIAL_OPERATION_HOURS,
   direction: "",
   business_number: "",
@@ -235,7 +233,6 @@ export const FIELD_FOCUS_ORDER: readonly HospitalFieldName[] = [
   "address",
   "address_detail",
   "description",
-  "consulting_hours",
   "operation_hours",
   "direction",
   "business_number",
@@ -329,10 +326,10 @@ export function mapHospitalDetailToForm(data: HospitalDetailResponse): HospitalF
     name: data.name ?? "",
     department: data.department ?? INITIAL_HOSPITAL_FORM.department,
     company_name: businessRegistration?.company_name ?? "",
-    tel: data.tel ?? "",
-    ad_reception_phone_1: data.ad_reception_phones?.phone_1 ?? "",
-    ad_reception_phone_2: data.ad_reception_phones?.phone_2 ?? "",
-    ad_reception_phone_3: data.ad_reception_phones?.phone_3 ?? "",
+    tel: formatTelephone(data.tel),
+    ad_reception_phone_1: formatMobilePhone(data.ad_reception_phones?.phone_1),
+    ad_reception_phone_2: formatMobilePhone(data.ad_reception_phones?.phone_2),
+    ad_reception_phone_3: formatMobilePhone(data.ad_reception_phones?.phone_3),
     allow_status: data.allow_status ?? INITIAL_HOSPITAL_FORM.allow_status,
     status: data.status ?? INITIAL_HOSPITAL_FORM.status,
     address: data.address ?? "",
@@ -341,7 +338,6 @@ export function mapHospitalDetailToForm(data: HospitalDetailResponse): HospitalF
     longitude: data.longitude !== null && data.longitude !== undefined ? String(data.longitude) : "",
     description: data.description ?? "",
     youtube_link: data.youtube_link ?? "",
-    consulting_hours: data.consulting_hours ?? "",
     operation_hours: normalizeOperationHours(data.operation_hours),
     direction: data.direction ?? "",
     business_number: formatBusinessNumberInput(businessRegistration?.business_number ?? ""),
@@ -434,7 +430,6 @@ export function buildCreateHospitalFormData({
   formData.append("company_name", form.company_name.trim() || form.name.trim());
   formData.append("description", form.description.trim());
   formData.append("youtube_link", form.youtube_link.trim());
-  formData.append("consulting_hours", form.consulting_hours.trim());
   formData.append("direction", form.direction.trim());
   formData.append("address", form.address.trim());
   formData.append("address_detail", form.address_detail.trim());
@@ -514,7 +509,6 @@ export function buildUpdateHospitalFormData({
   appendChangedField(formData, "department", form.department, baseForm.department);
   appendChangedField(formData, "description", form.description.trim(), baseForm.description.trim());
   appendChangedField(formData, "youtube_link", form.youtube_link.trim(), baseForm.youtube_link.trim());
-  appendChangedField(formData, "consulting_hours", form.consulting_hours.trim(), baseForm.consulting_hours.trim());
   appendChangedField(formData, "direction", form.direction.trim(), baseForm.direction.trim());
   appendChangedField(formData, "address", form.address.trim(), baseForm.address.trim());
   appendChangedField(formData, "address_detail", form.address_detail.trim(), baseForm.address_detail.trim());
@@ -706,8 +700,15 @@ function validateCommonHospitalForm(form: HospitalFormValues): HospitalFormError
     nextErrors.feature_ids = "병의원정보는 최소 1개 이상 선택해야 합니다.";
   }
 
-  if (form.category_ids.length > HOSPITAL_CATEGORY_MAX_SELECTION) {
+  if (!form.category_ids.length) {
+    nextErrors.category_ids = "진료과목을 최소 1개 선택해 주세요.";
+  } else if (form.category_ids.length > HOSPITAL_CATEGORY_MAX_SELECTION) {
     nextErrors.category_ids = `진료과목은 최대 ${HOSPITAL_CATEGORY_MAX_SELECTION}개까지 선택할 수 있습니다.`;
+  }
+
+  for (const [field, max] of Object.entries({ description: 1000, direction: 1000 })) {
+    const key = field as "description" | "direction";
+    if (Array.from(form[key]).length > max) nextErrors[key] = `${max.toLocaleString()}자 이내로 입력해 주세요.`;
   }
 
   return nextErrors;

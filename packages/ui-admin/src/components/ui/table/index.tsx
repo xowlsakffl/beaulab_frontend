@@ -34,7 +34,7 @@ const Table: React.FC<TableProps> = ({ children, className, stickyHeader = false
   return (
     <table
       ref={ref}
-      className={`isolate min-w-full ${lastRowBorder ? "[&>tbody>tr:last-child>td]:border-b [&>tbody>tr:last-child>td]:border-gray-200" : ""} ${className ?? ""}`}
+      className={`admin-data-table isolate min-w-full ${lastRowBorder ? "[&>tbody>tr:last-child>td]:border-b [&>tbody>tr:last-child>td]:border-gray-200" : ""} ${className ?? ""}`}
       {...props}
     >
       {children}

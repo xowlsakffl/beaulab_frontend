@@ -4,7 +4,7 @@ import { STATUS_BADGE_COLORS } from "@/lib/common/status-badge-colors";
 
 export type ReviewAllowStatus = "NOT_APPLIED" | "PENDING" | "REVIEWING" | "APPROVED" | "REJECTED";
 
-export const NOT_APPLIED_REVIEW_ALLOW_STATUS_OPTION = { value: "NOT_APPLIED", label: "미신청" } as const;
+export const NOT_APPLIED_REVIEW_ALLOW_STATUS_OPTION = { value: "NOT_APPLIED", label: "미검수" } as const;
 
 export const REVIEW_ALLOW_STATUS_OPTIONS = [
   { value: "PENDING", label: "신청" },

@@ -16,7 +16,7 @@ export type DashboardTaskGroup = {
   label: string;
   pending: number;
   reviewing: number;
-  href: string;
+  href: string | null;
   rows: DashboardTask[];
 };
 

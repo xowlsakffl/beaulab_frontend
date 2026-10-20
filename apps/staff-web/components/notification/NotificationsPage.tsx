@@ -4,27 +4,18 @@ import { useImmediateListFilters } from "@/hooks/common/useImmediateListFilters"
 import React from "react";
 import { ListBoard } from "@/components/common/ListBoard";
 import { usePathname, useSearchParams } from "next/navigation";
-import {
-  StatusValueBadge,
-  Button,
-  DataTable,
-  Pagination,
-  SegmentedTabs,
-  Settings,
-  type DataTableColumn,
-} from "@beaulab/ui-admin";
+import { Button, DataTable, Pagination, SegmentedTabs, Settings, notificationInboxColumns } from "@beaulab/ui-admin";
 import { useListData } from "@/hooks/common/useListData";
 import { useSyncCurrentPageQuery } from "@/hooks/common/useSyncCurrentPageQuery";
 import { notificationApi, NOTIFICATION_CURSOR_EXPIRED_MESSAGE } from "@/lib/notification/api";
 import {
   EMPTY_NOTIFICATION_QUERY,
-  formatNotificationDate,
   NOTIFICATION_TABS,
   notificationQueryString,
-  notificationReadLabel,
+  notificationItemView,
   parseNotificationQuery,
 } from "@/lib/notification/list";
-import type { NotificationQuery, StaffNotification } from "@/lib/notification/types";
+import type { NotificationQuery } from "@/lib/notification/types";
 import { NotificationFilters } from "./NotificationFilters";
 import { useStaffNotifications } from "./NotificationProvider";
 import { NotificationReadAllButton } from "./NotificationReadAllButton";
@@ -138,53 +129,7 @@ function NotificationQuerySync({
   return null;
 }
 
-const cellClassName = "px-3 py-3 align-middle text-theme-sm text-gray-700";
-const headerClassName = "px-3 py-3 text-left text-theme-xs font-semibold text-gray-600";
-const columns: DataTableColumn<StaffNotification>[] = [
-  {
-    key: "read",
-    header: "상태",
-    headerClassName: `${headerClassName} w-28`,
-    cellClassName,
-    render: (row) => (
-      <StatusValueBadge size="sm" color={!row.unreadActive ? "gray" : "primary"} label={notificationReadLabel(row)} />
-    ),
-  },
-  {
-    key: "type",
-    header: "유형",
-    headerClassName: `${headerClassName} w-44`,
-    cellClassName,
-    render: (row) => <span className="break-words">{row.typeLabel}</span>,
-  },
-  {
-    key: "content",
-    header: "알림",
-    headerClassName,
-    cellClassName,
-    render: (row) => (
-      <div className="min-w-0 space-y-1">
-        <p className="font-medium break-words text-gray-900">
-          {row.title}
-          {row.eventCount > 1 ? ` (${row.eventCount}건)` : ""}
-        </p>
-        {row.body && <p className="line-clamp-2 break-words text-gray-600">{row.body}</p>}
-        {row.statusLabel && <p className="text-xs text-gray-500">{row.statusLabel}</p>}
-      </div>
-    ),
-  },
-  {
-    key: "date",
-    header: "최근 수신일",
-    headerClassName: `${headerClassName} w-44`,
-    cellClassName,
-    render: (row) => (
-      <time dateTime={row.lastReceivedAt} className="whitespace-nowrap text-gray-500">
-        {formatNotificationDate(row.lastReceivedAt)}
-      </time>
-    ),
-  },
-];
+const columns = notificationInboxColumns(notificationItemView);
 
 function NotificationResults({
   filters,

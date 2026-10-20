@@ -11,6 +11,7 @@
   "types": "./src/index.ts",
   "exports": {
     "./styles/theme.css": "./src/styles/theme.css",
+    "./styles/admin-shell.css": "./src/styles/admin-shell.css",
     "./components/form": "./src/components/form/index.ts",
     "./components/ui": "./src/components/ui/index.ts",
     "./components/tables": "./src/components/tables/index.ts",

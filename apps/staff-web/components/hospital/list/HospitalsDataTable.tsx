@@ -2,6 +2,7 @@ import React from "react";
 
 import {
   Building2,
+  formatTelephone,
   Moon,
   DataTable,
   DataTableSortHeader,
@@ -123,7 +124,7 @@ function buildHospitalColumns({
       headerClassName: `${spacedHeaderClass} w-[144px]`,
       cellClassName: spacedNowrapCellClass,
       header: "연락처",
-      render: (row) => row.tel || "-",
+      render: (row) => formatTelephone(row.tel) || "-",
     },
     {
       key: "eventCount",

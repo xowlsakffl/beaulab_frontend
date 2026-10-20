@@ -17,10 +17,7 @@ function targetKey(target: NotificationTarget) {
   return `${target.target_type}:${target.target_id}`;
 }
 
-export function useUnreadNotificationRows<T extends { id: number | string }>(
-  rows: readonly T[],
-  target: RowTarget<T>,
-) {
+function useUnreadNotificationCounts<T extends { id: number | string }>(rows: readonly T[], target: RowTarget<T>) {
   const { staffId, changeRevision } = useStaffNotifications();
   const permissions = useSyncExternalStore(subscribeStaffSession, permissionSnapshot, () => "");
   const sessionKey = `${staffId}:${permissions}`;
@@ -62,10 +59,19 @@ export function useUnreadNotificationRows<T extends { id: number | string }>(
   return useCallback(
     (row: T) => {
       const item = getTarget(row);
-      return state.sessionKey === sessionKey && item && (state.counts.get(targetKey(item)) ?? 0) > 0
-        ? "bg-brand-25 hover:bg-brand-50"
-        : undefined;
+      return state.sessionKey === sessionKey && item ? (state.counts.get(targetKey(item)) ?? 0) : 0;
     },
     [getTarget, state, sessionKey],
   );
+}
+
+export function useUnreadNotificationRows<T extends { id: number | string }>(rows: readonly T[], target: RowTarget<T>) {
+  const count = useUnreadNotificationCounts(rows, target);
+  return useCallback((row: T) => (count(row) > 0 ? "bg-brand-25 hover:bg-brand-50" : undefined), [count]);
+}
+
+export function useUnreadNotificationCount(target: NotificationTarget) {
+  const row = { id: target.target_id };
+  const count = useUnreadNotificationCounts([row], target.target_type);
+  return count(row);
 }

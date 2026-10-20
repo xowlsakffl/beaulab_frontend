@@ -16,6 +16,7 @@ import {
   OperationHistoryActionBadge,
   OperationHistoryReason,
   normalizeOperationHistoryFieldLabel,
+  operationHistoryDetailChanges,
   type OperationHistoryChangeLike,
   type OperationHistoryLike,
 } from "@/components/common/OperationHistoryDisplay";
@@ -77,14 +78,14 @@ export function OperationHistoryCard({
     {
       key: "created_at",
       header: "일시",
-      headerClassName: `${compactColumns ? "w-32" : "w-44"} px-3 text-left whitespace-nowrap`,
+      headerClassName: `${compactColumns ? "w-32" : "w-40"} px-3 text-left whitespace-nowrap`,
       cellClassName: "px-3 text-xs leading-5 whitespace-nowrap text-gray-600",
       render: (history) => formatDateTime(history.created_at),
     },
     {
       key: "actor",
       header: "담당자",
-      headerClassName: `${compactColumns ? "w-24" : "w-28"} px-3 text-left`,
+      headerClassName: `${compactColumns ? "w-24" : "w-32"} px-3 text-left`,
       cellClassName: "px-3 text-xs leading-5 break-words text-gray-600",
       render: (history) => history.actor_label || "-",
     },
@@ -100,7 +101,7 @@ export function OperationHistoryCard({
       header: "내용",
       cellClassName: "px-3 text-xs leading-5 break-words text-gray-600",
       render: (history) => {
-        const canExpand = history.action === "UPDATED" && (history.changes?.length ?? 0) > 0;
+        const canExpand = history.action === "UPDATED" && operationHistoryDetailChanges(history).length > 0;
         const isExpanded = expandedHistoryIds.has(history.id);
         return (
           <div className="flex items-center gap-3">
@@ -152,9 +153,11 @@ export function OperationHistoryCard({
           emptyTextClassName="text-xs"
           hideHeaderWhenEmpty
           renderExpandedRow={(history) =>
-            history.action === "UPDATED" && history.changes?.length && expandedHistoryIds.has(history.id) ? (
+            history.action === "UPDATED" &&
+            operationHistoryDetailChanges(history).length > 0 &&
+            expandedHistoryIds.has(history.id) ? (
               <div className="space-y-3">
-                {history.changes.map((change, index) => (
+                {operationHistoryDetailChanges(history).map((change, index) => (
                   <div
                     key={`${history.id}-${change.field_key ?? index}`}
                     className="space-y-1 text-xs leading-5 text-gray-600"

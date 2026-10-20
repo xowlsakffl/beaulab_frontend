@@ -12,6 +12,7 @@ import {
 
 type AppHeaderProps = {
   pageTitle?: ReactNode;
+  leadingContent?: ReactNode;
   headerActions?: ReactNode;
   contentClassName?: string;
   searchPlaceholder?: string;
@@ -23,6 +24,7 @@ type AppHeaderProps = {
 
 export function AppHeader({
   pageTitle,
+  leadingContent,
   headerActions,
   contentClassName = "",
   searchPlaceholder = "Search or type command...",
@@ -50,9 +52,10 @@ export function AppHeader({
       <div className={["w-full grow px-6", contentClassName].filter(Boolean).join(" ")}>
         <div className="flex items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-4 py-4">
+            {leadingContent}
             {pageTitle ? (
-              <div className="min-w-0 flex-none">
-                <h1 className="truncate text-xl font-semibold tracking-[-0.02em] text-gray-900">{pageTitle}</h1>
+              <div className="min-w-0">
+                <h1 className="truncate text-xl font-semibold text-gray-900">{pageTitle}</h1>
               </div>
             ) : null}
 

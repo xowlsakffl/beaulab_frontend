@@ -157,13 +157,16 @@ export default function SecurityPageClient() {
                   headerClassName: "w-24 text-left",
                   cellClassName: "px-3 text-xs leading-5 align-middle",
                   render: (row) => (
-                    <span className="text-xs text-gray-500">
-                      {row.invitation_status === "pending"
-                        ? "수락 대기"
-                        : row.invitation_status === "completed"
-                          ? "완료"
-                          : "-"}
-                    </span>
+                    <StatusValueBadge
+                      label={
+                        row.invitation_status === "pending"
+                          ? "수락 대기"
+                          : row.invitation_status === "completed"
+                            ? "완료"
+                            : null
+                      }
+                      color={row.invitation_status === "pending" ? "warning" : "success"}
+                    />
                   ),
                 },
                 {

@@ -121,7 +121,9 @@ export function AppSidebar({
                     aria-label={nav.name}
                     aria-expanded={isOpen}
                   >
-                    <span className={isParentActive ? "menu-item-icon-active" : "menu-item-icon-inactive"}>
+                    <span
+                      className={`inline-flex size-5 shrink-0 items-center justify-center [&>svg]:size-5 ${isParentActive ? "menu-item-icon-active" : "menu-item-icon-inactive"}`}
+                    >
                       {nav.icon ?? <span className="h-5 w-5" />}
                     </span>
 
@@ -143,7 +145,9 @@ export function AppSidebar({
                     href={nav.path}
                     className={`group menu-item ${isActive(nav.path) ? "menu-item-active" : "menu-item-inactive"}`}
                   >
-                    <span className={isActive(nav.path) ? "menu-item-icon-active" : "menu-item-icon-inactive"}>
+                    <span
+                      className={`inline-flex size-5 shrink-0 items-center justify-center [&>svg]:size-5 ${isActive(nav.path) ? "menu-item-icon-active" : "menu-item-icon-inactive"}`}
+                    >
                       {nav.icon ?? <span className="h-5 w-5" />}
                     </span>
                     <span className="menu-item-text">{nav.name}</span>

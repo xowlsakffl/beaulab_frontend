@@ -15,6 +15,8 @@ pnpm --filter user-web dev
 
 서버 API_URL은 rewrite 대상, NEXT_PUBLIC_API_URL은 브라우저에서 접근하는 미디어 등의 공개 주소 용도입니다. 비밀값을 NEXT_PUBLIC 변수에 넣지 않습니다. 실제 설정은 각 앱의 Next 설정과 env 예시를 따릅니다.
 
+병의원 프로필 주소 검색에는 해당 앱의 `NEXT_PUBLIC_KAKAO_MAP_APP_KEY`(또는 `NEXT_PUBLIC_KAKAO_JAVASCRIPT_KEY`)가 필요합니다. 카카오 개발자 설정에 사용하는 웹 도메인·포트를 등록해야 합니다. 내부 관리자와 같은 공개 JavaScript 키를 사용할 수 있지만 서버 비밀 키를 대신 넣으면 안 됩니다. 환경 변경 뒤 개발 서버의 반영 여부와 배포 빌드를 확인합니다.
+
 백엔드는 [로컬 실행](https://github.com/beaulab/beaulab_new_dev/blob/master/docs/operations/local-development.md), 샘플은 [개발 데이터](https://github.com/beaulab/beaulab_new_dev/blob/master/docs/operations/development-data.md)를 참고합니다. 프론트 실행을 위해 업무 DB를 초기화하지 않습니다.
 
 ## 자동 검사
@@ -45,7 +47,7 @@ pnpm --filter staff-web build
 | 실시간    | 큐·소켓 정상과 단절 복구, 메시지 순번·재시도                       |
 | 레이아웃  | 필터 넘침, 긴 이름, 표 헤더·마지막 보더, 모달·드롭다운 레이어      |
 
-직원 웹은 실제 지원 폭에서 확인하고 병의원 웹·SDK는 모바일 폭도 확인합니다. 브라우저 확인용 계정은 승인된 개발 계정만 사용하며 실제 발송·환불·데이터 삭제를 UI 검증에 섞지 않습니다.
+직원·병의원 관리자 웹은 같은 데스크톱 기준으로 확인하며, 좁은 창에서는 좌측 메뉴 유지·본문 가로 스크롤을 확인합니다. 사용자 웹·독립 챗봇 SDK는 모바일 폭도 확인합니다. 브라우저 확인용 계정은 승인된 개발 계정만 사용하며 실제 발송·환불·데이터 삭제를 UI 검증에 섞지 않습니다.
 
 ## 성능과 디스크
 

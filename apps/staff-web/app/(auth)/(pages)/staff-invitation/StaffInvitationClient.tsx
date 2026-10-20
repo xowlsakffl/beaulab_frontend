@@ -34,22 +34,26 @@ export default function StaffInvitationClient() {
       token.current = new URLSearchParams(window.location.hash.slice(1)).get("token") ?? "";
       window.history.replaceState(window.history.state, "", window.location.pathname);
     }
-    if (!inspect.current)
-      inspect.current = token.current
-        ? securityPost<Invitation>("/auth/invitation/inspect", { token: token.current })
-        : Promise.reject(new Error("유효한 초대 또는 재등록 링크가 없습니다. 메일의 링크를 다시 열어 주세요."));
-    void inspect.current
-      .then((result) => {
-        if (!disposed) setInvitation(result);
-      })
-      .catch((failure) => {
-        if (!disposed) setError(securityError(failure));
-      });
+    if (!token.current) {
+      router.replace("/error/419");
+    } else {
+      if (!inspect.current)
+        inspect.current = securityPost<Invitation>("/auth/invitation/inspect", { token: token.current });
+      void inspect.current
+        .then((result) => {
+          if (!disposed) setInvitation(result);
+        })
+        .catch((failure) => {
+          if (disposed) return;
+          if (securityFieldError(failure, "token")) router.replace("/error/419");
+          else setError(securityError(failure));
+        });
+    }
     return () => {
       disposed = true;
       active.current = false;
     };
-  }, []);
+  }, [router]);
   function backToLogin() {
     token.current = "";
     setCodes(null);
@@ -85,6 +89,12 @@ export default function StaffInvitationClient() {
           }}
           onCancel={backToLogin}
         />
+      </AuthFormPanel>
+    );
+  if (!invitation && !error)
+    return (
+      <AuthFormPanel>
+        <SpinnerBlock label="초대 확인 중" />
       </AuthFormPanel>
     );
   return (
@@ -135,6 +145,7 @@ function InvitationPassword({
   invitation: Invitation;
   onStart: (password: string, confirmation: string) => Promise<void>;
 }) {
+  const router = useRouter();
   const recovery = invitation.purpose === "recovery";
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -144,6 +155,9 @@ function InvitationPassword({
   const [confirmationError, setConfirmationError] = useState<string | null>(null);
   const locked = useRef(false);
   const expired = useChallengeExpired(invitation.expires_at);
+  useEffect(() => {
+    if (expired && !busy) router.replace("/error/419");
+  }, [expired, busy, router]);
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (locked.current) return;
@@ -173,6 +187,10 @@ function InvitationPassword({
       setPassword("");
       setConfirmation("");
     } catch (failure) {
+      if (securityFieldError(failure, "token")) {
+        router.replace("/error/419");
+        return;
+      }
       const nextPasswordError = securityFieldError(failure, "password");
       const nextConfirmationError = securityFieldError(failure, "password_confirmation");
       setPasswordError(nextPasswordError);
@@ -183,8 +201,9 @@ function InvitationPassword({
       setBusy(false);
     }
   }
+  if (expired) return <SpinnerBlock label="만료 안내로 이동 중" />;
   return (
-    <form onSubmit={(event) => void submit(event)} className="space-y-5">
+    <form noValidate onSubmit={(event) => void submit(event)} className="space-y-5">
       <div>
         <Label htmlFor="invitation-identifier">아이디</Label>
         <InputField
@@ -235,9 +254,9 @@ function InvitationPassword({
           />
         </div>
       )}
-      {(expired || error) && (
+      {error && (
         <p role="alert" className="text-xs text-error-500">
-          {expired ? "링크가 만료되었습니다. 관리자에게 새 메일을 요청해 주세요." : error}
+          {error}
         </p>
       )}
       <Button type="submit" variant="brand" size="auth" className="w-full" disabled={busy || expired}>

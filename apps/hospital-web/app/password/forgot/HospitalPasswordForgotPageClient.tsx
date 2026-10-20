@@ -14,7 +14,7 @@ export default function HospitalPasswordForgotPageClient() {
       title="비밀번호 찾기"
       description="계정에 인증된 이메일 주소를 입력해 주세요."
       loginHref="/login"
-      successMessage="등록된 이메일이라면 비밀번호 재설정 안내를 보내드립니다."
+      successMessage="재설정 링크 메일이 발송되었습니다. 메일함을 확인해 주세요."
       onSubmit={submit}
     />
   );

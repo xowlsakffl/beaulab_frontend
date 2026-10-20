@@ -67,11 +67,11 @@ export function createWebSession<A extends ActorType>(client: Client, actor: A) 
   }
   return {
     get: () => sessionStorage.get(actor),
-    async ensure(): Promise<ActorSessionMap[A] | null> {
+    async ensure(forceRefresh = false): Promise<ActorSessionMap[A] | null> {
       if (authChange) await authChange.catch(() => undefined);
       clearLegacyAuthStorage(actor);
       const cached = sessionStorage.get(actor);
-      if (cached) return cached;
+      if (cached && !forceRefresh) return cached;
       const revision = sessionStorage.revision(actor);
       if (!pending || pending.revision !== revision) {
         const promise = restore().finally(() => {

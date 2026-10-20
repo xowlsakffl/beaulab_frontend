@@ -30,8 +30,6 @@ export function useHospitalAccountInvitationFlow(invitationToken: string) {
   const [isCompleted, setIsCompleted] = useState(false);
   const inFlight = useRef(false);
   const verification = useHospitalEmailVerification(invitationToken);
-  const changeEmail = useRef(verification.changeEmail);
-  changeEmail.current = verification.changeEmail;
 
   const clearFieldError = useCallback((field: HospitalAccountCreateFieldName) => {
     setFieldErrors((current) => {
@@ -65,7 +63,6 @@ export function useHospitalAccountInvitationFlow(invitationToken: string) {
           return;
         }
         setInvitation(result.payload.data);
-        changeEmail.current(result.payload.data.recipient_email);
       })
       .catch(() => {
         if (active) setLoadError("계정 생성 정보를 불러오지 못했습니다.");

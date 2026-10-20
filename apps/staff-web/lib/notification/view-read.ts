@@ -1,5 +1,9 @@
 // 목록·선조회는 읽음으로 보지 않고, 현재 화면의 상세 조회만 확인한다.
 export function notificationViewTarget(apiPath: string, pagePath: string) {
+  const profileChange = apiPath.match(/^\/hospitals\/([1-9][0-9]*)\/profile-change-requests\/([1-9][0-9]*)$/);
+  if (profileChange && pagePath === `/hospital-manage/hospitals/${profileChange[1]}`) {
+    return { target_type: "hospital_profile_change_request", target_id: Number(profileChange[2]) };
+  }
   const definitions = [
     ["hospitals", "hospital", "/hospital-manage/hospitals"],
     ["doctors", "doctor", "/hospital-manage/doctors"],

@@ -39,7 +39,7 @@ const columns: DataTableColumn<DashboardTask>[] = [
   {
     key: "category",
     header: "업무",
-    headerClassName: "w-[116px] px-4 max-sm:hidden",
+    headerClassName: "w-[140px] px-4 max-sm:hidden",
     cellClassName: "px-4 py-2.5 text-xs whitespace-nowrap text-gray-500 max-sm:hidden",
     render: (row) => row.label,
   },
@@ -185,7 +185,7 @@ export function DashboardWorkPanel({ data }: { data: DashboardWork }) {
               </span>
             </div>
             <div className="ml-auto flex flex-col items-end gap-1">
-              {groups.length === 1 ? (
+              {groups.length === 1 && groups[0]!.href ? (
                 <Link
                   href={groups[0]!.href}
                   className="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-brand-600"

@@ -38,6 +38,17 @@ export type HospitalProfile = {
   nickname?: string;
   status?: string;
   hospital_id?: number | string | null;
+  access?: {
+    mode: "FULL" | "LIMITED" | "BLOCKED";
+    reason: "HOSPITAL_SUSPENDED" | "HOSPITAL_NOT_APPROVED" | null;
+    capabilities: string[];
+  };
+  hospital?: {
+    id: number;
+    name: string;
+    status: string;
+    allow_status: string;
+  } | null;
   last_login_at?: string | null;
   created_at?: string;
   updated_at?: string;

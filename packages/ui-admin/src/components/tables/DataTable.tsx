@@ -439,7 +439,10 @@ export function DataTable<T>({
 
       {shouldShowFooter ? (
         hasCustomFooterLayout ? (
-          <div className="grid gap-3 px-5 py-3 @min-[960px]/data-table:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @min-[960px]/data-table:items-center @min-[960px]/data-table:px-6">
+          <div
+            data-slot="data-table-footer"
+            className="grid gap-3 px-5 py-3 @min-[960px]/data-table:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @min-[960px]/data-table:items-center @min-[960px]/data-table:px-6"
+          >
             <div className="min-w-0">
               {footerLeft === undefined ? (hideFooterSummary ? null : defaultFooterSummary) : footerLeft}
             </div>
@@ -449,7 +452,10 @@ export function DataTable<T>({
             <div className="justify-self-end empty:hidden @min-[960px]/data-table:block">{footerRight}</div>
           </div>
         ) : meta ? (
-          <div className="grid gap-3 px-5 py-3 @min-[960px]/data-table:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @min-[960px]/data-table:items-center @min-[960px]/data-table:px-6">
+          <div
+            data-slot="data-table-footer"
+            className="grid gap-3 px-5 py-3 @min-[960px]/data-table:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @min-[960px]/data-table:items-center @min-[960px]/data-table:px-6"
+          >
             <div className="min-w-0">{defaultFooterSummary}</div>
             <div className="max-w-full justify-self-center">{defaultFooterPagination}</div>
             <div className="hidden @min-[960px]/data-table:block" />

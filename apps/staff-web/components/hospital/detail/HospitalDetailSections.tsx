@@ -17,7 +17,16 @@ import {
 } from "@/lib/hospital/detail";
 import { hospitalStatusBadgeColor, labelApprovalStatus, labelReviewStatus } from "@/lib/hospital/list";
 import { reviewAllowStatusColor } from "@/lib/common/review-status";
-import { Button, Card, CategoryBadgeList, Star, type DataTableMeta, StatusValueBadge } from "@beaulab/ui-admin";
+import {
+  Button,
+  Card,
+  CategoryBadgeList,
+  formatMobilePhone,
+  formatTelephone,
+  Star,
+  type DataTableMeta,
+  StatusValueBadge,
+} from "@beaulab/ui-admin";
 import { EmptyImagePlaceholder } from "@/components/common/EmptyImagePlaceholder";
 
 export const hospitalDetailCardClassName = "rounded-xl border border-gray-200 bg-white p-5";
@@ -185,7 +194,7 @@ export function HospitalInfoCard({
         <InfoField label="병의원명" value={detail.name} />
         <InfoField label="대표자" value={detail.business_registration?.ceo_name} />
         <InfoField label="병의원주소" value={joinAddress(detail.address, detail.address_detail)} />
-        <InfoField label="전화번호" value={detail.tel} />
+        <InfoField label="전화번호" value={formatTelephone(detail.tel)} />
         <InfoField label="사업자등록번호" value={detail.business_registration?.business_number} />
         <CertificatePreviewField media={detail.business_registration?.certificate_media} onPreview={onPreview} />
         <InfoField label="업태" value={detail.business_registration?.business_type} />
@@ -296,9 +305,9 @@ export function AdReceptionCard({ detail, className }: { detail: HospitalDetailR
     <Card className={[hospitalDetailCardClassName, "min-h-[9rem]", className].filter(Boolean).join(" ")}>
       <h3 className="mb-5 text-sm font-bold text-gray-900">광고 안내 수신 접수전화번호</h3>
       <div className="space-y-3">
-        <InfoField label="[필수] 담당자1" value={phones?.phone_1} compact />
-        <InfoField label="[선택] 담당자2" value={phones?.phone_2} compact />
-        <InfoField label="[선택] 담당자3" value={phones?.phone_3} compact />
+        <InfoField label="[필수] 담당자1" value={formatMobilePhone(phones?.phone_1)} compact />
+        <InfoField label="[선택] 담당자2" value={formatMobilePhone(phones?.phone_2)} compact />
+        <InfoField label="[선택] 담당자3" value={formatMobilePhone(phones?.phone_3)} compact />
       </div>
     </Card>
   );
@@ -605,14 +614,14 @@ function operationHoursSummary(detail: HospitalDetailResponse) {
   const operationHours = detail.operation_hours;
 
   if (!operationHours) {
-    return detail.consulting_hours?.trim() || "-";
+    return "-";
   }
 
   return dayLabels
     .map(([key, label]) => {
       const item = operationHours[key];
       if (!item) return `${label} -`;
-      if (item.is_closed) return `${label} 진료안함`;
+      if (item.is_closed) return `${label} 휴진`;
       return `${label} ${item.start ?? "-"} ~ ${item.end ?? "-"}`;
     })
     .join("\n");
@@ -713,7 +722,7 @@ function operationHoursHistoryValueLabel(value: unknown) {
       if (!item || typeof item !== "object") return null;
 
       if (isOperationDayClosed(item.is_closed)) {
-        return `${label} 진료안함`;
+        return `${label} 휴진`;
       }
 
       const start = String(item.start ?? "").trim() || "-";

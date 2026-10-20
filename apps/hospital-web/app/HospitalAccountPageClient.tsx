@@ -1,36 +1,55 @@
 "use client";
 
-import { Button } from "@beaulab/ui-admin";
 import { useHospitalSession } from "@/hooks/common/useHospitalSession";
+import { HospitalStatusBadge } from "@/components/common/HospitalStatusBadge";
+import { ListBoard } from "@beaulab/ui-admin";
+
+function formatDate(value?: string | null) {
+  if (!value) return "-";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
 
 export default function HospitalAccountPageClient() {
-  const { session, error, warning, isLoggingOut, logout } = useHospitalSession();
+  const { session } = useHospitalSession();
+  const { profile } = session;
   return (
-    <main className="mx-auto max-w-2xl space-y-6 p-8">
-      <h1 className="text-xl font-semibold text-gray-900">병의원 계정</h1>
-      <dl className="space-y-3 text-sm">
-        <div className="flex gap-6">
-          <dt className="w-20 text-gray-500">인증 이메일</dt>
-          <dd className="min-w-0 break-all">{session.profile.email || "미등록"}</dd>
+    <ListBoard aria-labelledby="account-info-title">
+      <h2 id="account-info-title" className="px-5 pt-5 text-sm font-semibold text-gray-900">
+        계정 정보
+      </h2>
+      <dl className="grid gap-x-8 gap-y-6 p-5 text-sm sm:grid-cols-2 xl:grid-cols-3">
+        <div className="min-w-0 space-y-2">
+          <dt className="text-xs text-gray-500">아이디</dt>
+          <dd className="break-all text-gray-800">{profile.nickname || "-"}</dd>
         </div>
-        <div className="flex gap-6">
-          <dt className="w-20 text-gray-500">아이디</dt>
-          <dd>{session.profile.nickname}</dd>
+        <div className="min-w-0 space-y-2">
+          <dt className="text-xs text-gray-500">인증 이메일</dt>
+          <dd className="break-all text-gray-800">{profile.email || "미등록"}</dd>
+        </div>
+        <div className="space-y-2">
+          <dt className="text-xs text-gray-500">계정 상태</dt>
+          <dd>
+            <HospitalStatusBadge value={profile.status} kind="account" />
+          </dd>
+        </div>
+        <div className="space-y-2">
+          <dt className="text-xs text-gray-500">최근 로그인</dt>
+          <dd className="text-gray-800">{formatDate(profile.last_login_at)}</dd>
+        </div>
+        <div className="space-y-2">
+          <dt className="text-xs text-gray-500">계정 생성일</dt>
+          <dd className="text-gray-800">{formatDate(profile.created_at)}</dd>
         </div>
       </dl>
-      {warning > 0 ? (
-        <p role="status" className="text-sm text-warning-600">
-          {warning}초 후 로그인이 만료됩니다.
-        </p>
-      ) : null}
-      {error ? (
-        <p role="alert" className="text-sm text-error-500">
-          {error}
-        </p>
-      ) : null}
-      <Button variant="outline" onClick={logout} disabled={isLoggingOut}>
-        로그아웃
-      </Button>
-    </main>
+    </ListBoard>
   );
 }

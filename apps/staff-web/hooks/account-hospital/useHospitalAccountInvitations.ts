@@ -27,23 +27,28 @@ export function useHospitalAccountInvitations({
   initialEmail,
 }: UseHospitalAccountInvitationsParams) {
   const { showAlert } = useGlobalAlert();
+  const defaultRecipientEmail = sourceType === "HOSPITAL_ENTRY" ? (initialEmail?.trim() ?? "") : "";
   const [page, setPage] = React.useState(1);
   const [invitations, setInvitations] = React.useState<HospitalAccountInvitation[]>([]);
   const [meta, setMeta] = React.useState<DataTableMeta | null>(null);
-  const [recipientEmail, setRecipientEmail] = React.useState("");
+  const [recipientEmail, setRecipientEmail] = React.useState(defaultRecipientEmail);
   const [emailError, setEmailError] = React.useState<string | null>(null);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [isLoading, setIsLoading] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
+  const resetRecipientEmail = React.useCallback(() => {
+    setRecipientEmail(defaultRecipientEmail);
+    setEmailError(null);
+  }, [defaultRecipientEmail]);
+
   const reset = React.useCallback(() => {
     setPage(1);
     setInvitations([]);
     setMeta(null);
-    setRecipientEmail(initialEmail?.trim() ?? "");
-    setEmailError(null);
+    resetRecipientEmail();
     setLoadError(null);
-  }, [initialEmail]);
+  }, [resetRecipientEmail]);
 
   React.useEffect(() => {
     reset();
@@ -79,7 +84,6 @@ export function useHospitalAccountInvitations({
 
         setInvitations(response.data);
         setMeta((response.meta as DataTableMeta | null) ?? null);
-        setRecipientEmail((current) => current.trim() || response.data[0]?.recipient_email || "");
       })
       .catch(() => {
         if (active) setLoadError("계정 생성 이메일 내역을 불러오는 중 오류가 발생했습니다.");
@@ -114,8 +118,7 @@ export function useHospitalAccountInvitations({
         return false;
       }
 
-      setRecipientEmail(response.data.invitation.recipient_email);
-      setEmailError(null);
+      resetRecipientEmail();
       setPage(1);
       showAlert({
         variant: "success",
@@ -129,7 +132,7 @@ export function useHospitalAccountInvitations({
     } finally {
       setIsSubmitting(false);
     }
-  }, [isSubmitting, recipientEmail, showAlert, sourceId, sourceType]);
+  }, [isSubmitting, recipientEmail, resetRecipientEmail, showAlert, sourceId, sourceType]);
 
   return {
     page,
@@ -138,6 +141,7 @@ export function useHospitalAccountInvitations({
     meta,
     recipientEmail,
     setRecipientEmail,
+    resetRecipientEmail,
     emailError,
     setEmailError,
     loadError,

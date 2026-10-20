@@ -68,12 +68,16 @@ export function OperationHistoryReason({
 }: OperationHistoryReasonProps) {
   const action = normalizeAction(history.action);
   const transitions = resolveTransitions(history);
+  const profileTransitions = transitions.filter((item) => item.field === "profile_change_request");
   const reason = normalizeDisplayReason(history.reason?.trim() || fallbackReason?.trim() || "");
 
-  if (isStateAction(action) && transitions.length > 0) {
+  if (
+    (isStateAction(action) || transitions.some((item) => item.field === "profile_change_request")) &&
+    transitions.length > 0
+  ) {
     return (
       <span className="inline-flex min-w-0 flex-col gap-1">
-        {transitions.map((transition, index) => (
+        {(profileTransitions.length ? profileTransitions : transitions).map((transition, index) => (
           <HistoryTransitionLine
             key={`${transition.field ?? "field"}-${index}`}
             transition={transition}
@@ -94,6 +98,10 @@ export function OperationHistoryReason({
   }
 
   return "-";
+}
+
+export function operationHistoryDetailChanges(history: OperationHistoryLike) {
+  return (history.changes ?? []).filter((change) => change.field_key !== "profile_change_request");
 }
 
 function HistoryReasonNote({ reason }: { reason: string }) {
@@ -352,6 +360,8 @@ function statusDisplayLabel(
   const normalized = stringifyHistoryValue(value);
   const displayLabel = fallbackLabel?.trim();
 
+  if (field === "profile_change_request") return labelReviewAllowStatus(normalized, displayLabel || normalized);
+
   if (displayLabel && displayLabel !== "-" && displayLabel !== normalized) {
     return displayLabel;
   }
@@ -401,7 +411,7 @@ function statusColor(
     return normalized === "ACTIVE" ? "success" : normalized === "INACTIVE" ? "error" : "light";
   }
 
-  if (field === "allow_status") {
+  if (field === "allow_status" || field === "profile_change_request") {
     return reviewAllowStatusColor(normalized);
   }
 

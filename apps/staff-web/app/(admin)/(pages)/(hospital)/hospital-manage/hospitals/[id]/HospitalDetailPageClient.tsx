@@ -1,8 +1,10 @@
 "use client";
 
 import React from "react";
+import dynamic from "next/dynamic";
 import { useAdminNotes } from "@/hooks/common/useAdminNotes";
 import { useOperationHistories } from "@/hooks/common/useOperationHistories";
+import { useUnreadNotificationCount } from "@/hooks/notification/useUnreadNotificationRows";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { hasPermission } from "@beaulab/auth";
 import { isApiSuccess } from "@beaulab/types";
@@ -39,6 +41,13 @@ import { labelApprovalStatus, labelReviewStatus } from "@/lib/hospital/list";
 import { Button, SpinnerBlock, useGlobalAlert } from "@beaulab/ui-admin";
 
 const HOSPITAL_ADMIN_NOTE_TARGET = "hospital";
+const HospitalProfileChangesModal = dynamic(
+  () =>
+    import("@/components/hospital/detail/HospitalProfileChangesModal").then(
+      (module) => module.HospitalProfileChangesModal,
+    ),
+  { ssr: false },
+);
 
 type AdminNoteItem = {
   id: number;
@@ -66,8 +75,21 @@ export default function HospitalDetailPageClient() {
 
   const rawHospitalId = Array.isArray(params.id) ? params.id[0] : params.id;
   const hospitalId = Number(rawHospitalId);
+  const unreadProfileRequests = useUnreadNotificationCount({
+    target_type: "hospital_profile_requests",
+    target_id: hospitalId,
+  });
+  const [initialProfileChangeId, setInitialProfileChangeId] = React.useState<number | null>(null);
 
   const [detail, setDetail] = React.useState<HospitalDetailResponse | null>(null);
+  const [profileChangesOpen, setProfileChangesOpen] = React.useState(searchParams.get("profileChanges") === "1");
+  React.useEffect(() => {
+    if (searchParams.get("profileChanges") === "1") {
+      const id = Number(searchParams.get("profileChangeId"));
+      setInitialProfileChangeId(Number.isSafeInteger(id) && id > 0 ? id : null);
+      setProfileChangesOpen(true);
+    }
+  }, [searchParams]);
   const [isLoading, setIsLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [previewMedia, setPreviewMedia] = React.useState<MediaPreviewState | null>(null);
@@ -80,6 +102,9 @@ export default function HospitalDetailPageClient() {
   const [allowStatusError, setAllowStatusError] = React.useState<string | null>(null);
   const {
     notes,
+    meta: notesMeta,
+    page: notesPage,
+    setPage: setNotesPage,
     loading: notesLoading,
     error: notesError,
     refresh: fetchNotes,
@@ -119,13 +144,38 @@ export default function HospitalDetailPageClient() {
     }
 
     return (
-      <Can permission={HOSPITAL_PERMISSIONS.update}>
-        <Button type="button" variant="brand" size="sm" onClick={() => router.push(editPath)}>
-          수정하기
+      <div className="flex items-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="relative"
+          onClick={() => {
+            setInitialProfileChangeId(null);
+            setProfileChangesOpen(true);
+          }}
+        >
+          변경 요청 목록
+          {unreadProfileRequests > 0 && (
+            <span
+              className="absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full bg-brand-500 text-white ring-2 ring-white"
+              title={`미확인 변경 요청 ${unreadProfileRequests}건`}
+            >
+              <span className="text-[10px] font-bold" aria-hidden="true">
+                N
+              </span>
+              <span className="sr-only">미확인 변경 요청 {unreadProfileRequests}건</span>
+            </span>
+          )}
         </Button>
-      </Can>
+        <Can permission={HOSPITAL_PERMISSIONS.update}>
+          <Button type="button" variant="brand" size="sm" onClick={() => router.push(editPath)}>
+            수정하기
+          </Button>
+        </Can>
+      </div>
     );
-  }, [editPath, hospitalId, router]);
+  }, [editPath, hospitalId, router, unreadProfileRequests]);
 
   const openNewEventDBs = React.useCallback(() => {
     if (!Number.isFinite(hospitalId) || hospitalId <= 0) return;
@@ -133,41 +183,44 @@ export default function HospitalDetailPageClient() {
     router.push(`/customer-db-manage/events?hospital_id=${hospitalId}&statuses=NEW`);
   }, [hospitalId, router]);
 
-  const fetchHospital = React.useCallback(async () => {
-    if (!Number.isFinite(hospitalId) || hospitalId <= 0) {
-      setLoadError("올바르지 않은 병의원 경로입니다.");
-      setIsLoading(false);
-      return;
-    }
-
-    setIsLoading(true);
-    setLoadError(null);
-
-    try {
-      const response = await api.get<HospitalDetailResponse>(`/hospitals/${hospitalId}`, {
-        include: [
-          "business_registration",
-          "categories",
-          "features",
-          "account_hospital",
-          canViewWallet ? "wallet" : null,
-        ]
-          .filter(Boolean)
-          .join(","),
-      });
-
-      if (!isApiSuccess(response)) {
-        setLoadError(response.error.message || "병의원 정보를 불러오지 못했습니다.");
+  const fetchHospital = React.useCallback(
+    async (background = false) => {
+      if (!Number.isFinite(hospitalId) || hospitalId <= 0) {
+        setLoadError("올바르지 않은 병의원 경로입니다.");
+        setIsLoading(false);
         return;
       }
 
-      setDetail(response.data);
-    } catch {
-      setLoadError("병의원 정보를 불러오는 중 오류가 발생했습니다.");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [canViewWallet, hospitalId]);
+      if (!background) setIsLoading(true);
+      setLoadError(null);
+
+      try {
+        const response = await api.get<HospitalDetailResponse>(`/hospitals/${hospitalId}`, {
+          include: [
+            "business_registration",
+            "categories",
+            "features",
+            "account_hospital",
+            canViewWallet ? "wallet" : null,
+          ]
+            .filter(Boolean)
+            .join(","),
+        });
+
+        if (!isApiSuccess(response)) {
+          setLoadError(response.error.message || "병의원 정보를 불러오지 못했습니다.");
+          return;
+        }
+
+        setDetail(response.data);
+      } catch {
+        setLoadError("병의원 정보를 불러오는 중 오류가 발생했습니다.");
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [canViewWallet, hospitalId],
+  );
 
   React.useEffect(() => {
     void fetchHospital();
@@ -249,6 +302,7 @@ export default function HospitalDetailPageClient() {
           title: "운영중지 신청 완료",
           message: response.data.message || "운영중지 신청이 접수되었습니다.",
         });
+        await fetchHistories();
         return;
       }
 
@@ -426,6 +480,20 @@ export default function HospitalDetailPageClient() {
 
   return (
     <div className="min-w-0 space-y-4">
+      {profileChangesOpen && (
+        <HospitalProfileChangesModal
+          key={`${hospitalId}:${initialProfileChangeId ?? "list"}`}
+          initialRequestId={initialProfileChangeId}
+          hospitalId={hospitalId}
+          hospitalName={detail.name}
+          canProcess={canUpdateHospitalStatus}
+          onClose={() => setProfileChangesOpen(false)}
+          onChanged={() => {
+            void fetchHospital(true);
+            void fetchHistories();
+          }}
+        />
+      )}
       <section className="grid min-w-0 grid-cols-1 items-stretch gap-4 xl:grid-cols-[20rem_minmax(0,1fr)_19rem]">
         <HospitalLogoCard
           logo={detail.logo ?? null}
@@ -475,6 +543,9 @@ export default function HospitalDetailPageClient() {
         />
         <AdminNotesCard
           notes={notes}
+          meta={notesMeta}
+          page={notesPage}
+          onPageChange={setNotesPage}
           loading={notesLoading}
           error={notesError}
           onRetry={() => void fetchNotes()}

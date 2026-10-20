@@ -2,11 +2,34 @@ import { parseDateParam } from "@/lib/common/date-range-filter";
 import { formatKoreaDateTime } from "@/lib/common/date-time";
 import { labelReviewAllowStatus } from "@/lib/common/review-status";
 import type { NotificationQuery, NotificationStatus, StaffNotification } from "./types";
+import { NOTIFICATION_INBOX_TABS, type NotificationItemView } from "@beaulab/ui-admin";
 
-export const NOTIFICATION_TABS = [
-  { value: "all", label: "전체" },
-  { value: "unread", label: "안읽음" },
-] as const satisfies readonly { value: NotificationStatus; label: string }[];
+export const NOTIFICATION_TABS = NOTIFICATION_INBOX_TABS satisfies readonly {
+  value: NotificationStatus;
+  label: string;
+}[];
+
+export function notificationItemView(row: StaffNotification): NotificationItemView {
+  return {
+    title: row.title + (row.eventCount > 1 ? ` (${row.eventCount}건)` : ""),
+    body: row.body,
+    typeLabel: row.typeLabel,
+    statusLabel: row.statusLabel,
+    unread: row.unreadActive,
+    readLabel: notificationReadLabel(row),
+    receivedAt: row.lastReceivedAt,
+    dateLabel: formatNotificationDate(row.lastReceivedAt),
+    kind: row.type.includes("hospital_event_ad")
+      ? "ad"
+      : row.type.includes("hospital_event_db") || row.type.includes("real_model")
+        ? "db"
+        : row.type.includes("chatbot") || row.type.includes("remote_consultation")
+          ? "chat"
+          : row.type.includes("hospital_event")
+            ? "event"
+            : "other",
+  };
+}
 
 export const EMPTY_NOTIFICATION_QUERY: NotificationQuery = {
   status: "all",
@@ -50,6 +73,10 @@ export function notificationHref(value: string | null) {
   if (!value || !value.startsWith("/") || value.startsWith("//") || /[\\\u0000-\u0020]/.test(value)) return null;
   const url = new URL(value, "https://staff.invalid");
   if (url.origin !== "https://staff.invalid" || url.pathname.startsWith("/api/")) return null;
+  // 알림은 미확인 신청 목록으로 진입하고, 상세 조회 성공 시에만 해당 요청을 읽는다.
+  if (/^\/hospital-manage\/hospitals\/\d+\/?$/.test(url.pathname) && url.searchParams.get("profileChanges") === "1") {
+    url.searchParams.delete("profileChangeId");
+  }
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
