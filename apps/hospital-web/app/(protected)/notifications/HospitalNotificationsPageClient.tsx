@@ -1,16 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  Button,
-  DataTable,
-  ListBoard,
-  SegmentedTabs,
-  Pagination,
-  NotificationListFilters,
-  notificationInboxColumns,
-  type NotificationListFilterValue,
-} from "@beaulab/ui-admin";
+import { Button, DataTable, ListBoard, SegmentedTabs, Pagination, notificationInboxColumns } from "@beaulab/ui-admin";
 import { HospitalNotificationDetailModal } from "@/components/notification/HospitalNotificationDetailModal";
 import {
   useHospitalNotificationList,
@@ -19,33 +10,14 @@ import {
 import { HospitalReadAllButton } from "@/components/notification/HospitalNotifications";
 import { hospitalNotificationView, notificationTabs } from "@/lib/notification";
 
-const EMPTY_FILTERS: NotificationListFilterValue = { from: "", to: "", type: "" };
-const TYPES = [
-  { type: "initial", label: "병의원 검수" },
-  { type: "change", label: "병의원 정보 변경" },
-];
 const columns = notificationInboxColumns(hospitalNotificationView);
 
 export default function HospitalNotificationsPageClient() {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<"all" | "unread">("all");
-  const [draft, setDraft] = useState(EMPTY_FILTERS);
-  const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [selected, setSelected] = useState<number | null>(null);
-  const { inbox, loading, error, retry } = useHospitalNotificationList(
-    page,
-    status === "unread",
-    true,
-    setPage,
-    filters,
-  );
+  const { inbox, loading, error, retry } = useHospitalNotificationList(page, status === "unread", true, setPage);
   const { error: mutationError, busy } = useHospitalNotifications();
-  const apply = (value: NotificationListFilterValue) => {
-    setDraft(value);
-    if (value.from && value.to && value.from > value.to) return;
-    setFilters(value);
-    setPage(1);
-  };
   return (
     <section className="hospital-notification-list min-w-0 space-y-4" aria-label="전체 알림">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -62,13 +34,9 @@ export default function HospitalNotificationsPageClient() {
         />
       </div>
       <ListBoard>
-        <NotificationListFilters
-          draft={draft}
-          types={TYPES}
-          onChange={apply}
-          onReset={() => apply(EMPTY_FILTERS)}
-          actions={<HospitalReadAllButton />}
-        />
+        <div data-slot="list-filter" className="flex min-w-0 items-center justify-end bg-white px-5 py-4">
+          <HospitalReadAllButton />
+        </div>
         <DataTable
           tableClassName="w-full table-fixed"
           rows={inbox?.rows ?? []}
@@ -77,7 +45,7 @@ export default function HospitalNotificationsPageClient() {
           loading={loading}
           loadingVariant="spinner"
           error={error || mutationError}
-          emptyText="조건에 맞는 알림이 없습니다."
+          emptyText="알림이 없습니다."
           onRowClick={(row) => setSelected(row.id)}
           isRowClickable={() => !loading && !busy}
           getRowClassName={(row) => (row.read_at ? undefined : "bg-brand-50/30")}

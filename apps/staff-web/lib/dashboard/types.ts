@@ -5,6 +5,7 @@ export type DashboardTask = {
   id: number;
   label: string;
   title: string;
+  hospital_name?: string | null;
   status: string;
   created_at: string | null;
   href: string;
@@ -24,7 +25,6 @@ export type DashboardWork = {
   as_of: string;
   reviews: DashboardTaskGroup[];
   reports: DashboardTaskGroup[];
-  status_requests: DashboardTaskGroup | null;
   consultations: {
     waiting: number;
     connected_mine: number;

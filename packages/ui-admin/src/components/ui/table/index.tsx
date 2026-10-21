@@ -46,7 +46,7 @@ const TableHeader: React.FC<TableHeaderProps> = ({ children, className, topBorde
   return (
     <thead
       {...props}
-      className={`relative z-20 border-b-0 bg-white text-xs after:pointer-events-none after:absolute after:inset-x-0 after:content-[''] [&>tr>th]:h-10 [&>tr>th]:py-1 ${topBorder ? "after:inset-y-0 after:border-y after:border-gray-200" : "after:bottom-0 after:h-px after:bg-gray-200"} ${className ?? ""}`}
+      className={`relative z-20 border-b-0 bg-gray-50 text-xs after:pointer-events-none after:absolute after:inset-x-0 after:content-[''] [&>tr>th]:h-10 [&>tr>th]:py-1 ${topBorder ? "after:inset-y-0 after:border-y after:border-gray-200" : "after:bottom-0 after:h-px after:bg-gray-200"} ${className ?? ""}`}
       style={{ ...props.style, transform: "translateY(var(--table-header-offset, 0px))" }}
     >
       {children}

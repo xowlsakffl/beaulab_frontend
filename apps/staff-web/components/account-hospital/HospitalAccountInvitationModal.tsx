@@ -4,6 +4,7 @@ import React from "react";
 import {
   ArrowLeft,
   Button,
+  DataTable,
   InputField,
   Label,
   Mail,
@@ -14,7 +15,6 @@ import {
   ModalHeader,
   ModalPanel,
   ModalTitle,
-  Pagination,
   Send,
   SpinnerBlock,
   type DataTableMeta,
@@ -198,62 +198,49 @@ function InvitationHistoryList({ invitations, meta, loading, error, onPageChange
   }
 
   return (
-    <div className="space-y-4">
-      <div className="border-y border-gray-200">
-        <div className="hidden grid-cols-[5rem_minmax(0,1.5fr)_minmax(6.5rem,1fr)_minmax(6.5rem,1fr)_minmax(5rem,0.75fr)] gap-3 border-b border-gray-200 bg-gray-50 px-3 py-3 text-xs font-semibold text-gray-600 md:grid">
-          <span>상태</span>
-          <span>수신 이메일</span>
-          <span>발송일</span>
-          <span>만료일</span>
-          <span>발송 관리자</span>
-        </div>
-        <div className="divide-y divide-gray-100">
-          {invitations.map((invitation) => (
-            <div
-              key={invitation.id}
-              className="grid min-w-0 grid-cols-[5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-3 py-3 text-sm text-gray-800 md:grid-cols-[5rem_minmax(0,1.5fr)_minmax(6.5rem,1fr)_minmax(6.5rem,1fr)_minmax(5rem,0.75fr)] md:gap-y-0"
-            >
-              <span className="text-xs font-medium text-gray-500 md:hidden">상태</span>
-              <div>
-                <StatusValueBadge
-                  label={invitation.status.label}
-                  color={hospitalAccountInvitationStatusColor(invitation.status.code)}
-                />
-              </div>
-
-              <span className="text-xs font-medium text-gray-500 md:hidden">수신 이메일</span>
-              <span className="min-w-0 break-all md:truncate" title={invitation.recipient_email}>
-                {invitation.recipient_email || "-"}
-              </span>
-
-              <span className="text-xs font-medium text-gray-500 md:hidden">발송일</span>
-              <span className="min-w-0 text-xs text-gray-600">
-                {formatHospitalAccountInvitationDateTime(invitation.sent_at ?? invitation.created_at)}
-              </span>
-
-              <span className="text-xs font-medium text-gray-500 md:hidden">만료일</span>
-              <span className="min-w-0 text-xs text-gray-600">
-                {formatHospitalAccountInvitationDateTime(invitation.expires_at)}
-              </span>
-
-              <span className="text-xs font-medium text-gray-500 md:hidden">발송 관리자</span>
-              <span className="min-w-0 truncate" title={invitation.created_by_staff?.name?.trim() || "-"}>
-                {invitation.created_by_staff?.name?.trim() || "-"}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {meta ? (
-        <div className="flex justify-center">
-          <Pagination
-            currentPage={meta.current_page}
-            totalPages={Math.max(1, meta.last_page)}
-            onPageChange={onPageChange}
-          />
-        </div>
-      ) : null}
-    </div>
+    <DataTable
+      variant="embedded"
+      tableClassName="w-full table-fixed"
+      rows={invitations}
+      getRowKey={(row) => row.id}
+      meta={meta}
+      hideFooterSummary
+      onGoPage={onPageChange}
+      columns={[
+        {
+          key: "status",
+          header: "상태",
+          headerClassName: "w-20",
+          render: (row) => (
+            <StatusValueBadge label={row.status.label} color={hospitalAccountInvitationStatusColor(row.status.code)} />
+          ),
+        },
+        {
+          key: "email",
+          header: "수신 이메일",
+          render: (row) => <span className="break-all">{row.recipient_email || "-"}</span>,
+        },
+        {
+          key: "sent_at",
+          header: "발송일",
+          headerClassName: "w-36",
+          cellClassName: "px-3 text-xs whitespace-nowrap text-gray-600",
+          render: (row) => formatHospitalAccountInvitationDateTime(row.sent_at ?? row.created_at),
+        },
+        {
+          key: "expires_at",
+          header: "만료일",
+          headerClassName: "w-36",
+          cellClassName: "px-3 text-xs whitespace-nowrap text-gray-600",
+          render: (row) => formatHospitalAccountInvitationDateTime(row.expires_at),
+        },
+        {
+          key: "sender",
+          header: "발송 관리자",
+          headerClassName: "w-36",
+          render: (row) => <span className="break-words">{row.created_by_staff?.name?.trim() || "-"}</span>,
+        },
+      ]}
+    />
   );
 }

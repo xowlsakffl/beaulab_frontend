@@ -17,6 +17,8 @@ export type StaffNotification = {
   unreadActive: boolean;
   href: string | null;
   statusLabel: string | null;
+  targetStatus: string | null;
+  eventReviewStatus: string | null;
   targetAvailable: boolean;
   targetActionable: boolean;
   latestMessageId: number | null;

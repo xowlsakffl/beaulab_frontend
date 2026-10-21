@@ -6,6 +6,7 @@ import { hasPermission } from "@beaulab/auth";
 import { CategoryBadgeList, StatusValueBadge, Button, Card, SpinnerBlock } from "@beaulab/ui-admin";
 import { AllowStatusActionButtons, AllowStatusConfirmModal } from "@/components/common/AllowStatusControls";
 import { Can } from "@/components/common/guard";
+import { ProfileChangesModal } from "@/components/common/ProfileChangesModal";
 import { LoadErrorState } from "@/components/common/LoadErrorState";
 import { MediaPreviewModal, type MediaPreviewState } from "@/components/common/MediaPreviewModal";
 import { api } from "@/lib/common/api";
@@ -44,6 +45,7 @@ export default function DoctorDetailPageClient() {
   const doctorId = Number(rawDoctorId);
 
   const [detail, setDetail] = React.useState<DoctorDetailResponse | null>(null);
+  const [changesOpen, setChangesOpen] = React.useState(searchParams.get("profileChanges") === "1");
   const [isLoading, setIsLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [previewMedia, setPreviewMedia] = React.useState<MediaPreviewState | null>(null);
@@ -175,6 +177,14 @@ export default function DoctorDetailPageClient() {
 
   return (
     <div className="min-w-0 space-y-4">
+      <div className="flex justify-end">
+        <Button type="button" size="filter" variant="outline" onClick={() => setChangesOpen(true)}>변경 요청 목록</Button>
+      </div>
+      {changesOpen && (
+        <ProfileChangesModal entity="doctor" hospitalId={doctorId} hospitalName={detail.name}
+          initialRequestId={Number(searchParams.get("profileChangeId")) || null}
+          canProcess={canUpdateStatus} onClose={() => setChangesOpen(false)} onChanged={() => void fetchDoctor()} />
+      )}
       <section className="grid min-w-0 grid-cols-1 items-stretch gap-4 xl:grid-cols-[18rem_minmax(0,1fr)]">
         <ProfilePhotoCard media={detail.profile_image ?? null} doctorName={detail.name} onPreview={setPreviewMedia} />
         <div className="min-w-0 space-y-4">

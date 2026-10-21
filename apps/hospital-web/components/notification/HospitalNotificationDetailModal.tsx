@@ -1,27 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { isApiRequestCanceledError } from "@beaulab/api-client/web";
 import {
   ActionErrorBanner,
   Button,
   Modal,
   ModalBody,
-  ModalFooter,
   ModalHeader,
   ModalPanel,
   ModalTitle,
   SpinnerBlock,
-  StatusValueBadge,
+  ReviewRequestSummary,
+  ReviewStatusIcon,
 } from "@beaulab/ui-admin";
 import { hospitalApi } from "@/lib/common/api";
-import {
-  notificationColors,
-  notificationDate,
-  notificationLabels,
-  type HospitalNotificationDetail,
-} from "@/lib/notification";
+import { notificationDate, type HospitalNotificationDetail } from "@/lib/notification";
 import { ProfileChangeComparison } from "@/components/hospital-profile/ProfileChangeComparison";
 import { useHospitalNotifications } from "./HospitalNotificationProvider";
 
@@ -59,11 +53,16 @@ export function HospitalNotificationDetailModal({ id, onClose }: { id: number; o
     })();
     return () => controller.abort();
   }, [id, read, revision]);
+  const rejectionReason = detail?.status === "REJECTED" ? detail.request?.decision_reason || detail.body || "" : "";
   return (
-    <Modal isOpen onClose={onClose} className="mx-4 w-[calc(100%-2rem)] max-w-4xl">
+    <Modal
+      isOpen
+      onClose={onClose}
+      className={`mx-4 w-[calc(100%-2rem)] ${detail?.request ? "max-w-4xl" : "max-w-xl"}`}
+    >
       <ModalPanel className="flex max-h-[85dvh] min-h-0 flex-col overflow-hidden">
         <ModalHeader className="shrink-0">
-          <ModalTitle>알림 내용</ModalTitle>
+          <ModalTitle>{detail?.request ? "변경 요청 상세" : "알림 내용"}</ModalTitle>
         </ModalHeader>
         <ModalBody className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain">
           {error && <ActionErrorBanner message={error} />}
@@ -71,22 +70,26 @@ export function HospitalNotificationDetailModal({ id, onClose }: { id: number; o
             <SpinnerBlock className="min-h-64" />
           ) : (
             detail && (
-              <>
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <StatusValueBadge
-                      label={notificationLabels[detail.status]}
-                      color={notificationColors[detail.status]}
-                    />
-                    <h3 className="text-sm font-semibold text-gray-900">{detail.title}</h3>
+              <div className="space-y-5">
+                {!detail.request && (
+                  <div className="flex items-start gap-3">
+                    <ReviewStatusIcon status={detail.status} />
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <h3 className="text-[13px] leading-5 font-semibold text-gray-900">{detail.title}</h3>
+                      <time dateTime={detail.created_at} className="block text-xs text-gray-500">
+                        {notificationDate(detail.created_at)}
+                      </time>
+                    </div>
                   </div>
-                  <p className="text-xs text-gray-500">{notificationDate(detail.created_at)}</p>
-                  {detail.body && (
-                    <p className="text-[13px] leading-6 whitespace-pre-wrap text-gray-700">{detail.body}</p>
-                  )}
-                </div>
-                {detail.request && <ProfileChangeComparison request={detail.request} />}
-              </>
+                )}
+                {detail.request ? (
+                  <ProfileChangeComparison request={detail.request} />
+                ) : rejectionReason ? (
+                  <ReviewRequestSummary reason={rejectionReason} />
+                ) : detail.body ? (
+                  <p className="text-[13px] leading-6 text-gray-600">{detail.body}</p>
+                ) : null}
+              </div>
             )
           )}
           {error && (
@@ -95,13 +98,6 @@ export function HospitalNotificationDetailModal({ id, onClose }: { id: number; o
             </Button>
           )}
         </ModalBody>
-        <ModalFooter className="shrink-0">
-          <Button asChild variant="brand" size="filter">
-            <Link href="/hospital-manage/profile" onClick={onClose}>
-              병의원 프로필
-            </Link>
-          </Button>
-        </ModalFooter>
       </ModalPanel>
     </Modal>
   );

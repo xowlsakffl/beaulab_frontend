@@ -15,6 +15,7 @@ export function notificationItemView(row: StaffNotification): NotificationItemVi
     body: row.body,
     typeLabel: row.typeLabel,
     statusLabel: row.statusLabel,
+    reviewStatus: row.eventReviewStatus,
     unread: row.unreadActive,
     readLabel: notificationReadLabel(row),
     receivedAt: row.lastReceivedAt,
@@ -73,10 +74,7 @@ export function notificationHref(value: string | null) {
   if (!value || !value.startsWith("/") || value.startsWith("//") || /[\\\u0000-\u0020]/.test(value)) return null;
   const url = new URL(value, "https://staff.invalid");
   if (url.origin !== "https://staff.invalid" || url.pathname.startsWith("/api/")) return null;
-  // 알림은 미확인 신청 목록으로 진입하고, 상세 조회 성공 시에만 해당 요청을 읽는다.
-  if (/^\/hospital-manage\/hospitals\/\d+\/?$/.test(url.pathname) && url.searchParams.get("profileChanges") === "1") {
-    url.searchParams.delete("profileChangeId");
-  }
+  // 요청 번호는 목록의 해당 행을 찾는 데 사용하며 상세를 자동으로 열지는 않는다.
   return `${url.pathname}${url.search}${url.hash}`;
 }
 

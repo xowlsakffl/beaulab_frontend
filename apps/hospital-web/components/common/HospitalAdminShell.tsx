@@ -11,7 +11,7 @@ import { HospitalNotificationProvider } from "@/components/notification/Hospital
 const routes: { path: string; name: string; capability: string; fullAccessOnly?: boolean }[] = [
   { path: "/", name: "홈", capability: "hospital.view" },
   { path: "/hospital-manage/profile", name: "병의원 프로필", capability: "hospital.profile.view" },
-  { path: "/hospital-manage/doctors", name: "의료진 프로필", capability: "hospital.view", fullAccessOnly: true },
+  { path: "/hospital-manage/doctors", name: "의료진 프로필", capability: "hospital.profile.view" },
   { path: "/account", name: "계정 정보", capability: "account.manage" },
   { path: "/notifications", name: "알림", capability: "hospital.profile.view" },
 ];
@@ -26,7 +26,7 @@ export function HospitalAdminShell({ children }: { children: ReactNode }) {
       profile.access?.capabilities.includes(item.capability) &&
       (!item.fullAccessOnly || profile.access.mode === "FULL"),
   );
-  const current = availableRoutes.find((item) => item.path === pathname);
+  const current = availableRoutes.find((item) => item.path === pathname || (item.path === "/hospital-manage/doctors" && pathname.startsWith(`${item.path}/`)));
   const fallbackPath = availableRoutes[0]?.path ?? "/login";
   const currentPath = current?.path;
   const home = availableRoutes.find((item) => item.path === "/");
@@ -92,7 +92,7 @@ export function HospitalAdminShell({ children }: { children: ReactNode }) {
             <span className="font-semibold">
               {profile.access.reason === "HOSPITAL_SUSPENDED" ? "운영중지 · 제한 이용" : "검수 승인 전 · 제한 이용"}
             </span>
-            <span>병의원·계정 정보와 지원 상담만 이용할 수 있습니다.</span>
+            <span>병의원·의료진·계정 정보와 지원 상담을 이용할 수 있습니다.</span>
           </div>
         ) : null}
         {warning > 0 ? (

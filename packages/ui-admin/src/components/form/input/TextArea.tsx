@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useId } from "react";
+import React, { useId, useImperativeHandle, useLayoutEffect, useRef } from "react";
 import { twMerge } from "tailwind-merge";
 
 export interface TextareaProps extends Omit<React.ComponentPropsWithRef<"textarea">, "onChange" | "value"> {
@@ -14,6 +14,7 @@ export interface TextareaProps extends Omit<React.ComponentPropsWithRef<"textare
   disabled?: boolean; // Disabled state
   error?: boolean; // Error state
   hint?: string; // Hint text to display
+  autoResize?: boolean;
 }
 
 const TextArea: React.FC<TextareaProps> = ({
@@ -27,11 +28,33 @@ const TextArea: React.FC<TextareaProps> = ({
   disabled = false, // Disabled state
   error = false, // Error state
   hint = "", // Default hint text
+  autoResize = false,
+  ref: forwardedRef,
   "aria-describedby": ariaDescribedBy,
   "aria-invalid": ariaInvalid,
   ...props
 }) => {
   const generatedId = useId();
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  useImperativeHandle(forwardedRef, () => textareaRef.current!, []);
+  useLayoutEffect(() => {
+    const element = textareaRef.current;
+    if (!autoResize || !element) return;
+    const resize = () => {
+      element.style.height = "auto";
+      const style = getComputedStyle(element);
+      element.style.height = `${element.scrollHeight + parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth)}px`;
+    };
+    resize();
+    let width = element.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (element.clientWidth === width) return;
+      width = element.clientWidth;
+      resize();
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [autoResize, value, rows]);
   const inputId = id ?? generatedId;
   const hintId = `${inputId}-hint`;
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -48,12 +71,14 @@ const TextArea: React.FC<TextareaProps> = ({
         ? "border-error-500 bg-transparent text-error-800 focus:ring-error-500/10  "
         : "border-gray-300 bg-transparent text-gray-800 focus:border-brand-300 focus:ring-brand-500/10    ",
     className,
+    autoResize && "resize-none overflow-hidden",
   );
 
   return (
     <div className="relative">
       <textarea
         {...props}
+        ref={textareaRef}
         id={inputId}
         aria-invalid={error || ariaInvalid}
         aria-describedby={[ariaDescribedBy, hint ? hintId : undefined].filter(Boolean).join(" ") || undefined}

@@ -169,8 +169,8 @@ export function useHospitalProfile() {
     }
     return false;
   };
-  const save = async () => {
-    if (!profile || !draft || !media || savingRef.current) return;
+  const prepareSave = () => {
+    if (!profile || !draft || !media || !editing || savingRef.current) return false;
     const validation: ProfileErrors = {};
     if (section === "information" && !media.files.logo.length && !media.existing.logo.length)
       validation.logo = "로고를 등록해 주세요.";
@@ -200,13 +200,19 @@ export function useHospitalProfile() {
       requestAnimationFrame(() =>
         document.querySelector<HTMLElement>('[data-profile-form] [aria-invalid="true"]')?.focus(),
       );
-      return;
+      return false;
     }
     // 필수값 검사 후에만 변경 없는 편집을 종료한다. 전화번호 포맷 복원도 여기에 포함된다.
     if (!dirty && (section === "operation" || profile.allow_status === "APPROVED")) {
       apply(profile);
-      return;
+      return false;
     }
+    setError("");
+    setErrors({});
+    return true;
+  };
+  const save = async () => {
+    if (!prepareSave() || !profile || !draft || !media) return;
     savingRef.current = true;
     setSaving(true);
     setError("");
@@ -267,6 +273,7 @@ export function useHospitalProfile() {
     cancel,
     load,
     save,
+    prepareSave,
     beginEdit,
     cancelRequest,
   };

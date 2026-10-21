@@ -27,6 +27,7 @@ export function hospitalNotificationView(row: HospitalNotification): Notificatio
     body: null,
     typeLabel: row.type_label,
     statusLabel: null,
+    reviewStatus: row.status,
     unread: !row.read_at,
     readLabel: row.read_at ? "읽음" : "안읽음",
     kind: "other",

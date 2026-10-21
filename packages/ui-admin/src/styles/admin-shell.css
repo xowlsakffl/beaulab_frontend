@@ -93,6 +93,10 @@
     border-radius: 0 0 0.5rem 0.5rem;
   }
 
+  .staff-list-board > [data-slot="data-table"] > [data-slot="data-table-content"] {
+    border-inline-width: 0;
+  }
+
   .staff-list-board
     > [data-slot="data-table"][data-has-footer="true"]
     + [data-slot="data-table"][data-has-preamble="true"] {

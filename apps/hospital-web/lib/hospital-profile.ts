@@ -217,7 +217,7 @@ export function draftFromRequest(profile: HospitalProfile): { draft: ProfileDraf
   const draft = draftFromProfile(profile);
   const media = mediaFromProfile(profile);
   const request = profile.change_request;
-  if (!request || !["REJECTED", "CANCELLED"].includes(request.status)) return { draft, media };
+  if (!request || request.status !== "REJECTED") return { draft, media };
   for (const key of sectionFields.information) {
     if (Object.hasOwn(request.changes, key)) draft[key] = formatContactValue(key, String(request.changes[key] ?? ""));
   }

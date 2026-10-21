@@ -18,6 +18,8 @@ export * from "./avatar/Avatar";
 export * from "./avatar/AvatarText";
 export { default as StatusBadge } from "./badge/Badge";
 export { getBadgeColorClassName, StatusValueBadge } from "./badge/Badge";
+export { AddCircleButton, AddCircleIcon } from "./button/AddCircleButton";
 export type { BadgeColor, BadgeProps, BadgeSize, BadgeVariant, StatusValueBadgeProps } from "./badge/Badge";
 export * from "./badge/CategoryBadgeList";
 export * from "./review/ReviewRequestSummary";
+export * from "./review/ReviewStatusIcon";

@@ -7,7 +7,6 @@ import {
   ArrowUpRight,
   StatusValueBadge,
   ClipboardCheck,
-  Clock3,
   DataTable,
   ShieldAlert,
   type DataTableColumn,
@@ -48,14 +47,21 @@ const columns: DataTableColumn<DashboardTask>[] = [
     header: "처리 대상",
     cellClassName: "px-3 py-2.5",
     render: (row) => (
-      <Link
-        href={row.href}
-        className="flex min-w-0 items-center gap-2 text-[13px] font-medium text-gray-700"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <span className="truncate underline decoration-gray-300 underline-offset-4">{row.title}</span>
-        <span className="shrink-0 text-[11px] font-normal text-gray-400">#{row.id}</span>
-      </Link>
+      <div className="min-w-0 space-y-1">
+        <Link
+          href={row.href}
+          className="flex min-w-0 items-center gap-2 text-[13px] font-medium text-gray-700"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <span className="truncate underline decoration-gray-300 underline-offset-4">{row.title}</span>
+          <span className="shrink-0 text-[11px] font-normal text-gray-400">#{row.id}</span>
+        </Link>
+        {row.hospital_name ? (
+          <p className="truncate text-xs text-gray-500" title={row.hospital_name}>
+            {row.hospital_name}
+          </p>
+        ) : null}
+      </div>
     ),
   },
   {
@@ -81,9 +87,6 @@ export function DashboardWorkPanel({ data }: { data: DashboardWork }) {
   const sections: { value: string; label: string; groups: DashboardTaskGroup[] }[] = [
     ...(data.reviews.length ? [{ value: "reviews", label: "검수 업무", groups: data.reviews }] : []),
     ...(data.reports.length ? [{ value: "reports", label: "신고 처리", groups: data.reports }] : []),
-    ...(data.status_requests
-      ? [{ value: "status_requests", label: "운영상태 변경 요청", groups: [data.status_requests] }]
-      : []),
   ];
   const selected = sections.find((item) => item.value === tab) ?? sections[0];
   const selectedDomain = selected?.groups.some((group) => group.key === domain) ? domain : "all";
@@ -122,8 +125,8 @@ export function DashboardWorkPanel({ data }: { data: DashboardWork }) {
       ? [
           {
             key: "reviews",
-            label: "검수 대기",
-            value: data.reviews.reduce((sum, group) => sum + group.pending, 0),
+            label: "검수 업무",
+            value: data.reviews.reduce((sum, group) => sum + group.pending + group.reviewing, 0),
             icon: ClipboardCheck,
             action: () => changeTab("reviews"),
           },
@@ -137,17 +140,6 @@ export function DashboardWorkPanel({ data }: { data: DashboardWork }) {
             value: data.reports.reduce((sum, group) => sum + group.pending, 0),
             icon: ShieldAlert,
             action: () => changeTab("reports"),
-          },
-        ]
-      : []),
-    ...(data.status_requests
-      ? [
-          {
-            key: "status_requests",
-            label: "운영상태 변경 요청",
-            value: data.status_requests.pending,
-            icon: Clock3,
-            action: () => changeTab("status_requests"),
           },
         ]
       : []),
@@ -181,7 +173,9 @@ export function DashboardWorkPanel({ data }: { data: DashboardWork }) {
             <div className="flex items-baseline gap-2">
               <h2 className="text-sm font-semibold text-gray-800">{selected.label}</h2>
               <span className="text-xs text-gray-400">
-                {reviewing ? `신청 ${number(pending)} · 검수 ${number(reviewing)}` : `${number(pending)}건`}
+                {selected.value === "reviews"
+                  ? `신청 ${number(pending)} · 검수 ${number(reviewing)}`
+                  : `${number(pending)}건`}
               </span>
             </div>
             <div className="ml-auto flex flex-col items-end gap-1">
@@ -226,7 +220,13 @@ export function DashboardWorkPanel({ data }: { data: DashboardWork }) {
               <DataTable
                 variant="embedded"
                 stickyHeader
-                columns={groups.length > 1 ? columns : columns.filter((column) => column.key !== "category")}
+                columns={
+                  selectedDomain === "hospitals"
+                    ? columns.map((column) => (column.key === "category" ? { ...column, header: "요청 유형" } : column))
+                    : groups.length > 1 || groups.some((group) => group.key === "hospitals")
+                      ? columns
+                      : columns.filter((column) => column.key !== "category")
+                }
                 rows={rows}
                 getRowKey={(row) => row.key}
                 getRowClassName={unreadRowClass}

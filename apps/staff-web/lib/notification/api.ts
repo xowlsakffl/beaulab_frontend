@@ -1,7 +1,13 @@
 import { isApiSuccess } from "@beaulab/types";
 import { api } from "@/lib/common/api";
 import { notificationHref, notificationTargetLabel } from "./list";
-import type { NotificationApi, NotificationQuery, NotificationTarget, NotificationTargetUnread, StaffNotification } from "./types";
+import type {
+  NotificationApi,
+  NotificationQuery,
+  NotificationTarget,
+  NotificationTargetUnread,
+  StaffNotification,
+} from "./types";
 import { announceNotificationRead } from "./view-read";
 import { getSession } from "@/lib/common/auth/session";
 
@@ -20,6 +26,7 @@ type NotificationDto = {
   target_available: boolean;
   target_actionable: boolean;
   target_status: string | null;
+  event_review_status: string | null;
   latest_message_id: number | null;
   payload: { hospital_id?: number; hospital_name?: string; target_name?: string; message_id?: number };
 };
@@ -68,7 +75,13 @@ function notificationRow(item: NotificationDto, types: TypeDto[] = []): StaffNot
     readAt: item.read_at,
     unreadActive: item.unread_active ?? item.read_at === null,
     href: item.target_available ? notificationHref(item.target_route) : null,
-    statusLabel: notificationTargetLabel(item.target_available, item.target_actionable, item.target_status),
+    statusLabel: item.event_review_status
+      ? item.target_available
+        ? null
+        : "삭제된 대상"
+      : notificationTargetLabel(item.target_available, item.target_actionable, item.target_status),
+    targetStatus: item.target_status,
+    eventReviewStatus: item.event_review_status,
     targetAvailable: item.target_available,
     targetActionable: item.target_actionable,
     latestMessageId: item.latest_message_id,

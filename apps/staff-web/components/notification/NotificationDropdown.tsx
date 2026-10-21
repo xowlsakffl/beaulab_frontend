@@ -111,7 +111,7 @@ function NotificationRows({
   return (
     <div
       ref={scrollContainer}
-      className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+      className="max-h-[360px] min-h-0 flex-1 overflow-y-auto overscroll-contain"
       aria-busy={loading || feed.loading}
     >
       {loading ? (

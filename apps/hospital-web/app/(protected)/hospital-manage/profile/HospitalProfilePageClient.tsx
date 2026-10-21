@@ -4,8 +4,7 @@ import { useState } from "react";
 import {
   ActionErrorBanner,
   Button,
-  ClipboardCheck,
-  MessageSquareWarning,
+  ReviewStatusIcon,
   ListBoard,
   Modal,
   ModalBody,
@@ -28,6 +27,7 @@ export default function HospitalProfilePageClient() {
   const state = useHospitalProfile();
   const [requestOpen, setRequestOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [saveOpen, setSaveOpen] = useState(false);
   const { profile, draft, media, section, editing, loading, saving, errors, error } = state;
   if (loading)
     return (
@@ -69,7 +69,7 @@ export default function HospitalProfilePageClient() {
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
-            void state.save();
+            if (state.prepareSave()) setSaveOpen(true);
           }}
         >
           <header className="flex h-18 items-center justify-between gap-4 border-b border-gray-200 px-6">
@@ -120,11 +120,7 @@ export default function HospitalProfilePageClient() {
               <div
                 className={`flex items-start gap-3 border-b border-gray-200 px-6 py-4 text-xs text-gray-600 ${rejected ? "bg-error-50/40" : "bg-gray-50/70"}`}
               >
-                <span
-                  className={`flex size-9 shrink-0 items-center justify-center rounded-full ${rejected ? "bg-error-50 text-error-500" : "bg-orange-50 text-orange-500"}`}
-                >
-                  {rejected ? <MessageSquareWarning className="size-4" /> : <ClipboardCheck className="size-4" />}
-                </span>
+                <ReviewStatusIcon status={reviewStatus} />
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex items-center gap-2.5">
                     <span className="text-[13px] font-semibold text-gray-800">{noticeTitle}</span>
@@ -138,7 +134,7 @@ export default function HospitalProfilePageClient() {
                 <div className="flex shrink-0 items-center gap-2 self-center">
                   {request && (
                     <Button type="button" size="filter" variant="outline" onClick={() => setRequestOpen(true)}>
-                      요청 내용
+                      요청 상세
                     </Button>
                   )}
                   {canCancel && (
@@ -169,10 +165,56 @@ export default function HospitalProfilePageClient() {
           </fieldset>
         </form>
       </ListBoard>
+      <Modal
+        isOpen={saveOpen}
+        onClose={() => {
+          if (!saving) setSaveOpen(false);
+        }}
+        className="max-w-md"
+      >
+        <ModalPanel>
+          <ModalHeader>
+            <ModalTitle>
+              {section === "operation"
+                ? "운영 정보를 수정할까요?"
+                : profile.allow_status === "APPROVED"
+                  ? "병의원 정보 변경을 요청할까요?"
+                  : "병의원 검수를 요청할까요?"}
+            </ModalTitle>
+          </ModalHeader>
+          <ModalBody>
+            <p className="text-sm leading-6 text-gray-600">
+              {section === "operation"
+                ? "수정한 운영 정보는 저장 즉시 반영됩니다."
+                : profile.allow_status === "APPROVED"
+                  ? "변경 내용은 검수 승인 후 반영됩니다. 처리 중에는 병의원 정보를 수정할 수 없습니다."
+                  : "입력한 병의원 정보를 한 번에 검수 요청합니다. 처리 중에는 병의원 정보를 수정할 수 없습니다."}
+            </p>
+          </ModalBody>
+          <ModalFooter>
+            <Button type="button" size="filter" variant="outline" disabled={saving} onClick={() => setSaveOpen(false)}>
+              취소
+            </Button>
+            <Button
+              type="button"
+              size="filter"
+              variant="brand"
+              disabled={saving}
+              onClick={() =>
+                void state.save().then(() => {
+                  setSaveOpen(false);
+                })
+              }
+            >
+              {saving ? <Spinner className="size-4 text-white" label="처리 중" /> : actionLabel}
+            </Button>
+          </ModalFooter>
+        </ModalPanel>
+      </Modal>
       <Modal isOpen={requestOpen} onClose={() => setRequestOpen(false)} className="max-w-4xl">
         <ModalPanel className="flex max-h-[85dvh] min-h-0 flex-col overflow-hidden">
           <ModalHeader className="shrink-0">
-            <ModalTitle>변경 요청 내용</ModalTitle>
+            <ModalTitle>변경 요청 상세</ModalTitle>
           </ModalHeader>
           <ModalBody className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             {request && <ProfileChangeComparison request={request} />}

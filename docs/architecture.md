@@ -69,7 +69,7 @@ import { api } from "@/lib/common/api";
 
 병의원 정보 검수와 운영 정보 즉시 저장의 분기는 hospital-web에, 직원의 요청 목록·처리 상태는 staff-web의 HospitalProfileChangesModal에 둡니다. 변경 전/후 텍스트·파일 비교표는 업무 API를 모르는 ui-admin `ChangeComparisonTable`로 공유합니다. 이미지 미리보기는 공통 모달, PDF 등 파일은 원본 링크를 사용합니다. 검수 상태 전환·소유권·승인 충돌 판정은 백엔드 계약이며 공통 UI에 넣지 않습니다.
 
-직원·병의원 알림의 드롭다운·탭·행 아이콘·빈 상태·표 컬럼·기간/유형 필터는 ui-admin의 `NotificationInbox`와 `NotificationListFilters`에서 공유합니다. 앱별 알림을 표시용 `NotificationItemView`로 변환하되 API 호출·수신 자격·읽음 처리·상세 이동·실시간 연결은 각 앱의 Provider와 훅에 남깁니다. 순수 날짜 필터 변환도 ui-admin에서 공유하며 직원 앱의 기존 import 경로는 재export로 유지합니다.
+직원·병의원 알림의 드롭다운·탭·행 아이콘·빈 상태·표 컬럼은 ui-admin의 `NotificationInbox`에서 공유합니다. 기간/유형 필터인 `NotificationListFilters`는 직원 알림 목록에서만 사용하며 병의원 목록에는 두지 않습니다. 앱별 알림을 표시용 `NotificationItemView`로 변환하되 API 호출·수신 자격·읽음 처리·상세 이동·실시간 연결은 각 앱의 Provider와 훅에 남깁니다. 순수 날짜 필터 변환도 ui-admin에서 공유하며 직원 앱의 기존 import 경로는 재export로 유지합니다.
 
 진료시간 입력(`WeeklyHoursInput`), 선택 태그·그룹 목록(`GroupedTagSelect`), 이미지 업로드 칸(`ImageUploadPreviewCard`)은 ui-admin의 표시 컴포넌트입니다. 카테고리 조회·사용 가능 판정·최대 선택 수·저장 요청은 각 앱에 남기고 UI에는 값과 콜백만 전달합니다. `InlineFileSelect`의 아이콘 액션은 선택 옵션이며 기존 직원 화면의 기본 버튼 표현은 유지합니다.
 

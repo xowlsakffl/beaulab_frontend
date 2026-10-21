@@ -61,7 +61,7 @@ type DataTableProps<T> = {
 
 const DEFAULT_HEADER_CELL = "px-3 text-left";
 const HEADER_CELL_STYLE =
-  "h-10 border-r border-gray-200 bg-white py-1 align-middle font-semibold text-theme-xs text-gray-600 last:border-r-0";
+  "h-10 border-r border-gray-200 bg-gray-50 py-1 align-middle font-semibold text-theme-xs text-gray-600 last:border-r-0";
 const BODY_CELL_STYLE = "border-r border-gray-100 py-3 align-middle last:border-r-0";
 
 function idColumnSpacing(key: string) {
@@ -380,7 +380,14 @@ export function DataTable<T>({
         </div>
       )}
 
-      <div data-slot="data-table-content" className={cn("relative", fillHeight && "flex min-h-0 flex-1 flex-col")}>
+      <div
+        data-slot="data-table-content"
+        className={cn(
+          "relative",
+          variant === "embedded" && showHeader && "border-x border-gray-200",
+          fillHeight && "flex min-h-0 flex-1 flex-col",
+        )}
+      >
         <div
           ref={scrollContainerRef}
           className={cn("max-w-full overflow-x-auto", fillHeight && "flex min-h-0 flex-1 flex-col")}

@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import {
   Button,
+  FormTextArea,
   InputField,
   Modal,
   ModalBody,
@@ -94,6 +95,7 @@ export function AllowStatusConfirmModal({
   reasonInputId,
   reasonLabel = "반려 사유",
   reasonPlaceholder = "반려 사유를 입력해주세요.",
+  reasonMultiline = false,
   processingText = "처리 중...",
   confirmText = "확인",
   onReasonChange,
@@ -111,6 +113,7 @@ export function AllowStatusConfirmModal({
   reasonInputId: string;
   reasonLabel?: string;
   reasonPlaceholder?: string;
+  reasonMultiline?: boolean;
   processingText?: string;
   confirmText?: string;
   onReasonChange: (reason: string) => void;
@@ -122,11 +125,11 @@ export function AllowStatusConfirmModal({
 
   return (
     <Modal isOpen={pending !== null} onClose={onClose} className="mx-4 max-w-md" showCloseButton={false}>
-      <ModalPanel>
-        <ModalHeader className="pr-0">
+      <ModalPanel className={reasonMultiline ? "flex max-h-[85dvh] min-h-0 flex-col overflow-hidden" : undefined}>
+        <ModalHeader className="shrink-0 pr-0">
           <ModalTitle>{title}</ModalTitle>
         </ModalHeader>
-        <ModalBody className="mt-5 space-y-4">
+        <ModalBody className={`mt-5 space-y-4 ${reasonMultiline ? "min-h-0 flex-1 overflow-y-auto" : ""}`}>
           <p className="text-sm font-medium text-gray-800">
             {subjectLabel} {statusLabel} {messageAction}하시겠습니까?
           </p>
@@ -135,21 +138,37 @@ export function AllowStatusConfirmModal({
               <label htmlFor={reasonInputId} className="mb-1.5 block text-sm font-medium text-gray-700">
                 {reasonLabel}
               </label>
-              <InputField
-                id={reasonInputId}
-                name="rejected_reason"
-                value={pending?.reason ?? ""}
-                onChange={(event) => onReasonChange(event.target.value)}
-                disabled={updating}
-                placeholder={reasonPlaceholder}
-                error={Boolean(error)}
-                hint={error ?? undefined}
-              />
+              {reasonMultiline ? (
+                <FormTextArea
+                  id={reasonInputId}
+                  name="rejected_reason"
+                  value={pending?.reason ?? ""}
+                  onChange={onReasonChange}
+                  rows={4}
+                  autoResize
+                  className="block"
+                  disabled={updating}
+                  placeholder={reasonPlaceholder}
+                  error={Boolean(error)}
+                  hint={error ?? undefined}
+                />
+              ) : (
+                <InputField
+                  id={reasonInputId}
+                  name="rejected_reason"
+                  value={pending?.reason ?? ""}
+                  onChange={(event) => onReasonChange(event.target.value)}
+                  disabled={updating}
+                  placeholder={reasonPlaceholder}
+                  error={Boolean(error)}
+                  hint={error ?? undefined}
+                />
+              )}
             </div>
           ) : null}
           {error && !requiresReason ? <p className="text-sm font-medium text-rose-600">{error}</p> : null}
         </ModalBody>
-        <ModalFooter>
+        <ModalFooter className="shrink-0">
           <Button type="button" variant="outline" onClick={onClose} disabled={updating}>
             취소
           </Button>

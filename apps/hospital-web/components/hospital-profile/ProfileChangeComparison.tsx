@@ -6,7 +6,7 @@ import { mediaUrl, type ProfileChangeRequest } from "@/lib/hospital-profile";
 export function ProfileChangeComparison({ request }: { request: ProfileChangeRequest }) {
   return (
     <div className="space-y-4">
-      {request.decision_reason && <ReviewRequestSummary reason={request.decision_reason} />}
+      <ReviewRequestSummary reason={request.decision_reason} />
       <ChangeComparisonTable
         rows={request.fields.map((field) => ({
           ...field,

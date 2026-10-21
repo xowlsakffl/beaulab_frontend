@@ -5,7 +5,6 @@ import { isApiRequestCanceledError } from "@beaulab/api-client/web";
 import { hospitalApi } from "@/lib/common/api";
 import { realtime } from "@/lib/common/realtime";
 import type { HospitalNotificationInbox } from "@/lib/notification";
-import type { NotificationListFilterValue } from "@beaulab/ui-admin";
 
 type State = {
   inbox: HospitalNotificationInbox | null;
@@ -158,26 +157,18 @@ export function useHospitalNotificationList(
   unread: boolean,
   enabled = true,
   onPageCorrection?: (page: number) => void,
-  filters?: NotificationListFilterValue,
 ) {
   const { revision } = useHospitalNotifications();
   const [result, setResult] = useState<{ key: string; inbox: HospitalNotificationInbox | null; error: string } | null>(
     null,
   );
   const [retry, setRetry] = useState(0);
-  const from = filters?.from ?? "";
-  const to = filters?.to ?? "";
-  const type = filters?.type ?? "";
-  const key = `${page}:${unread}:${from}:${to}:${type}`;
+  const key = `${page}:${unread}`;
   useEffect(() => {
     if (!enabled) return;
     const controller = new AbortController();
     void hospitalApi
-      .get<HospitalNotificationInbox>(
-        "/notifications",
-        { page, unread: unread ? 1 : 0, ...(from ? { from } : {}), ...(to ? { to } : {}), ...(type ? { type } : {}) },
-        { signal: controller.signal },
-      )
+      .get<HospitalNotificationInbox>("/notifications", { page, unread: unread ? 1 : 0 }, { signal: controller.signal })
       .then((response) => {
         if (controller.signal.aborted) return;
         if (response.success) {
@@ -193,7 +184,7 @@ export function useHospitalNotificationList(
           setResult({ key, inbox: null, error: "알림을 불러오지 못했습니다." });
       });
     return () => controller.abort();
-  }, [page, unread, key, enabled, revision, retry, onPageCorrection, from, to, type]);
+  }, [page, unread, key, enabled, revision, retry, onPageCorrection]);
   const current = result?.key === key ? result : null;
   return {
     inbox: current?.inbox ?? null,
